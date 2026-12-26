@@ -114,6 +114,13 @@
     padding-inline-start: var(--pds-space-1);
   }
 
+  /* The scroll bar goes in the padding, clear of the content. */
+  .deck-widget[data-height='fixed']:not([data-grows]) .deck-widget-body {
+    overflow: auto;
+    margin-inline-end: calc(-1 * var(--deck-padding));
+    padding-inline-end: var(--deck-padding);
+  }
+
   @media (min-width: 48rem) {
     .deck-grid {
       grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -123,12 +130,6 @@
     }
     .deck-widget:is(:has(.deck-stat), :has(.pds-banner)) {
       --deck-padding: var(--pds-space-4);
-    }
-    /* The scroll bar goes in the padding, clear of the content. */
-    .deck-widget[data-height='fixed'] .deck-widget-body {
-      overflow: auto;
-      margin-inline-end: calc(-1 * var(--deck-padding));
-      padding-inline-end: var(--deck-padding);
     }
   }
   .deck-widget[data-dragging] {
@@ -585,6 +586,10 @@
       right: var(--pds-space-4);
       bottom: calc(var(--pds-space-16) + var(--pds-space-2) + env(safe-area-inset-bottom));
       z-index: 6;
+    }
+    /* Room to scroll the last widget's corner clear of the floating button. */
+    .deck-grid[data-editing] {
+      margin-bottom: var(--pds-space-16);
     }
     .deck-edit-done .pds-button {
       background: var(--pds-surface-raised);

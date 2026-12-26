@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { widgetTypes } from '../src/worker/registry.js'
 import { stack } from '../src/shared/grid.js'
+import { FILL_BOX } from '../src/shared/look.js'
 import { ok, refused, testEnv } from './helpers.js'
 
 interface Widget {
@@ -244,6 +245,11 @@ describe('the look of a widget', () => {
     await refused('widget_update', fit, 400, /must be fixed/)
     await refused('widgets_add', { widgets: [{ ...chart, height: 'fit' }] }, 400, /must be fixed/)
     await refused('widgets_add', { widgets: [text('b', { icon: 'nope' })] }, 400, /icon/)
+  })
+
+  it('tells the page which types fill their box', () => {
+    const fill = widgetTypes.filter(({ fills }) => fills).map(({ type }) => type)
+    expect([...FILL_BOX].toSorted()).toEqual(fill.toSorted())
   })
 
   it('takes a chosen height when resized, even in the same place', async () => {

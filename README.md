@@ -402,7 +402,7 @@ HTML is shown as text, and never runs. Pictures from the deck are shown. One fro
 
 Choose **Edit** on a dashboard to move, change or delete widgets. **Add widget**, beside it, opens a gallery with a picture of each kind, made from your own things if you have some.
 
-Widgets are as tall as their content. Drag a widget's corner to choose a height instead, and it scrolls. Charts, embeds and custom HTML always have a chosen height. Under **Look** in a widget's edit form, you can go back to fitting the content, add an icon, or show the widget in a coloured box or none. Agents can set the same things.
+Widgets are as tall as their content. Drag a widget's corner to choose a height instead, and it scrolls, on phones too. Charts, embeds and custom HTML always have a chosen height, but grow on a phone if they need to. Under **Look** in a widget's edit form, you can go back to fitting the content, add an icon, or show the widget in a coloured box or none. Agents can set the same things.
 
 The tracked items filter is a row of buttons that narrows every box of tracked items on its dashboard to what needs you, or is being watched or waited for. Boxes with nothing to show disappear until you change it. The button on the attention banner opens the Tracker page instead, showing what needs you. The choice is not saved, and goes back to All when you leave the dashboard.
 

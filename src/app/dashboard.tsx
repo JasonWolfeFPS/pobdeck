@@ -20,6 +20,7 @@ import {
   type Layout,
   type Placed,
 } from '../shared/grid.js'
+import { FILL_BOX } from '../shared/look.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardInfo, type Widget } from './api.js'
 import { useDeck } from './deck.js'
@@ -99,16 +100,18 @@ export function Dashboard({
   }, [target, onShown])
 
   const heights = useNaturalHeights(grid, `${kind} ${widgets.map(({ id }) => id).join()}`, editing)
+  const rowsOf = ({ id }: Widget) => heights[id] && Math.ceil((heights[id] + GAP) / UNITS_PER_ROW)
   /** Its place in rows, for arranging. One that fits its content has the rows that takes. */
   const boxOf = (widget: Widget): Box => {
-    const natural = heights[widget.id]
-    if (widget.height === 'fixed' || !natural) return widget[field]
-    const rows = Math.ceil((natural + GAP) / UNITS_PER_ROW)
+    const rows = rowsOf(widget)
+    if (widget.height === 'fixed' || !rows) return widget[field]
     return { ...widget[field], h: clamp(rows, MIN_SIZE, MAX_HEIGHT) }
   }
   const current: Placed[] = settle(widgets.map((widget) => ({ id: widget.id, ...boxOf(widget) })))
   const layout = drag?.layout ?? current
 
+  /** Scrolling inside a page is awkward on a phone, so a widget does it only if its owner chose to. */
+  const growsOnPhone = ({ type }: Widget) => kind === 'phone' && FILL_BOX.has(type)
   // When not arranging, each widget takes just the space it needs.
   const spans = widgets.map((widget) => {
     const chosen = widget[field].h * UNITS_PER_ROW
@@ -116,14 +119,15 @@ export function Dashboard({
     if (natural === undefined) return chosen
     if (natural === 0) return 0
     if (widget.height === 'fit') return natural + GAP
-    // Scrolling inside a page that scrolls is awkward on a phone.
-    return kind === 'phone' ? Math.max(chosen, natural + GAP) : chosen
+    return growsOnPhone(widget) ? Math.max(chosen, natural + GAP) : chosen
   })
   const tops = stack(widgets.map((widget, index) => ({ ...widget[field], h: spans[index]! })))
 
-  const preview = (id: string, target: Box): Drag => {
+  const preview = (id: string, mode: Mode, target: Box): Drag => {
     const widget = widgets.find((candidate) => candidate.id === id)!
-    const setsHeight = widget.height === 'fit' && target.h !== boxOf(widget).h
+    // One too tall to arrange in full is shown cut off, so resizing it at all chooses what is seen.
+    const cutOff = mode === 'resize' && (rowsOf(widget) ?? 0) > MAX_HEIGHT
+    const setsHeight = widget.height === 'fit' && (cutOff || target.h !== boxOf(widget).h)
     const next = { id, kind, target, setsHeight, layout: moveTo(current, id, target) }
     setDrag(next)
     return next
@@ -137,7 +141,7 @@ export function Dashboard({
           current.find(({ id }) => id === box.id)!,
         ),
     )
-    if (!final || !changed) return setDrag(null)
+    if (!final || !(changed || final.setsHeight)) return setDrag(null)
     const moved = final.layout.flatMap(({ id, ...position }) => {
       const { version, [field]: saved } = widgets.find((candidate) => candidate.id === id)!
       // A height chosen by hand counts even if it is the one saved from before it fitted its content.
@@ -172,9 +176,15 @@ export function Dashboard({
     const follow = () => {
       const across = Math.round((pointer.x - clientX) / column)
       const down = Math.round((pointer.y - clientY + window.scrollY - startScroll) / row)
-      latest = preview(widget.id, shift(start, mode, columns, across, down))
+      // A click on the corner is not a choice of size.
+      if (!latest && !across && !down) return
+      latest = preview(widget.id, mode, shift(start, mode, columns, across, down))
     }
     const controller = new AbortController()
+    // If the page got shorter it could scroll by itself, which would count as dragging further.
+    const list = grid.current
+    list.style.minHeight = `${list.offsetHeight}px`
+    controller.signal.addEventListener('abort', () => list.style.removeProperty('min-height'))
     // Scroll while the pointer is held near the top or bottom of the window.
     const scroll = () => {
       if (controller.signal.aborted) return
@@ -216,7 +226,7 @@ export function Dashboard({
     if (step) {
       event.preventDefault()
       const from = drag?.id === widget.id ? drag.target : boxOf(widget)
-      preview(widget.id, shift(from, mode, columns, step[0]!, step[1]!))
+      preview(widget.id, mode, shift(from, mode, columns, step[0]!, step[1]!))
     } else if (event.key === 'Enter' && drag) {
       event.preventDefault()
       save(drag)
@@ -257,6 +267,7 @@ export function Dashboard({
               className="deck-widget pds-card"
               data-widget={widget.id}
               data-height={widget.height}
+              data-grows={growsOnPhone(widget) || undefined}
               data-style={widget.style}
               tabIndex={-1}
               hidden={!editing && heights[widget.id] === 0}

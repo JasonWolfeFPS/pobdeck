@@ -50,6 +50,7 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 - `/mcp/read` lists only the read tools. Access gives both addresses the same sign-in.
 - A chart shows one set of numbers. Several sets on one chart wait until something needs them.
 - Widgets fit their content, because agents cannot see the page and guessed heights badly.
+- A height that the owner chose is kept on phones, where the widget scrolls. Types that always have a fixed height grow there instead, because nobody chose for them to scroll.
 
 ## Notes
 
