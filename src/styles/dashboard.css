@@ -2836,6 +2836,40 @@
     width: 100%;
     height: 100%;
   }
+  .deck-room-loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--pds-space-2);
+    /* One that loads at once does not need it. */
+    animation: deck-appear 200ms 300ms backwards;
+  }
+  .deck-room-loading::before {
+    content: '';
+    width: var(--pds-space-6);
+    height: var(--pds-space-6);
+    border: 2px solid var(--pds-border);
+    border-block-start-color: var(--pds-primary);
+    border-radius: var(--pds-radius-pill);
+    animation: deck-turn 1s linear infinite;
+  }
+  @keyframes deck-appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes deck-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .deck-room-loading::before {
+      animation: none;
+    }
+  }
   .deck-room-bubble {
     position: absolute;
     top: 0;

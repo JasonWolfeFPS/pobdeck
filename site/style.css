@@ -50,7 +50,8 @@ main,
   inset: 0;
 }
 #view {
-  bottom: var(--room-tools, var(--pds-space-16));
+  /* As far from the buttons as they are from the edge of the page. */
+  bottom: calc(var(--room-tools, var(--pds-space-16)) + var(--pds-space-3));
   cursor: grab;
 }
 #view:active {
@@ -60,6 +61,40 @@ main,
   display: block;
   width: 100%;
   height: 100%;
+}
+#loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--pds-space-2);
+  margin: 0;
+  animation: appear 200ms 300ms backwards;
+}
+#loading::before {
+  content: '';
+  width: var(--pds-space-8);
+  height: var(--pds-space-8);
+  border: 3px solid var(--pds-border);
+  border-block-start-color: var(--pds-primary);
+  border-radius: var(--pds-radius-pill);
+  animation: turn 1s linear infinite;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #loading::before {
+    animation: none;
+  }
 }
 #bubble,
 #message {

@@ -1,6 +1,6 @@
 I have a small 3D room on a web page, with a character living in it. The room draws the character from a **character file**: one JSON file that says what shapes and colours it is made of. I would like you to make the file for a character.
 
-The character is: [describe it and attach pictures, or say: you, with your current look.]
+The character is you, with your current look. If I have attached pictures or described someone else, make that character instead.
 
 {directions}
 

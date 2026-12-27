@@ -31,6 +31,7 @@ export function makeRoom(
     clock: () => { hours: number; minutes: number }
     bubble: HTMLElement
     words: (what: Saying) => string
+    drawn?: () => void
     lost: () => void
     view?: View | null
     viewed?: (view: View) => void

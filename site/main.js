@@ -57,10 +57,12 @@ try {
     view: kept.view,
     viewed: (view) => keep({ view }),
     zoom: true,
+    drawn: () => ($('loading').hidden = true),
     lost: () => message('The room stopped being drawn. Load the page again to bring it back.'),
   })
 } catch (error) {
   console.error(error)
+  $('loading').hidden = true
   message('This browser cannot show 3D, which the room needs.')
 }
 
@@ -120,7 +122,10 @@ function wear(text) {
     // One laid out to be read is longer than what counts.
     if (text.length > LIMITS.bytes * 4) throw new Error('Too long')
     raw = JSON.parse(text)
-  } catch {
+  } catch (error) {
+    if (text.trimStart().startsWith('{') && text.length < LIMITS.bytes * 4) {
+      return result('This needs fixing first:', [`It is not valid JSON. ${error.message}`])
+    }
     return result(
       'That is not a character file. To make one from a picture, send your assistant the prompt above.',
     )
@@ -207,7 +212,7 @@ if (room) {
     copy(
       $('copy'),
       withDirections(
-        `The directions are at ${location.origin}/directions.md. Read all of them first. If you cannot open that page, tell me, and I will send them to you.`,
+        `The directions are here: ${location.origin}/directions.md\n\nRead all of them first. If you cannot open that page, tell me, and I will send them to you.`,
       ),
     )
   $('copy-all').onclick = () =>

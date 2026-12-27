@@ -26,16 +26,21 @@ export const timeOfDay = (hours) =>
       : 'night'
 
 /**
- * Draws a room into an element, which it fills. Nothing moves until `play`.
+ * Draws a room into an element, which it fills. Nothing is drawn until `play` is first called, even
+ * to pause it, so that nobody sees it before it has its character and settings.
  *
  * - `clock` gives the time as `{ hours, minutes }`
  * - `bubble` is an element for what the character says, and `words` gives the text for `hello`,
  *   `work` or `sleep`
  * - `view` is where it is seen from, as `viewed` gave it. `viewed` is called when that changes
  * - `zoom` lets the wheel or two fingers zoom, for a room that has a page to itself
+ * - `drawn` is called once it can be seen
  * - `lost` is called if the browser takes the drawing away. The room is then of no more use
  */
-export function makeRoom(holder, { clock, bubble, words, lost, view, viewed, zoom = false }) {
+export function makeRoom(
+  holder,
+  { clock, bubble, words, drawn, lost, view, viewed, zoom = false },
+) {
   const canvas = document.createElement('canvas')
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -185,6 +190,10 @@ export function makeRoom(holder, { clock, bubble, words, lost, view, viewed, zoo
     moveCamera(dt ? 1 - Math.exp(-dt * 3.5) : 1)
     controls.update()
     renderer.render(scene, camera)
+    if (!seen) {
+      seen = true
+      drawn?.()
+    }
 
     if (bubble.hidden) return
     if (t > saidUntil) return hush()
@@ -197,13 +206,15 @@ export function makeRoom(holder, { clock, bubble, words, lost, view, viewed, zoo
   }
 
   // ---- Playing and pausing ----
+  let ready = false
+  let seen = false
   let playing = false
   let gone = false
   let loud = false
   let before = 0
   /** Draws once if nothing else is about to. */
   const still = () => {
-    if (!playing && !gone && holder.clientWidth) draw(0)
+    if (ready && !playing && !gone && holder.clientWidth) draw(0)
   }
   function frame(ms) {
     if (before && ms - before < FRAME_MS) return
@@ -334,7 +345,11 @@ export function makeRoom(holder, { clock, bubble, words, lost, view, viewed, zoo
   const api = {
     /** Moves, or stops moving and drawing. */
     play(on) {
-      if (gone || on === playing) return
+      if (gone) return
+      const first = !ready
+      ready = true
+      if (first && !on) still()
+      if (on === playing) return
       playing = on
       before = 0
       controls.enableDamping = on

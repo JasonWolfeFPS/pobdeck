@@ -86,6 +86,7 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
   const [trouble, setTrouble] = useState<'no-3d' | 'lost' | 'offline' | null>(null)
   const [problem, setProblem] = useState(false)
   const [tries, setTries] = useState(0)
+  const [drawn, setDrawn] = useState(false)
   const bubble = useRef<HTMLParagraphElement>(null)
   const inUse = useInUse(holder)
   const current = useSyncExternalStore(watchActive, () => active)
@@ -126,6 +127,7 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
             words: (what) => t(SAYINGS[what][said++ % SAYINGS[what].length]!),
             view: isPicture ? null : view,
             viewed: setView,
+            drawn: () => setDrawn(true),
             lost: () => {
               made = undefined
               setRoom(null)
@@ -143,6 +145,7 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
     return () => {
       gone = true
       setRoom(null)
+      setDrawn(false)
       made?.dispose()
     }
   }, [holder, tries])
@@ -235,6 +238,11 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
         role="img"
         aria-label={t('A small room where {name} lives', { name })}
       />
+      {!drawn && (
+        <p className="deck-room-loading pds-hint" role="status">
+          {t('Loading…')}
+        </p>
+      )}
       <p ref={bubble} className="deck-room-bubble" hidden />
       {problem && (
         <p className="deck-room-problem pds-hint" role="status">
