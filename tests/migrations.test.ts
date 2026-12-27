@@ -57,3 +57,28 @@ it('keeps the notes and activity a Release 0 deck already has', async () => {
     trashCount: 1,
   })
 })
+
+it('takes the titles of items out of the log of old emails, and changes nothing else', async () => {
+  const { DB: db, TEST_MIGRATIONS: migrations } = testEnv
+  const actor = JSON.stringify({ subject: 's', name: 'owner', via: 'ui', client: null })
+  const entries = [
+    ['agent_email_send', 'Emailed Muse about Boiler service', 'Emailed Muse'],
+    ['agent_email_send', 'Emailed the agent about What it is about today', 'Emailed the agent'],
+    ['agent_email_send', 'Emailed Muse', 'Emailed Muse'],
+    ['notes_add', 'Emailed Muse about this', 'Emailed Muse about this'],
+  ] as const
+  for (const [at, [command, summary]] of entries.entries()) {
+    await db
+      .prepare(
+        'INSERT INTO activity (id, command, summary, actor, created_at) VALUES (?1, ?2, ?3, ?4, ?5)',
+      )
+      .bind(`email-${at}`, command, summary, actor, '2026-12-20T10:00:00.000Z')
+      .run()
+  }
+  const { queries } = migrations.find(({ name }) => name === '0019_email_titles.sql')!
+  for (const query of queries) await db.prepare(query).run()
+  const { results } = await db
+    .prepare("SELECT summary FROM activity WHERE id LIKE 'email-%' ORDER BY seq")
+    .all<{ summary: string }>()
+  expect(results.map(({ summary }) => summary)).toEqual(entries.map(([, , after]) => after))
+})

@@ -121,9 +121,7 @@ describe('in French', () => {
     expect(translateSummary('Undid: Redid: Edited a note')).toBe(
       'Annulation\u00a0: Rétablissement\u00a0: Note modifiée',
     )
-    expect(translateSummary('Emailed Muse about Edited a note')).toBe(
-      'E-mail envoyé à Muse au sujet de Edited a note',
-    )
+    expect(translateSummary('Emailed Muse')).toBe('E-mail envoyé à Muse')
     expect(translateSummary('Restored a habit')).toBe('Élément restauré')
     expect(translateSummary('Permanently deleted 3 items')).toBe(
       '3 éléments supprimés définitivement',

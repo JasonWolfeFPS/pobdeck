@@ -759,7 +759,6 @@ les clés de vos connexions n’y sont pas.
   'Restore: {title}': 'Restaurer : {title}',
   'Undid: {change}': 'Annulation : {change}',
   'Redid: {change}': 'Rétablissement : {change}',
-  'Emailed {name} about {title}': 'E-mail envoyé à {name} au sujet de {title}',
   'This is too much for one ZIP, so nothing was saved. Delete some pictures first.':
     'C’est trop pour un seul ZIP, donc rien n’a été enregistré. Supprimez d’abord des images.',
   '{title}: it can last up to ten years.': '{title} : il peut durer jusqu’à dix ans.',

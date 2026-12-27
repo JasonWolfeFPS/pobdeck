@@ -739,7 +739,6 @@ addresses and keys of your connections for live data.
   'Restore: {title}': 'Restaurar: {title}',
   'Undid: {change}': 'Deshecho: {change}',
   'Redid: {change}': 'Rehecho: {change}',
-  'Emailed {name} about {title}': 'Correo enviado a {name} sobre {title}',
   'This is too much for one ZIP, so nothing was saved. Delete some pictures first.':
     'Es demasiado para un solo ZIP, así que no se ha guardado nada. Elimina antes algunas imágenes.',
   '{title}: it can last up to ten years.': '{title}: puede durar hasta diez años.',

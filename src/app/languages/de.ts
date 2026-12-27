@@ -752,7 +752,6 @@ addresses and keys of your connections for live data.
   'Restore: {title}': 'Wiederherstellen: {title}',
   'Undid: {change}': 'Rückgängig gemacht: {change}',
   'Redid: {change}': 'Wiederholt: {change}',
-  'Emailed {name} about {title}': 'E-Mail an {name} gesendet, zu: {title}',
   'This is too much for one ZIP, so nothing was saved. Delete some pictures first.':
     'Das ist zu viel für eine ZIP-Datei, daher wurde nichts gespeichert. Lösche zuerst einige Bilder.',
   '{title}: it can last up to ten years.': '{title}: Er kann bis zu zehn Jahre dauern.',

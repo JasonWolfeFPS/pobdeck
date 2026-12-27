@@ -95,13 +95,8 @@ export function translateSummary(summary: string): string {
     const change = translateSummary(undone[2]!)
     return t(undone[1] === 'Undid' ? 'Undid: {change}' : 'Redid: {change}', { change })
   }
-  const emailed = /^Emailed (.+?)(?: about (.+))?$/s.exec(summary)
-  if (emailed) {
-    const [, name, title] = emailed
-    return title
-      ? t('Emailed {name} about {title}', { name: name!, title })
-      : t('Emailed {name}', { name: name! })
-  }
+  const emailed = /^Emailed (.+)$/s.exec(summary)
+  if (emailed) return t('Emailed {name}', { name: emailed[1]! })
   const ended = /^(Restored|Permanently deleted) a (.+)$/.exec(summary)
   if (ended) {
     const type = ended[2]!
