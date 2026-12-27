@@ -38,6 +38,7 @@ const examples: Record<string, object> = {
   html: { html: '<p>Hello</p>' },
   text: { text: 'Hello' },
   number: { value: 4.5 },
+  countdown: { date: '2027-02-13' },
   list: { items: [{ text: 'Milk' }] },
   link: { label: 'Example', url: 'https://example.com' },
   notes: {},
@@ -124,6 +125,11 @@ describe('adding widgets', () => {
   it.each([
     ['an unknown type', { type: 'nope', settings: {} }, /./],
     ['missing settings', { type: 'number', settings: {} }, /value/],
+    [
+      'a countdown to no real date',
+      { type: 'countdown', settings: { date: '2027-02-30' } },
+      /Use a date/,
+    ],
     ['unknown settings', { type: 'text', settings: { text: 'x', colour: 'red' } }, /colour/],
     [
       'a script link',

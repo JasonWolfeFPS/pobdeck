@@ -51,6 +51,19 @@ export default defineModule({
       label: ({ value, unit }) => `${value} ${unit}`,
     },
     {
+      type: 'countdown',
+      title: 'Countdown',
+      description:
+        'The number of days until a date, such as a holiday or a deadline. It counts down by itself, says when the day comes, and then counts the days since.' +
+        ' For agents: use this instead of a number widget that needs updating each day. It shows the date too, so the caption only has to say what happens then.',
+      size: { w: 3, h: 3 },
+      settings: z.strictObject({
+        date: z.iso.date('Use a date like 2026-12-31.').meta({ title: 'Date' }),
+        caption: text('Caption', 200).default('').describe('Shown above the number.'),
+      }),
+      label: ({ date, caption }) => String(caption || date),
+    },
+    {
       type: 'list',
       title: 'List',
       description:

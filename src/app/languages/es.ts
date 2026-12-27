@@ -478,6 +478,9 @@ addresses and keys of your connections for live data.
   'One note, always in view.': 'Una nota, siempre a la vista.',
   'Your latest notes, and a button to write one.':
     'Tus últimas notas y un botón para escribir una.',
+  'The days until a holiday, a birthday or a deadline.':
+    'Los días hasta unas vacaciones, un cumpleaños o una fecha límite.',
+  'Summer holiday': 'Vacaciones de verano',
   'Dates that you or an agent type in.': 'Fechas que escribís tú o un agente.',
   'A small calendar with a dot for each event.': 'Un calendario pequeño con un punto por evento.',
   'Your next few events, by day.': 'Tus próximos eventos, por día.',
@@ -515,6 +518,12 @@ addresses and keys of your connections for live data.
   'Link tiles': 'Mosaico de enlaces',
   Embed: 'Página incrustada',
   Agenda: 'Agenda',
+  Countdown: 'Cuenta atrás',
+  'The number of days until a date, such as a holiday or a deadline. It counts down by itself, says when the day comes, and then counts the days since.':
+    'El número de días hasta una fecha, como unas vacaciones o una fecha límite. Baja por sí solo, avisa cuando llega el día y después cuenta los días transcurridos.',
+  'Today|countdown': 'Hoy',
+  '{count} days to go': { one: 'falta {count} día', other: 'faltan {count} días' },
+  '{count} days ago': { one: 'hace {count} día', other: 'hace {count} días' },
   Month: 'Mes',
   'Today’s habits': 'Hábitos de hoy',
   'Habit streak': 'Racha de un hábito',

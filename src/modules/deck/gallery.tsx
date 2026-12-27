@@ -82,6 +82,15 @@ export const gallery: Record<string, GalleryEntry> = {
       }
     },
   },
+  countdown: {
+    group: 'Calendar',
+    about: 'The days until a holiday, a birthday or a deadline.',
+    icon: 'clock',
+    settings: () => ({
+      date: addDays(new Date().toISOString().slice(0, 10), 24),
+      caption: t('Summer holiday'),
+    }),
+  },
   embed: {
     group: 'Web pages and code',
     about: 'A video, a map or a shared document.',

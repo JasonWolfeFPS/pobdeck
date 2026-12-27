@@ -1,5 +1,5 @@
 import { gallery } from './gallery.js'
-import { locale, t } from '../../app/language.js'
+import { locale, plural, t } from '../../app/language.js'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
 import { Chart, type Point } from '../../app/chart.js'
@@ -9,6 +9,8 @@ import type { LabelColour } from '../../shared/colours.js'
 import { Markdown, MarkdownLine } from '../../app/markdown.js'
 import { PageIcon, PageIconInput } from '../../app/page-icon.js'
 import { Stat } from '../../app/stat.js'
+import { datePart } from '../../app/times.js'
+import { daysBetween } from '../../shared/dates.js'
 import { AgendaWidget } from './agenda.js'
 import { EmbedWidget, HtmlWidget } from './frames.js'
 
@@ -29,6 +31,42 @@ function NumberWidget({
         {unit && <span className="pds-card-title">{unit}</span>}
       </span>
     </Stat>
+  )
+}
+
+function CountdownWidget({ widget }: { widget: Widget<{ date: string; caption: string }> }) {
+  const { date, caption } = widget.settings
+  const { today } = useDeck()
+  // The deck has not said what day it is yet.
+  if (!today) return null
+  const left = daysBetween(today, date)
+  const days = Math.abs(left)
+  const words =
+    left > 0
+      ? plural(days, '{count} day to go', '{count} days to go')
+      : plural(days, '{count} day ago', '{count} days ago')
+  // Languages put the number in different places, so only its size is changed.
+  const number = days.toLocaleString(locale())
+  const [before, after] = words.split(number).map((part) => part.trim())
+  return (
+    <div className="grid gap-2">
+      <Stat label={caption}>
+        {left === 0 ? (
+          t('Today|countdown')
+        ) : (
+          <span className="deck-figure">
+            {before && <span className="pds-hint">{before} </span>}
+            <span>{number} </span>
+            {after && <span className="pds-hint">{after}</span>}
+          </span>
+        )}
+      </Stat>
+      <p className="pds-hint">
+        <time dateTime={date}>
+          {datePart(date, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}
+        </time>
+      </p>
+    </div>
   )
 }
 
@@ -137,6 +175,7 @@ export default {
   widgets: {
     text: TextWidget,
     number: NumberWidget,
+    countdown: CountdownWidget,
     list: ListWidget,
     link: LinkWidget,
     link_tiles: LinkTilesWidget,

@@ -49,6 +49,7 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 - A dry run is part of the core, so every write has one, including those from modules.
 - `/mcp/read` lists only the read tools. Access gives both addresses the same sign-in.
 - A chart shows one set of numbers. Several sets on one chart wait until something needs them.
+- A countdown counts whole days by the owner's date, not hours. It says Today when the day comes, then counts the days since.
 - Widgets fit their content, because agents cannot see the page and guessed heights badly.
 - A height that the owner chose is kept on phones, where the widget scrolls. Types that always have a fixed height grow there instead, because nobody chose for them to scroll.
 

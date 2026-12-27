@@ -61,7 +61,7 @@ Everything in these pictures is made up.
 
 ## What it does
 
-- **Dashboards:** choose widgets from a gallery and see them as you set them up. There are widgets for text, lists, numbers, charts, links, pictures, embeds and your own HTML, with separate desktop and phone layouts and custom themes.
+- **Dashboards:** choose widgets from a gallery and see them as you set them up. There are widgets for text, lists, numbers, countdowns to a date, charts, links, pictures, embeds and your own HTML, with separate desktop and phone layouts and custom themes.
 - **Notes:** a formatted editor that saves as you type, with tags, links, history, daily notes, templates, a display mode for one screen, and Markdown import and export.
 - **Calendar:** a month, a week or a list, with your own events beside others you follow, such as Google or Outlook.
 - **Tasks:** a list and a board, with due dates, repeats, steps and categories you can pick as you add.

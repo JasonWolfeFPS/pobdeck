@@ -496,6 +496,9 @@ les clés de vos connexions n’y sont pas.
   'One note, always in view.': 'Une note, toujours visible.',
   'Your latest notes, and a button to write one.':
     'Vos dernières notes, et un bouton pour en écrire une.',
+  'The days until a holiday, a birthday or a deadline.':
+    'Les jours avant des vacances, un anniversaire ou une échéance.',
+  'Summer holiday': 'Vacances d’été',
   'Dates that you or an agent type in.': 'Des dates que vous ou un agent saisissez.',
   'A small calendar with a dot for each event.': 'Un petit calendrier avec un point par événement.',
   'Your next few events, by day.': 'Vos prochains événements, jour par jour.',
@@ -534,6 +537,12 @@ les clés de vos connexions n’y sont pas.
   'Link tiles': 'Tuiles de liens',
   Embed: 'Page intégrée',
   Agenda: 'Agenda',
+  Countdown: 'Compte à rebours',
+  'The number of days until a date, such as a holiday or a deadline. It counts down by itself, says when the day comes, and then counts the days since.':
+    'Le nombre de jours avant une date, comme des vacances ou une échéance. Il diminue tout seul, signale le jour venu, puis compte les jours écoulés.',
+  'Today|countdown': 'Jour J',
+  '{count} days to go': { one: 'encore {count} jour', other: 'encore {count} jours' },
+  '{count} days ago': { one: 'il y a {count} jour', other: 'il y a {count} jours' },
   Month: 'Mois',
   'Today’s habits': 'Habitudes du jour',
   'Habit streak': 'Série d’une habitude',
