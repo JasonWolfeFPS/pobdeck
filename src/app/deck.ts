@@ -6,7 +6,7 @@ import type { Message } from './language.js'
 import {
   CommandFailure,
   runCommand,
-  type DashboardInfo,
+  type DashboardData,
   type Settings,
   type WaitingComment,
   type Widget,
@@ -21,7 +21,7 @@ interface DeckState {
   refresh: () => Promise<void>
   /** Null until the deck has loaded. */
   settings: Settings | null
-  dashboards: DashboardInfo[]
+  dashboards: DashboardData[]
   /** None while comments are off. */
   waitingComments: WaitingComment[]
   /** Opens search. */
@@ -164,6 +164,8 @@ export interface ModuleUi {
   settings?: SettingsSection
   /** Shows values from other services by the names given to them, for custom HTML. */
   useNamedValues?: (wanted: NamedValue[]) => Record<string, unknown>
+  /** The weather where the owner is, for pictures. Null if it is not known or not wanted. */
+  useSky?: (wanted: boolean) => Sky | null
   /** A page of its own at `#/name`, linked beside the dashboards. */
   screen?: ModuleScreen
   /** How the search palette opens each of its record types, by name. */
@@ -184,6 +186,12 @@ export interface ModuleUi {
   dayPage?: { label: Message; address: (date: string) => string }
   /** Files for the download of everything, in a form that other apps can use. */
   exportFiles?: ExportFiles
+}
+
+export interface Sky {
+  weather: 'clear' | 'cloud' | 'rain' | 'snow' | 'fog' | 'storm'
+  /** Whether it is in the southern half of the world, where summer is in December. */
+  south: boolean
 }
 
 /** A value in what another service says: which reading, and where in its reply. */

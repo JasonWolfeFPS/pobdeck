@@ -37,6 +37,23 @@ describe('the room', () => {
     expect(types[0]!.settings.required ?? []).not.toContain('character')
   })
 
+  it('lets an agent decorate it, and refuses what there is none of', async () => {
+    const room = await add()
+    expect(room.settings).toMatchObject({ outside: 'now', walls: 'sage', pet: 'cat', tasks: true })
+    const { widget } = await ok<{ widget: { settings: object } }>('widget_update', {
+      id: room.id,
+      version: room.version,
+      settings: { walls: 'plum', rug: 'stars', poster: 'moon', pet: 'none', agent: false },
+    })
+    expect(widget.settings).toMatchObject({ walls: 'plum', rug: 'stars', agent: false })
+    await refused(
+      'widgets_add',
+      { widgets: [{ type: 'room', settings: { walls: 'gold' } }] },
+      400,
+      /walls/,
+    )
+  })
+
   it('keeps a file that it would accept again', async () => {
     const { settings } = await add({ character: fox })
     expect((await add({ character: settings.character })).settings.character).toBe(

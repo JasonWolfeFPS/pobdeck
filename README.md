@@ -68,7 +68,7 @@ Everything in these pictures is made up.
 - **Live data:** values, lists and charts from other services that have an API, with your choice of what to show and how.
 - **Weather:** now and for the next days, for any town, with nothing to set up.
 - **Habits:** check-ins, streaks and a year of history.
-- **Room:** a small 3D room with a character who works, sleeps and dances. Your agent can make the character look like itself.
+- **Room:** a small 3D room with a character who works, sleeps and dances. Your agent can make the character look like itself. The weather outside is yours, and your tasks are on the noticeboard.
 - **Tracker:** what agents are following for you, and what needs you. You can email a request to an agent that has its own address.
 - **Search:** finds anything on the deck, offers what you opened last, and adds things, from the keyboard.
 - **Languages:** the page is in English, French, German or Spanish.
@@ -475,11 +475,15 @@ The **Weather** widget needs no connection. Search for a town, and it shows the 
 
 ### Room
 
-The **Room** widget is a small 3D room with a character living in it. Jolly lives there at first. By day the character works, in the evening it walks about, and at night it sleeps. Drag to turn the room, and click the character to say hello.
+The **Room** widget is a small 3D room with a character living in it. Jolly lives there at first. From nine to five the character works at the desk. Before and after that it uses a laptop in the armchair, does small things such as watering the plant, and sometimes nods off. It sleeps from ten until six, with the computer off. Drag to turn the room, and click the character to say hello.
 
 - **Pause** stops the drawing altogether. The room also stops by itself when it is off the screen, and starts paused if your device is set to reduce motion.
 - The other buttons appear when you point at the room, or tap it. They show a close-up, turn on music for dancing, and ask the character to work, sleep or dance. After a minute it goes back to what it was doing.
-- The angle, close-up, music and pause are remembered in each browser. The light, and what the character usually does, are in the widget's settings.
+- You can also click the lamp, curtains, globe and cat. The record player starts music and a dance.
+- **Outside the window** are the season and the weather. The weather is from the first Weather widget on your deck. Without one, it suits the season.
+- **Your tasks** are on the noticeboard, which opens the Tasks page. The character celebrates when you finish one.
+- **Your agent:** while an agent is changing the deck, the character works at the desk. When an agent has answered one of your comments, the character holds up a note. Click it to open the item.
+- The angle, close-up, curtains, music and pause are remembered in each browser. The light, what the character usually does, the season, and the walls, rug, picture and cat are in the widget's settings, where you can also turn off the tasks and the agent. Your agent can change these too.
 
 To give your agent its own character, send it a picture or two and a message such as:
 

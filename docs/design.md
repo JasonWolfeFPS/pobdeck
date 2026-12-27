@@ -146,6 +146,9 @@ With our conversion, the differences were in form only and no words were lost. `
 - The Worker checks that a file is well made. Checking how it looks takes seconds, too long for the free plan, so agents do that with the picture sheet. The website also measures it, away from the page.
 - Only one room on a page is drawn at a time, and none while it is paused, off the screen or being arranged.
 - How it is viewed is kept in the browser, because it suits one screen. What it is asked to do in its menu lasts a minute, and on the website until it is changed.
+- The room is told what to show: the weather, tasks, and whether an agent is busy or has answered. It knows nothing of the deck. The widget reads these with the same commands as other widgets, and only when they are turned on.
+- An agent counts as busy for two minutes after its last change, as there is no sign of it before it changes something. A note stays for a day, or until it is opened.
+- Desk hours apply every day, in the owner's time zone.
 - The website has no server code or storage. A character stays in the visitor's browser, and in a file if they save it.
 
 ## Comments

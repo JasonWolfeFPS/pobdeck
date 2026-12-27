@@ -74,6 +74,13 @@ export const useNamedValues: NonNullable<ModuleUi['useNamedValues']> = (wanted) 
   (namer?.ui.useNamedValues ?? noValues)(isModuleOff(namer?.name) ? [] : wanted)
 const noValues = () => ({})
 
+const skyReader = folders.find(({ ui }) => ui.useSky)
+
+/** Null without a module for it, or while that is off. */
+export const useSky: NonNullable<ModuleUi['useSky']> = (wanted) =>
+  (skyReader?.ui.useSky ?? noSky)(wanted && !isModuleOff(skyReader?.name))
+const noSky = () => null
+
 export const settingsSections = () => active().flatMap(({ settings }) => settings ?? [])
 
 export const addPicture = () => active().find((ui) => ui.addPicture)?.addPicture

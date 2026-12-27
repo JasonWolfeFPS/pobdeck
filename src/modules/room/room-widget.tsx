@@ -4,15 +4,20 @@ import type { Widget } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { t, type Message } from '../../app/language.js'
 import { Menu, type MenuItem } from '../../app/menu.js'
+import { isModuleOff, useSky } from '../../app/modules.js'
 import { useRemembered } from '../../app/remembered.js'
 import { fileName, saveFile } from '../../app/save-file.js'
 import { useMedia } from '../../app/window.js'
-import type { Doing, Room, Saying, View } from './muse-room/scene/room.js'
+import { DeckLife, type NotePress } from './deck-life.js'
+import type { Decor, Doing, Room, Saying, Season, View } from './muse-room/scene/room.js'
 
-interface RoomSettings {
+export interface RoomSettings extends Decor {
   character: string
   time: 'clock' | 'day' | 'evening' | 'night'
   doing: Doing
+  outside: 'now' | Season
+  tasks: boolean
+  agent: boolean
 }
 
 const DOING: Record<Doing, Message> = {
@@ -25,6 +30,9 @@ const SAYINGS: Record<Saying, Message[]> = {
   hello: ['Hello!', 'Lovely to see you', 'Ooh, that tickles', 'Shall we dance?'],
   work: ['Nearly finished this bit'],
   sleep: ['Five more minutes…'],
+  busy: ['Just changing something for you'],
+  note: ['I’ve answered you'],
+  cheer: ['Hooray!', 'Another one done!'],
 }
 /** How long it does what it was asked to in the menu, before going back to what it was set up to do. */
 const ASKED_MS = 60_000
@@ -99,16 +107,33 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
   }, [asked])
   const name = read(settings.character)?.name ?? 'Jolly'
 
-  const clock = useRef(() => ({ hours: 0, minutes: 0 }))
+  const clock = useRef(() => ({ hours: 0, minutes: 0, month: 1 }))
   clock.current = () => {
     const parts = new Intl.DateTimeFormat('en-GB', {
       hour: 'numeric',
       minute: 'numeric',
+      month: 'numeric',
       hourCycle: 'h23',
       timeZone: zone,
     }).formatToParts()
     const part = (type: string) => Number(parts.find((each) => each.type === type)?.value ?? 0)
-    return { hours: part('hour'), minutes: part('minute') }
+    return { hours: part('hour'), minutes: part('minute'), month: part('month') }
+  }
+
+  const readNote = useRef<NotePress>(() => {})
+  const pressed = useRef((_thing: 'record' | 'board' | 'note') => {})
+  pressed.current = (thing) => {
+    if (isPicture) return
+    if (thing === 'note') return readNote.current()
+    if (thing === 'board') {
+      if (settings.tasks && !isModuleOff('tasks')) window.location.hash = '/tasks'
+      return
+    }
+    // The record player starts the music and a dance, and stops both.
+    const on = !(sound && doing === 'dance')
+    setSound(on)
+    setAsked(on ? { doing: 'dance' } : null)
+    if (on) play(true)
   }
 
   useEffect(() => {
@@ -128,6 +153,7 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
             view: isPicture ? null : view,
             viewed: setView,
             drawn: () => setDrawn(true),
+            pressed: (thing) => pressed.current(thing),
             lost: () => {
               made = undefined
               setRoom(null)
@@ -162,6 +188,14 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
     if (room) setProblem(room.wear(read(settings.character)).length > 0)
   }, [room, settings.character])
   useEffect(() => room?.setTime(settings.time), [room, settings.time])
+  const { walls, rug, poster, pet, outside } = settings
+  useEffect(() => room?.decorate({ walls, rug, poster, pet }), [room, walls, rug, poster, pet])
+  const sky = useSky(!isPicture && outside === 'now')
+  const { weather = null, south = false } = sky ?? {}
+  useEffect(() => {
+    const season = outside === 'now' ? undefined : outside
+    room?.setOutside({ season, weather, south })
+  }, [room, outside, weather, south])
   useEffect(() => room?.ask(doing), [room, doing])
   useEffect(() => room?.sound(sound), [room, sound])
   useEffect(() => room?.closeUp(close), [room, close])
@@ -248,6 +282,9 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
         <p className="deck-room-problem pds-hint" role="status">
           {t('The character file could not be drawn, so the one before it is still here.')}
         </p>
+      )}
+      {room && !isPicture && (
+        <DeckLife id={id} room={room} settings={settings} readNote={readNote} />
       )}
       {room && !isPicture && (
         <div className="deck-room-tools" role="group" aria-label={t('Room')}>

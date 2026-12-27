@@ -5,6 +5,7 @@ import { Connections } from './connections.js'
 import { useNamedValues } from './data.js'
 import { editors } from './picker.js'
 import { PlaceInput } from './place-input.js'
+import { useSky } from './sky.js'
 import { Weather } from './weather-widget.js'
 import { LiveChart, LiveList, LiveValue, LiveValues } from './widgets.js'
 
@@ -20,4 +21,5 @@ export default {
   editors: { ...editors, weather_place: PlaceInput },
   settings: { name: 'live', title: 'Live data', icon: Plug, component: Connections },
   useNamedValues,
+  useSky,
 } satisfies ModuleUi

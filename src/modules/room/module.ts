@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { defineModule } from '../../worker/modules.js'
+import { DECOR } from './muse-room/scene/decor.js'
 import { directions } from './muse-room/directions.js'
 import text from './muse-room/directions.md?raw'
 import { LIMITS, readCharacter, toFile } from './muse-room/scene/character.js'
@@ -50,7 +51,7 @@ export default defineModule({
       title: 'Room',
       description:
         'A small 3D room with a character who lives in it: working, sleeping and dancing.' +
-        ' For agents: it can be you. The character setting takes a character file, as JSON, that says what shapes and colours it is made of. Call widget_types with type room for the directions, which you need before making one. When your look changes and you have been asked to keep it up to date, send a new file with widget_update.',
+        ' For agents: it can be you, and the walls, rug, picture and pet can be to your taste. The character setting takes a character file, as JSON, that says what shapes and colours it is made of. Call widget_types with type room for the directions, which you need before making one. When your look changes and you have been asked to keep it up to date, send a new file with widget_update.',
       size: { w: 6, h: 6 },
       fills: true,
       style: 'plain',
@@ -80,6 +81,52 @@ export default defineModule({
               dance: 'Dance',
             },
           }),
+        outside: z
+          .enum(['now', 'spring', 'summer', 'autumn', 'winter'])
+          .default('now')
+          .describe('The weather is from the first weather widget on your deck, if there is one.')
+          .meta({
+            title: 'Outside the window',
+            labels: {
+              now: 'As it is now',
+              spring: 'Always spring',
+              summer: 'Always summer',
+              autumn: 'Always autumn',
+              winter: 'Always winter',
+            },
+          }),
+        walls: z
+          .enum(DECOR.walls)
+          .default('sage')
+          .meta({
+            title: 'Walls',
+            labels: { sage: 'Green', clay: 'Clay', sky: 'Blue', cream: 'Cream', plum: 'Plum' },
+          }),
+        rug: z
+          .enum(DECOR.rug)
+          .default('rings')
+          .meta({
+            title: 'Rug',
+            labels: { rings: 'Rings', stripes: 'Stripes', checks: 'Checks', stars: 'Stars' },
+          }),
+        poster: z
+          .enum(DECOR.poster)
+          .default('sunset')
+          .meta({
+            title: 'Picture on the wall',
+            labels: {
+              sunset: 'Sunset',
+              mountains: 'Mountains',
+              moon: 'Moon',
+              flowers: 'Flowers',
+            },
+          }),
+        pet: z
+          .enum(DECOR.pet)
+          .default('cat')
+          .meta({ title: 'Pet', labels: { cat: 'A cat', none: 'No pet' } }),
+        tasks: z.boolean().default(true).meta({ title: 'Show tasks on the noticeboard' }),
+        agent: z.boolean().default(true).meta({ title: 'Show what your agent is doing' }),
       }),
       label: ({ character }) => `${nameOf(character)}’s room`,
       brief: ({ character, ...settings }) => ({

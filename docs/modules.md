@@ -120,6 +120,7 @@ Modules do not import each other. One that can do something useful to others exp
 | `dayPage`        | The address of a page about one date, linked from the calendar | Notes       |
 | `exportFiles`    | Turns the module's records into files for **Download my data** | Notes       |
 | `useNamedValues` | Gives live values by name, for custom HTML                     | Live data   |
+| `useSky`         | The weather where the owner is, for pictures                   | Live data   |
 
 `settings` adds a section to the Settings page, for what belongs to the whole deck, such as connections. It has a name, a title, an icon and a component, and is shown at `#/settings/name`. For a chart, use `Chart` from `src/app/chart.tsx`.
 
