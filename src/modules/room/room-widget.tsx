@@ -121,12 +121,14 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
   }
 
   const readNote = useRef<NotePress>(() => {})
+  const [hasNote, setHasNote] = useState(false)
+  const hasTasks = settings.tasks && !isModuleOff('tasks')
   const pressed = useRef((_thing: 'record' | 'board' | 'note') => {})
   pressed.current = (thing) => {
     if (isPicture) return
     if (thing === 'note') return readNote.current()
     if (thing === 'board') {
-      if (settings.tasks && !isModuleOff('tasks')) window.location.hash = '/tasks'
+      if (hasTasks) window.location.hash = '/tasks'
       return
     }
     // The record player starts the music and a dance, and stops both.
@@ -212,7 +214,11 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
     setChosen(!on)
     if (on) setActive(id)
   }
+  // Read as the menu opens, because a click in the room changes these too.
+  const { lamp, curtains } = room?.state() ?? {}
+  const things = t('Things in the room')
   const items: MenuItem[] = [
+    ...(hasNote ? [{ label: t('Read the note'), run: () => room?.touch('note') }] : []),
     ...(Object.keys(DOING) as Doing[]).map((each) => ({
       label: t(DOING[each]),
       group: t('What it does'),
@@ -227,6 +233,19 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
       hint: t('for dancing'),
       run: () => setSound(!sound),
     },
+    {
+      label: lamp ? t('Turn the lamp off') : t('Turn the lamp on'),
+      group: things,
+      run: () => room?.touch('lamp'),
+    },
+    {
+      label: curtains ? t('Open the curtains') : t('Close the curtains'),
+      group: things,
+      run: () => room?.touch('curtains'),
+    },
+    ...(hasTasks
+      ? [{ label: t('Open the noticeboard'), group: things, run: () => room?.touch('board') }]
+      : []),
     {
       label: t('Save picture sheet'),
       hint: t('for your agent'),
@@ -277,14 +296,14 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
           {t('Loading…')}
         </p>
       )}
-      <p ref={bubble} className="deck-room-bubble" hidden />
+      <p ref={bubble} className="deck-room-bubble" role="status" hidden />
       {problem && (
         <p className="deck-room-problem pds-hint" role="status">
           {t('The character file could not be drawn, so the one before it is still here.')}
         </p>
       )}
       {room && !isPicture && (
-        <DeckLife id={id} room={room} settings={settings} readNote={readNote} />
+        <DeckLife id={id} room={room} settings={settings} readNote={readNote} onNote={setHasNote} />
       )}
       {room && !isPicture && (
         <div className="deck-room-tools" role="group" aria-label={t('Room')}>

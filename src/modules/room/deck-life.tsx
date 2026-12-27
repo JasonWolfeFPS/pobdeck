@@ -19,16 +19,23 @@ interface Props {
   room: Room
 }
 
+interface NoteProps {
+  readNote: RefObject<NotePress>
+  /** Says whether there is one to read. */
+  onNote: (there: boolean) => void
+}
+
 /** Shows in the room what goes on in the deck. */
 export function DeckLife({
   settings,
   readNote,
+  onNote,
   ...props
-}: Props & { settings: { tasks: boolean; agent: boolean }; readNote: RefObject<NotePress> }) {
+}: Props & NoteProps & { settings: { tasks: boolean; agent: boolean } }) {
   return (
     <>
       {settings.tasks && !isModuleOff('tasks') && <Tasks {...props} />}
-      {settings.agent && <Agent {...props} readNote={readNote} />}
+      {settings.agent && <Agent {...props} readNote={readNote} onNote={onNote} />}
     </>
   )
 }
@@ -65,7 +72,7 @@ type Entry = Omit<Activity, 'changes'> & {
 }
 
 /** Works at the desk while an agent changes the deck, and holds up a note when it has answered. */
-function Agent({ id, room, readNote }: Props & { readNote: RefObject<NotePress> }) {
+function Agent({ id, room, readNote, onNote }: Props & NoteProps) {
   const { settings } = useDeck()
   const { data } = useCommand<{ activity: Entry[] }>('activity_list', { by: 'agents' })
   const [read, setRead] = useRemembered(`room-note:${id}`, '')
@@ -93,8 +100,17 @@ function Agent({ id, room, readNote }: Props & { readNote: RefObject<NotePress> 
     : undefined
   const note =
     answer && answer.id !== read && now - Date.parse(answer.at) < NOTE_MS ? answer.id : null
-  useEffect(() => room.setNote(note !== null), [room, note])
-  useEffect(() => () => room.setNote(false), [room])
+  useEffect(() => {
+    room.setNote(note !== null)
+    onNote(note !== null)
+  }, [room, note])
+  useEffect(
+    () => () => {
+      room.setNote(false)
+      onNote(false)
+    },
+    [room],
+  )
 
   readNote.current = () => {
     if (!note) return

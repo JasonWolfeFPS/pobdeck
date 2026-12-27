@@ -144,6 +144,8 @@ With our conversion, the differences were in form only and no words were lost. `
 - It is a setting of the widget, so undo, history, export and the trash already cover it, and there are still 39 tools. Agents see only its name in most results, and get the file with `record_read`.
 - The directions for making one are long. `widget_types` gives them only when it is asked for that type.
 - The Worker checks that a file is well made. Checking how it looks takes seconds, too long for the free plan, so agents do that with the picture sheet. The website also measures it, away from the page.
+- It draws less finely on touch screens, and steps down by itself on a device that cannot keep up. There is no setting for this.
+- What can be clicked in the room that matters, such as a note, is also in its **More** menu, for a keyboard or a screen reader.
 - Only one room on a page is drawn at a time, and none while it is paused, off the screen or being arranged.
 - How it is viewed is kept in the browser, because it suits one screen. What it is asked to do in its menu lasts a minute, and on the website until it is changed.
 - The room is told what to show: the weather, tasks, and whether an agent is busy or has answered. It knows nothing of the deck. The widget reads these with the same commands as other widgets, and only when they are turned on.
