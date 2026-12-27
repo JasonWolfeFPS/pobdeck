@@ -19,6 +19,7 @@ import { excerpt } from '../../worker/commands/text.js'
 import { anyRecord } from '../../worker/modules.js'
 import { blocksOf, editBlocks } from './blocks.js'
 import { dailyId, fillIn, longDate } from './daily.js'
+import { readFile } from './files.js'
 import { MAX_TEXT, MAX_TITLE, MAX_TAGS_EACH } from './limits.js'
 import {
   checkParent,
@@ -50,7 +51,9 @@ const fields = {
     .string()
     .trim()
     .max(MAX_TITLE)
-    .describe('Shown above the text. Leave out for a quick note.'),
+    .describe(
+      'Shown above the text, so do not repeat it there. Leave out for a quick note. If a new note has none and its text starts with a # heading, that becomes the title.',
+    ),
   parent: orNull(z.string().max(100)).describe(
     'The id of the note this is a page inside, or null.',
   ),
@@ -277,7 +280,11 @@ const notesAdd = defineWrite({
   output,
   destructive: false,
   maxBytes: MAX_BYTES,
-  async prepare({ id: given, daily, from, autosave, ...input }, { db, now }, draft) {
+  async prepare({ id: given, daily, from, autosave, ...rest }, { db, now }, draft) {
+    // A whole file may be sent as the text, with its title as a heading. The page's own saves are
+    // left alone, or a heading would move while it is being typed.
+    const isWhole = !rest.title && rest.text && !autosave && daily === undefined && !from
+    const input = isWhole ? { ...rest, ...readFile('', rest.text!) } : rest
     const known = await readTags(db)
     const id = daily === undefined ? given : dailyId(daily)
     const existing = id === undefined ? undefined : (await findExisting(db, NOTE, [id])).get(id)

@@ -57,7 +57,7 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 
 ## Notes
 
-- A page is a note with a title. Notes from before there were pages are unchanged, and quick notes still need only text.
+- A page is a note with a title. Notes from before there were pages are unchanged, and quick notes still need only text. A new note without a title takes it from the `#` heading that its text starts with, as an import does. The page's own saves do not, or the heading would move while it is being typed.
 - Block ids are made from each block's words, because Markdown has nowhere to keep them. With the note's version, that is enough to refuse an edit to a block that has changed.
 - **Saving.** A note saves shortly after typing stops, and closing the page keeps what is unsaved in the browser. Saves by one person to one note, close together, become one entry in History. A save that removes most of a note is an entry of its own, so it can be undone alone.
 - **Two writers.** Changes are merged block by block. If both changed the same block, the owner sees both and chooses.

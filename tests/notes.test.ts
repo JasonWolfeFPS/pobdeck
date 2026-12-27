@@ -8,11 +8,41 @@ const add = async (input: object) => (await run('notes_add', input)).note
 
 describe('pages', () => {
   it('keeps a quick note as only its text', async () => {
-    const note = await add({ text: '# Shopping\nMilk' })
-    expect(note).toMatchObject({ title: '', parent: null, icon: '', cover: null })
+    const note = await add({ text: 'Shopping\nMilk' })
+    expect(note).toMatchObject({
+      title: '',
+      text: 'Shopping\nMilk',
+      parent: null,
+      icon: '',
+      cover: null,
+    })
     const { pages } = await run('notes_list', { outline: true })
     expect(pages).toMatchObject([{ id: note.id, title: 'Shopping', parent: null }])
     expect(pages[0]).not.toHaveProperty('text')
+  })
+
+  it('uses the heading that a new note starts with as its title, if it has none', async () => {
+    const file = { text: '# SOUL.md\n\n_Hello_\n\n# Next' }
+    const lifted = { title: 'SOUL.md', text: '_Hello_\n\n# Next' }
+    expect(await add(file)).toMatchObject(lifted)
+    expect(await add({ ...file, title: '' })).toMatchObject(lifted)
+    expect(await add({ text: '# Only this' })).toMatchObject({ title: 'Only this', text: '' })
+    for (const text of ['## Smaller\nx', 'First\n\n# Later', '#tag']) {
+      expect(await add({ text })).toMatchObject({ title: '', text })
+    }
+    const long = `# ${'x'.repeat(300)}`
+    expect((await add({ text: long })).text).toBe(long)
+  })
+
+  it('leaves the heading where it is in every other case', async () => {
+    const text = '# SOUL.md\n\nHello'
+    expect(await add({ text, title: 'Mine' })).toMatchObject({ title: 'Mine', text })
+    // The page saves while someone is still typing.
+    const typed = await add({ text, title: '', autosave: true })
+    expect(typed).toMatchObject({ title: '', text })
+    expect(await add({ text, daily: '2026-07-03' })).toMatchObject({ text })
+    const { note } = await run('notes_update', { id: typed.id, version: 1, text: `${text}!` })
+    expect(note).toMatchObject({ title: '', text: `${text}!` })
   })
 
   it('puts pages inside pages, and refuses a circle', async () => {
