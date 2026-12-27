@@ -124,6 +124,13 @@
     margin-inline-end: calc(-1 * var(--deck-padding));
     padding-inline-end: var(--deck-padding);
   }
+  /* A button below it opens the rest. See cut-off.ts. */
+  .deck-widget[data-height='fixed']:not([data-grows]) .deck-widget-body[data-more] {
+    overflow: hidden;
+  }
+  .deck-widget-body [data-cut] {
+    visibility: hidden;
+  }
 
   @media (min-width: 48rem) {
     .deck-grid {

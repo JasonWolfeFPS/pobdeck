@@ -1,4 +1,4 @@
-import type { z } from 'zod'
+import { z } from 'zod'
 import type { Command, CommandContext } from './commands/define.js'
 import type { Say } from '../shared/examples.js'
 import type { Style } from '../shared/look.js'
@@ -66,6 +66,16 @@ export const example = <Data extends object>(
   id: string,
   data: Data,
 ): Example => ({ type: anyRecord(type), id, data })
+
+/**
+ * A setting called `overflow`, for a list that can be longer than its widget. The page draws the
+ * button, and `more` in the module's `ui.tsx` says where it goes.
+ */
+export const overflow = z
+  .enum(['scroll', 'more'])
+  .default('scroll')
+  .describe('Only matters when the widget has a chosen height. More opens the full page.')
+  .meta({ title: 'If it does not all fit', labels: { scroll: 'Scroll', more: 'More button' } })
 
 /** Hides a record type's data type, so that different ones fit in one list. */
 export const anyRecord = <Data extends object>(type: RecordType<Data>) =>

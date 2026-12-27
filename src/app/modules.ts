@@ -26,6 +26,10 @@ export const widgetComponents = Object.assign(
   ...modules.map((ui) => ui.widgets),
 ) as NonNullable<ModuleUi['widgets']>
 
+export const moreAddresses = Object.assign({}, ...modules.map(({ more }) => more)) as NonNullable<
+  ModuleUi['more']
+>
+
 export const gallery: NonNullable<ModuleUi['gallery']> = Object.assign(
   {},
   ...modules.map((ui) => ui.gallery),

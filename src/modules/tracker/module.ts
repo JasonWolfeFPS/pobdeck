@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { OPEN_STATUSES } from '../../shared/tracker.js'
-import { anyRecord, defineModule } from '../../worker/modules.js'
+import { anyRecord, defineModule, overflow } from '../../worker/modules.js'
 import { examples } from './examples.js'
 import { itemType, trackerDelete, trackerList, trackerOverview, trackerSave } from './commands.js'
 
@@ -55,6 +55,7 @@ export default defineModule({
           .default('')
           .describe('Leave empty for all groups.' + ' For agents: a group’s name.')
           .meta({ title: 'Group', optionsFrom: { command: 'tracker_list', list: 'groups' } }),
+        overflow,
       }),
       label: () => 'Tracked items',
     },

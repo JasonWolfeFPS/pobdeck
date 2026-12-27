@@ -156,6 +156,8 @@ export interface ModuleUi {
   widgets?: Record<string, ComponentType<{ widget: Widget<any> }>>
   /** How each of its widget types looks where the owner chooses one. */
   gallery?: Record<string, GalleryEntry>
+  /** For widget types with an `overflow` setting, the address of the page that has everything. */
+  more?: Record<string, (settings: any) => string>
   /** Widget types that draw their own title, or none. */
   ownTitle?: string[]
   /** Its part of the Settings page. */

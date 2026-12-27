@@ -118,6 +118,9 @@ export default {
     tracker_items: ItemsWidget,
     tracker_filter: FilterWidget,
   },
+  more: {
+    tracker_items: ({ status }) => (status === 'open' ? '#/tracker' : `#/tracker/${status}`),
+  },
   ownTitle: ['tracker_attention', 'tracker_items', 'tracker_filter'],
   screen: { name: 'tracker', title: 'Tracker', icon: Radar, component: TrackerScreen, useBadge },
   results: { 'tracked item': { label: 'Tracked item', dialog: ItemResult } },

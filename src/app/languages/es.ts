@@ -568,6 +568,13 @@ addresses and keys of your connections for live data.
   '24-hour, such as 14:30. Empty for all day.':
     'En formato de 24 horas, como 14:30. Vacío para todo el día.',
   'Such as the calendar or place.': 'Por ejemplo, el calendario o el lugar.',
+  'If it does not all fit': 'Si no cabe todo',
+  Scroll: 'Desplazar',
+  'More button': 'Botón Más',
+  'Only matters when the widget has a chosen height. More opens the full page.':
+    'Solo cuenta si se ha elegido la altura del widget. «Más» abre la página completa.',
+  'More|widget': 'Más',
+  'More: {page}': 'Más: {page}',
   'Hide habits once they are done': 'Ocultar los hábitos cuando estén hechos',
   Habit: 'Hábito',
   'The habit to show.': 'El hábito que se muestra.',

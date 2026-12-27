@@ -587,6 +587,13 @@ les clés de vos connexions n’y sont pas.
   '24-hour, such as 14:30. Empty for all day.':
     'Sur 24 heures, comme 14:30. Vide pour toute la journée.',
   'Such as the calendar or place.': 'Par exemple le calendrier ou le lieu.',
+  'If it does not all fit': 'Si tout ne tient pas',
+  Scroll: 'Défiler',
+  'More button': 'Bouton Plus',
+  'Only matters when the widget has a chosen height. More opens the full page.':
+    'Ne compte que si la hauteur du widget a été choisie. Plus ouvre la page complète.',
+  'More|widget': 'Plus',
+  'More: {page}': 'Plus : {page}',
   'Hide habits once they are done': 'Masquer les habitudes une fois faites',
   Habit: 'Habitude',
   'The habit to show.': 'L’habitude à afficher.',

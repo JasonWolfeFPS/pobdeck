@@ -1,14 +1,27 @@
 import type { ReactNode } from 'react'
 import type { Widget } from './api.js'
 import { Boundary } from './boundary.js'
+import { useCutOff } from './cut-off.js'
 import { Heading } from './icons.js'
 import { t } from './language.js'
-import { isModuleOff, moduleOfWidget, moduleTitle, ownTitles, widgetComponents } from './modules.js'
+import {
+  isModuleOff,
+  moduleOfWidget,
+  moduleTitle,
+  moreAddresses,
+  ownTitles,
+  widgetComponents,
+} from './modules.js'
 
 /** A widget's title and what it shows, for inside its box. */
 export function WidgetContent({ widget, fallback }: { widget: Widget; fallback?: ReactNode }) {
   const Component = widgetComponents[widget.type]
   const module = moduleOfWidget(widget.type)
+  const address =
+    widget.height !== 'fit' && widget.settings.overflow === 'more' && !isModuleOff(module)
+      ? moreAddresses[widget.type]?.(widget.settings)
+      : undefined
+  const { body, isCut } = useCutOff(address !== undefined)
   return (
     <>
       {widget.title && !ownTitles.has(widget.type) && (
@@ -16,7 +29,7 @@ export function WidgetContent({ widget, fallback }: { widget: Widget; fallback?:
           {widget.title}
         </Heading>
       )}
-      <div className="deck-widget-body">
+      <div ref={body} className="deck-widget-body" data-more={address && true}>
         <div className="deck-widget-content">
           {module && isModuleOff(module) ? (
             <p className="pds-hint">
@@ -34,6 +47,15 @@ export function WidgetContent({ widget, fallback }: { widget: Widget; fallback?:
           )}
         </div>
       </div>
+      {address && isCut && (
+        <a
+          href={address}
+          className="pds-button pds-button-sm pds-button-outline self-start"
+          aria-label={t('More: {page}', { page: module ? moduleTitle(module) : '' })}
+        >
+          {t('More|widget')}
+        </a>
+      )}
     </>
   )
 }

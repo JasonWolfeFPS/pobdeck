@@ -278,6 +278,18 @@ describe('the look of a widget', () => {
     expect((await looks())[0]![0]).toBe('fixed')
   })
 
+  it.each(['tracker_items', 'habits_today'])(
+    'scrolls %s that do not fit, or shows a button if asked',
+    async (type) => {
+      const { widgets } = await add({ type, settings: {}, height: 'fixed' })
+      expect(widgets[0]!.settings.overflow).toBe('scroll')
+      const change = { id: widgets[0]!.id, version: 1 }
+      await refused('widget_update', { ...change, settings: { overflow: 'x' } }, 400, /overflow/)
+      await ok('widget_update', { ...change, settings: { overflow: 'more' } })
+      expect((await read())[0]!.settings.overflow).toBe('more')
+    },
+  )
+
   it('fits widgets saved before that was a choice, unless they fill their box', async () => {
     await add(text('a'), { type: 'chart', settings: {} })
     await testEnv.DB.prepare("UPDATE widgets SET data = json_remove(data, '$.height')").run()

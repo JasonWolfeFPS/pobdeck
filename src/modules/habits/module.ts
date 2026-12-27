@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { readToday } from '../../worker/commands/settings.js'
-import { anyRecord, defineModule } from '../../worker/modules.js'
+import { anyRecord, defineModule, overflow } from '../../worker/modules.js'
 import { examples } from './examples.js'
 import {
   habitsAdd,
@@ -34,6 +34,7 @@ export default defineModule({
       size: { w: 4, h: 6 },
       settings: z.strictObject({
         hideDone: z.boolean().default(false).meta({ title: 'Hide habits once they are done' }),
+        overflow,
       }),
       label: () => 'Today’s habits',
     },

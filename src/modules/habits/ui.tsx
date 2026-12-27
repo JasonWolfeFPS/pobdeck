@@ -107,6 +107,7 @@ export default {
     habit_streak: StreakWidget,
     habit_heatmap: HeatmapWidget,
   },
+  more: { habits_today: () => '#/habits' },
   screen: { name: 'habits', title: 'Habits', icon: Flame, component: HabitsScreen },
   results: { habit: { label: 'Habit', dialog: HabitResult } },
 } satisfies ModuleUi
