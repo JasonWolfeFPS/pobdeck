@@ -1927,4 +1927,47 @@ addresses and keys of your connections for live data.
   'Custom HTML can only show connections that agents can read.':
     'Eigenes HTML kann nur Verbindungen zeigen, die Agenten lesen können.',
   'Only from connections that agents can read.': 'Nur aus Verbindungen, die Agenten lesen können.',
+
+  // The room.
+  Character: 'Figur',
+  'Jolly lives there until you choose a file. Your agent can make one of itself.':
+    'Jolly wohnt dort, bis du eine Datei auswählst. Dein Agent kann eine von sich selbst erstellen.',
+  'A small 3D room with a character who lives in it: working, sleeping and dancing.':
+    'Ein kleines 3D-Zimmer, in dem eine Figur wohnt: Sie arbeitet, schläft und tanzt.',
+  'A small 3D room with a character, who can be your agent.':
+    'Ein kleines 3D-Zimmer mit einer Figur, die dein Agent sein kann.',
+  'Light|setting': 'Licht',
+  'By the time of day': 'Je nach Tageszeit',
+  'Always day': 'Immer Tag',
+  'Always evening': 'Immer Abend',
+  'Always night': 'Immer Nacht',
+  'What it does': 'Was sie tut',
+  Work: 'Arbeiten',
+  Sleep: 'Schlafen',
+  Dance: 'Tanzen',
+  'Hello!': 'Hallo!',
+  'Lovely to see you': 'Schön, dich zu sehen',
+  'Ooh, that tickles': 'Oh, das kitzelt',
+  'Shall we dance?': 'Wollen wir tanzen?',
+  'Nearly finished this bit': 'Gleich bin ich fertig',
+  'Five more minutes…': 'Noch fünf Minuten …',
+  'Turn the music on': 'Musik einschalten',
+  'Turn the music off': 'Musik ausschalten',
+  'for dancing': 'zum Tanzen',
+  'Save picture sheet': 'Bilderbogen speichern',
+  'for your agent': 'für deinen Agenten',
+  'This browser cannot show 3D, which the room needs.':
+    'Dieser Browser kann kein 3D anzeigen, das für das Zimmer nötig ist.',
+  'The room could not be shown.': 'Das Zimmer konnte nicht angezeigt werden.',
+  'A small room where {name} lives': 'Ein kleines Zimmer, in dem {name} wohnt',
+  'The character file could not be drawn, so the one before it is still here.':
+    'Die Figurendatei konnte nicht gezeichnet werden, deshalb ist die vorherige Figur noch da.',
+  Play: 'Abspielen',
+  Pause: 'Pause',
+  'Close-up': 'Nahaufnahme',
+  'See the whole room': 'Das ganze Zimmer sehen',
+  'Choose a file': 'Datei auswählen',
+  'Go back to Jolly': 'Zurück zu Jolly',
+  'That is not a character file. Your agent can make one from a picture, but not this form.':
+    'Das ist keine Figurendatei. Dein Agent kann aus einem Bild eine erstellen, dieses Formular aber nicht.',
 } satisfies Translation

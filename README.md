@@ -68,6 +68,7 @@ Everything in these pictures is made up.
 - **Live data:** values, lists and charts from other services that have an API, with your choice of what to show and how.
 - **Weather:** now and for the next days, for any town, with nothing to set up.
 - **Habits:** check-ins, streaks and a year of history.
+- **Room:** a small 3D room with a character who works, sleeps and dances. Your agent can make the character look like itself.
 - **Tracker:** what agents are following for you, and what needs you. You can email a request to an agent that has its own address.
 - **Search:** finds anything on the deck, offers what you opened last, and adds things, from the keyboard.
 - **Languages:** the page is in English, French, German or Spanish.
@@ -469,6 +470,24 @@ The **Weather** widget needs no connection. Search for a town, and it shows the 
 - The deck asks about each place at most every 15 minutes, while a page that shows it is open or when an agent asks. Your browser does not contact Open-Meteo. The deck sends it the position, rounded to about a kilometre, but choose a town and not your address.
 - If the service gives rain for a day with less than a 20% chance of it, the widget shows how cloudy the day will be instead.
 
+### Room
+
+The **Room** widget is a small 3D room with a character living in it. Jolly lives there at first. By day the character works, in the evening it walks about, and at night it sleeps. Drag to turn the room, and click the character to say hello.
+
+- **Pause** stops the drawing altogether. The room also stops by itself when it is off the screen, and starts paused if your device is set to reduce motion.
+- The other buttons appear when you point at the room, or tap it. They show a close-up, turn on music for dancing, and ask the character to work, sleep or dance. After a minute it goes back to what it was doing.
+- The angle, close-up, music and pause are remembered in each browser. The light, and what the character usually does, are in the widget's settings.
+
+To give your agent its own character, send it a picture or two and a message such as:
+
+```text
+Please make a character of yourself for the Room widget on my deck. Read widget_types with type "room" first and follow its guide. When your look changes, update the character too.
+```
+
+The character is a file that says which shapes and colours to draw. It has no code in it, the deck checks it before it is saved, and you can undo a change in **History**. To help your agent improve it, choose **Save picture sheet** in the room's menu and send it the picture.
+
+**On a page of its own:** the same room can be a small website for anyone, in the `site` folder. Visitors copy a prompt for their own assistant and open the file it makes, which stays in their browser. `npm run room:dev` runs it on your computer, and `npm run room:deploy` puts it in your Cloudflare account as a second Worker, with only files in it.
+
 ## Notes
 
 Click in a note and type. It saves itself shortly after you stop, and what you have not saved yet stays in the browser if you close the page or lose your connection. If an agent changes a note while you are in it, the change appears. If you both changed the same paragraph, you see both and choose.
@@ -583,7 +602,7 @@ It needs a connection to open. If you lose it while writing a note, your words a
 | `dashboard_edit`    | Adds, renames or deletes a dashboard, or clears the examples of a new deck                                                              |
 | `search`            | Finds anything on the deck that contains the words given                                                                                |
 | `record_read`       | Reads the whole of one item, with its comments                                                                                          |
-| `widget_types`      | Lists the kinds of widget and the settings each takes, with advice on layout                                                            |
+| `widget_types`      | Lists the kinds of widget and the settings each takes, with advice on layout. With `type`, gives one kind and any guide to it           |
 | `widgets_add`       | Adds one or more widgets                                                                                                                |
 | `widget_update`     | Changes a widget's title, settings or look, or moves it to another dashboard                                                            |
 | `widget_delete`     | Moves a widget to the trash                                                                                                             |

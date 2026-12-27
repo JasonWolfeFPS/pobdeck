@@ -3,7 +3,7 @@ export const PAGES = ['calendar', 'tasks', 'notes', 'habits', 'tracker', 'images
 export type PageName = (typeof PAGES)[number]
 
 /** The modules that the owner can turn off, by the names of their folders. */
-export const SWITCHES = [...PAGES, 'live'] as const
+export const SWITCHES = [...PAGES, 'live', 'room'] as const
 export type ModuleName = (typeof SWITCHES)[number]
 
 export interface PageChoice {

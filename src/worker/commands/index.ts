@@ -18,6 +18,7 @@ import { resolveTheme, themeEdit, themeSchema, themesList } from './themes.js'
 import { listedTypes, trashList, trashRestore } from './trash.js'
 import { recordTypes } from './types.js'
 import {
+  briefly,
   dashboardArrange,
   dashboardWithWidgets,
   readDeck,
@@ -50,6 +51,13 @@ const deckOverview = defineRead({
         'here if the deck still has made-up examples, with ids that start with example-. They are not about the owner. waiting if a new deck will get them when the owner first opens it.',
       ),
     release: z.string().describe('The version of BotDeck that is running.'),
+  }),
+  forAgents: (deck) => ({
+    ...deck,
+    dashboards: deck.dashboards.map((dashboard) => ({
+      ...dashboard,
+      widgets: dashboard.widgets.map(briefly),
+    })),
   }),
   async run(_input, context) {
     const { db } = context

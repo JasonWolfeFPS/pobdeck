@@ -1939,4 +1939,47 @@ les clés de vos connexions n’y sont pas.
     'Le code HTML personnalisé ne peut afficher que les connexions que les agents peuvent lire.',
   'Only from connections that agents can read.':
     'Uniquement depuis des connexions que les agents peuvent lire.',
+
+  // The room.
+  Character: 'Personnage',
+  'Jolly lives there until you choose a file. Your agent can make one of itself.':
+    'Jolly y habite tant que vous n’avez pas choisi de fichier. Votre agent peut en créer un à son image.',
+  'A small 3D room with a character who lives in it: working, sleeping and dancing.':
+    'Une petite pièce en 3D où vit un personnage : il travaille, dort et danse.',
+  'A small 3D room with a character, who can be your agent.':
+    'Une petite pièce en 3D avec un personnage, qui peut être votre agent.',
+  'Light|setting': 'Lumière',
+  'By the time of day': 'Selon l’heure',
+  'Always day': 'Toujours le jour',
+  'Always evening': 'Toujours le soir',
+  'Always night': 'Toujours la nuit',
+  'What it does': 'Ce qu’il fait',
+  Work: 'Travailler',
+  Sleep: 'Dormir',
+  Dance: 'Danser',
+  'Hello!': 'Bonjour !',
+  'Lovely to see you': 'Quel plaisir de vous voir',
+  'Ooh, that tickles': 'Oh, ça chatouille',
+  'Shall we dance?': 'On danse ?',
+  'Nearly finished this bit': 'J’ai presque fini',
+  'Five more minutes…': 'Encore cinq minutes…',
+  'Turn the music on': 'Activer la musique',
+  'Turn the music off': 'Couper la musique',
+  'for dancing': 'pour danser',
+  'Save picture sheet': 'Enregistrer la planche d’images',
+  'for your agent': 'pour votre agent',
+  'This browser cannot show 3D, which the room needs.':
+    'Ce navigateur ne peut pas afficher la 3D, nécessaire à la pièce.',
+  'The room could not be shown.': 'Impossible d’afficher la pièce.',
+  'A small room where {name} lives': 'Une petite pièce où vit {name}',
+  'The character file could not be drawn, so the one before it is still here.':
+    'Le fichier du personnage n’a pas pu être dessiné : le précédent est toujours là.',
+  Play: 'Lire',
+  Pause: 'Pause',
+  'Close-up': 'Gros plan',
+  'See the whole room': 'Voir toute la pièce',
+  'Choose a file': 'Choisir un fichier',
+  'Go back to Jolly': 'Revenir à Jolly',
+  'That is not a character file. Your agent can make one from a picture, but not this form.':
+    'Ce n’est pas un fichier de personnage. Votre agent peut en créer un à partir d’une image, mais pas ce formulaire.',
 } satisfies Record<string, string | PluralForms>

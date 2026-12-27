@@ -1,4 +1,4 @@
-import { t } from './language.js'
+import { t, translateSetting } from './language.js'
 import { Move, Pencil, Trash2 } from 'lucide-react'
 import {
   useEffect,
@@ -260,7 +260,9 @@ export function Dashboard({
           const box = editing
             ? (layout.find((candidate) => candidate.id === widget.id) ?? widget[field])
             : { ...widget[field], y: tops[index]!, h: spans[index]! }
-          const name = widget.title || widget.type
+          const name =
+            widget.title ||
+            translateSetting(widget.type.charAt(0).toUpperCase() + widget.type.slice(1))
           return (
             <li
               key={widget.id}

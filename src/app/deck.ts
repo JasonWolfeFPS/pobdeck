@@ -150,6 +150,8 @@ export interface GalleryEntry {
 
 /** What a module's `ui.tsx` exports: a component for each of its widget types. */
 export interface ModuleUi {
+  /** What the owner knows it as, if it has no page and no part of Settings. */
+  title?: Message
   // Each component knows the settings of its own type, which the Worker has checked.
   widgets?: Record<string, ComponentType<{ widget: Widget<any> }>>
   /** How each of its widget types looks where the owner chooses one. */

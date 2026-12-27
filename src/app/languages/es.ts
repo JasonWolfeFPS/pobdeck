@@ -1902,4 +1902,47 @@ addresses and keys of your connections for live data.
   'Custom HTML can only show connections that agents can read.':
     'El HTML personalizado solo puede mostrar conexiones que los agentes pueden leer.',
   'Only from connections that agents can read.': 'Solo de conexiones que los agentes pueden leer.',
+
+  // The room.
+  Character: 'Personaje',
+  'Jolly lives there until you choose a file. Your agent can make one of itself.':
+    'Jolly vive ahí hasta que elijas un archivo. Tu agente puede crear uno de sí mismo.',
+  'A small 3D room with a character who lives in it: working, sleeping and dancing.':
+    'Una pequeña habitación en 3D donde vive un personaje: trabaja, duerme y baila.',
+  'A small 3D room with a character, who can be your agent.':
+    'Una pequeña habitación en 3D con un personaje, que puede ser tu agente.',
+  'Light|setting': 'Luz',
+  'By the time of day': 'Según la hora',
+  'Always day': 'Siempre de día',
+  'Always evening': 'Siempre al atardecer',
+  'Always night': 'Siempre de noche',
+  'What it does': 'Qué hace',
+  Work: 'Trabajar',
+  Sleep: 'Dormir',
+  Dance: 'Bailar',
+  'Hello!': '¡Hola!',
+  'Lovely to see you': 'Qué alegría verte',
+  'Ooh, that tickles': '¡Uy, qué cosquillas!',
+  'Shall we dance?': '¿Bailamos?',
+  'Nearly finished this bit': 'Ya casi termino',
+  'Five more minutes…': 'Cinco minutos más…',
+  'Turn the music on': 'Activar la música',
+  'Turn the music off': 'Quitar la música',
+  'for dancing': 'para bailar',
+  'Save picture sheet': 'Guardar la lámina de imágenes',
+  'for your agent': 'para tu agente',
+  'This browser cannot show 3D, which the room needs.':
+    'Este navegador no puede mostrar 3D, que la habitación necesita.',
+  'The room could not be shown.': 'No se pudo mostrar la habitación.',
+  'A small room where {name} lives': 'Una pequeña habitación donde vive {name}',
+  'The character file could not be drawn, so the one before it is still here.':
+    'No se pudo dibujar el archivo del personaje, así que sigue aquí el anterior.',
+  Play: 'Reproducir',
+  Pause: 'Pausar',
+  'Close-up': 'Primer plano',
+  'See the whole room': 'Ver toda la habitación',
+  'Choose a file': 'Elegir un archivo',
+  'Go back to Jolly': 'Volver a Jolly',
+  'That is not a character file. Your agent can make one from a picture, but not this form.':
+    'Ese no es un archivo de personaje. Tu agente puede crear uno a partir de una imagen, pero este formulario no.',
 } satisfies Translation

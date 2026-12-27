@@ -36,7 +36,7 @@ export const screens = modules.flatMap(({ screen }) => screen ?? [])
 /** What the owner knows a module as: the name of its page, or of its part of Settings. */
 export function moduleTitle(name: string): string {
   const ui = folders.find((folder) => folder.name === name)?.ui
-  const title = ui?.screen?.title ?? ui?.settings?.title
+  const title = ui?.title ?? ui?.screen?.title ?? ui?.settings?.title
   return title ? t(title) : name
 }
 

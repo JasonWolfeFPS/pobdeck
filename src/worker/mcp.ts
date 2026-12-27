@@ -52,11 +52,12 @@ export async function handleMcp(
           },
           async (input: unknown) => {
             try {
-              const result = await executeCommand(command, input, {
+              const full = await executeCommand(command, input, {
                 db: env.DB,
                 files: env.FILES ?? null,
                 actor: { ...identity, via: 'mcp', client: describeClient(server, request) },
               })
+              const result = command.forAgents?.(full) ?? full
               return {
                 content: [{ type: 'text' as const, text: JSON.stringify(result) }],
                 structuredContent: result,

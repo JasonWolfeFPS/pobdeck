@@ -58,6 +58,7 @@ const examples: Record<string, object> = {
   habit_streak: { habit: 'any' },
   habit_heatmap: { habit: 'any' },
   weather: { place: 'York (53.96, -1.08)' },
+  room: {},
   live_value: { reading: 'any', value: 'main.temp' },
   live_values: { items: [{ label: 'Kitchen', reading: 'any', value: 'temp' }] },
   live_list: { reading: 'any', fields: [{ value: 'name' }] },

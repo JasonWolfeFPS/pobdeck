@@ -11,6 +11,9 @@
   "scripts": {
     "dev": "npm run db:gather && npm run db:migrate:local && vite",
     "build": "vite build",
+    "room:dev": "vite -c site/vite.config.js",
+    "room:build": "vite build -c site/vite.config.js",
+    "room:deploy": "npm run room:build && wrangler deploy -c site/wrangler.jsonc",
     "types": "wrangler types",
     "typecheck": "wrangler types && tsc -p tsconfig.worker.json && tsc -p tsconfig.app.json",
     "test": "node --test scripts/*.test.mjs && vitest run",
@@ -52,6 +55,7 @@
     "micromark-util-resolve-all": "2.0.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "three": "0.188.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

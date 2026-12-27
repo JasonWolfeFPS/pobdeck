@@ -96,7 +96,15 @@ export const widgetType: RecordType<WidgetData> = {
   schema: widgetData,
   title: ({ type, title, settings }) =>
     title || findWidgetType(type)?.label?.(settings) || findWidgetType(type)?.title || type,
-  notSearched: ['$.type', '$.dashboard', '$.height', '$.style', '$.icon', '$.colour'],
+  notSearched: [
+    '$.settings.character',
+    '$.type',
+    '$.dashboard',
+    '$.height',
+    '$.style',
+    '$.icon',
+    '$.colour',
+  ],
   visible: `${DASHBOARD_ID} IN (SELECT id FROM dashboards WHERE deleted_at IS NULL)`,
   belongsTo: { types: ['dashboard'], id: () => DASHBOARD_ID, of: ({ dashboard }) => dashboard },
   async checkRestore(db, back) {
@@ -124,6 +132,12 @@ export const defaultHeight = (type: string): Height =>
 
 const toWidget = ({ data, ...record }: StoredWidget) =>
   widgetSchema.parse({ ...record, height: defaultHeight(data.type), style: 'card', ...data })
+
+/** A widget as an agent sees it beside others. `record_read` gives all of it. */
+export const briefly = (widget: z.infer<typeof widgetSchema>) => {
+  const brief = findWidgetType(widget.type)?.brief
+  return brief ? { ...widget, settings: brief(widget.settings) } : widget
+}
 
 function applyLook(
   type: string,
@@ -244,8 +258,10 @@ export const widgetTypesList = defineRead({
   name: 'widget_types',
   title: 'List widget types',
   description:
-    'List the kinds of widget this deck has, with a JSON schema for the settings of each. It also has advice on layout. Read this before adding or changing widgets.',
-  input: z.object({}),
+    'List the kinds of widget this deck has, with a JSON schema for the settings of each. It also has advice on layout. Read this before adding or changing widgets. With a type, it lists only that one, with its directions if it has some.',
+  input: z.object({
+    type: z.string().max(50).optional().describe('Leave out for every type.'),
+  }),
   output: z.object({
     columns: z
       .object({ desktop: z.number().int(), phone: z.number().int() })
@@ -260,16 +276,21 @@ export const widgetTypesList = defineRead({
         defaultStyle: z.enum(STYLES),
         canFit: z.boolean().describe('Whether its height can be fit.'),
         settings: settings.describe('JSON schema for the settings.'),
+        guide: z.string().optional().describe('Directions for making what its settings need.'),
       }),
     ),
   }),
-  async run(_input, { db }) {
+  async run({ type: wanted }, { db }) {
     const off = new Set<string | undefined>((await readSettings(db)).modulesOff)
     const offered = widgetTypes.filter(({ type }) => !off.has(moduleOfWidget(type)))
+    const listed = wanted ? offered.filter(({ type }) => type === wanted) : offered
+    if (listed.length === 0) {
+      throw new CommandError('invalid_input', `This deck has no ${wanted} widget.`)
+    }
     return {
       columns: COLUMNS,
       advice: ADVICE,
-      types: offered.map(({ type, title, description, size, style, fills, settings }) => ({
+      types: listed.map(({ type, title, description, size, style, fills, settings, guide }) => ({
         type,
         title,
         description,
@@ -277,6 +298,7 @@ export const widgetTypesList = defineRead({
         defaultStyle: style ?? 'card',
         canFit: !fills,
         settings: z.toJSONSchema(settings, { io: 'input' }) as Record<string, unknown>,
+        ...(wanted && guide && { guide: guide() }),
       })),
     }
   },
@@ -308,6 +330,7 @@ export const widgetsAdd = defineWrite({
       .max(20),
   }),
   output: z.object({ widgets: z.array(widgetSchema) }),
+  forAgents: (result) => ({ ...result, widgets: result.widgets.map(briefly) }),
   destructive: false,
   // An embed asks another site for its page.
   openWorld: true,
@@ -381,6 +404,7 @@ export const widgetUpdate = defineWrite({
     ...look,
   }),
   output: z.object({ widget: widgetSchema }),
+  forAgents: (result) => ({ ...result, widget: briefly(result.widget) }),
   destructive: true,
   // An embed asks another site for its page.
   openWorld: true,

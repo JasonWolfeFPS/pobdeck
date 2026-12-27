@@ -11,7 +11,12 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "noEmit": true,
-    "types": ["@cloudflare/vitest-plugin/types", "node", "vite/types/importMeta.d.ts"]
+    "types": [
+      "@cloudflare/vitest-plugin/types",
+      "node",
+      "vite/types/importMeta.d.ts",
+      "vite/client"
+    ]
   },
   "include": [
     "worker-configuration.d.ts",

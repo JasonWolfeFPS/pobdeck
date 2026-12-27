@@ -22,6 +22,8 @@ interface CommandBase<I extends z.ZodObject, O extends z.ZodObject> {
   description: string
   input: I
   output: O
+  /** Shortens the result for agents, who pay for every word that they read. */
+  forAgents?(result: z.output<O>): z.output<O>
   /** The largest request the page can send, if this takes more than text. */
   maxBytes?: number
   /** True if it can contact other sites. */

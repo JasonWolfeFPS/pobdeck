@@ -1,0 +1,207 @@
+@import '../src/styles/tokens.css';
+
+/* The page takes the colour of the light in the room, which is part of the picture. */
+:root {
+  --room-day: #ece4d6;
+  --room-evening: #e7c3a5;
+  --room-night: #1d2434;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+body {
+  background: var(--room-day);
+  color: var(--pds-foreground);
+  font: var(--pds-type-body);
+  transition: background-color 1.5s;
+}
+body[data-time='evening'] {
+  background: var(--room-evening);
+}
+body[data-time='night'] {
+  background: var(--room-night);
+}
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
+}
+.only-read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[hidden] {
+  display: none !important;
+}
+
+main,
+#view {
+  position: absolute;
+  inset: 0;
+}
+#view {
+  bottom: var(--room-tools, var(--pds-space-16));
+  cursor: grab;
+}
+#view:active {
+  cursor: grabbing;
+}
+#view > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#bubble,
+#message {
+  position: absolute;
+  margin: 0;
+  padding: var(--pds-space-2) var(--pds-space-3);
+  background: var(--pds-surface-raised);
+  border: 1px solid var(--pds-border);
+  border-radius: var(--pds-radius-card);
+  box-shadow: var(--pds-shadow-floating);
+}
+#bubble {
+  top: 0;
+  left: 0;
+  width: max-content;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+#message {
+  top: var(--pds-space-4);
+  left: 50%;
+  max-width: calc(100vw - var(--pds-space-8));
+  transform: translateX(-50%);
+}
+
+#tools {
+  position: absolute;
+  inset: auto 0 max(var(--pds-space-3), env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pds-space-2);
+  padding-inline: var(--pds-space-2);
+  pointer-events: none;
+}
+.set {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--pds-surface-raised);
+  border: 1px solid var(--pds-border);
+  border-radius: var(--pds-radius-control);
+  pointer-events: auto;
+}
+button,
+select {
+  min-height: var(--pds-control-lg);
+  padding-inline: var(--pds-space-3);
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: var(--pds-radius-control);
+  font: var(--pds-type-label);
+  cursor: pointer;
+}
+select {
+  background: var(--pds-surface-raised);
+}
+button:hover {
+  background: var(--pds-hover);
+}
+button[aria-pressed='true'],
+.main {
+  background: var(--pds-primary);
+  color: var(--pds-primary-foreground);
+}
+.main:hover,
+button[aria-pressed='true']:hover {
+  background: var(--pds-primary-hover);
+}
+.plain {
+  border: 1px solid var(--pds-input-border);
+}
+:is(button, select, textarea, a):focus-visible {
+  outline: 2px solid var(--pds-ring);
+  outline-offset: 2px;
+}
+
+dialog {
+  width: min(26rem, calc(100vw - var(--pds-space-4)));
+  max-height: calc(100dvh - var(--pds-space-4));
+  margin: var(--pds-space-2) var(--pds-space-2) auto auto;
+  padding: var(--pds-space-6);
+  background: var(--pds-surface-raised);
+  color: var(--pds-foreground);
+  border: 1px solid var(--pds-border);
+  border-radius: var(--pds-radius-card);
+  box-shadow: var(--pds-shadow-floating);
+}
+dialog::backdrop {
+  background: transparent;
+}
+dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+h2,
+h3 {
+  margin: 0;
+  font: var(--pds-type-section);
+}
+ol {
+  display: grid;
+  gap: var(--pds-space-4);
+  margin: var(--pds-space-3) 0 var(--pds-space-4);
+  padding-inline-start: var(--pds-space-6);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pds-space-2);
+  margin-block: var(--pds-space-2);
+}
+small {
+  color: var(--pds-muted-foreground);
+  font: var(--pds-type-secondary);
+}
+a {
+  color: inherit;
+}
+textarea {
+  width: 100%;
+  padding: var(--pds-space-2);
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--pds-input-border);
+  border-radius: var(--pds-radius-xs);
+  /* Phones zoom in on anything smaller. */
+  font: 1rem var(--pds-font-mono);
+}
+#result {
+  margin-block: var(--pds-space-4);
+  padding: var(--pds-space-3);
+  border: 1px solid var(--pds-input-border);
+  border-radius: var(--pds-radius-xs);
+}
+#result p {
+  margin: 0;
+}
+#result ul {
+  max-height: 12rem;
+  overflow: auto;
+  padding-inline-start: var(--pds-space-4);
+}

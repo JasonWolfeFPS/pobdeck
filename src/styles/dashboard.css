@@ -2816,6 +2816,74 @@
     text-decoration: underline;
     text-underline-offset: var(--pds-space-1);
   }
+
+  /* A room with a character in it. Its own colours are part of the picture. */
+  .deck-room {
+    position: relative;
+    height: 100%;
+    min-height: 12rem;
+  }
+  .deck-room-view {
+    position: absolute;
+    inset: 0;
+    cursor: grab;
+  }
+  .deck-room-view:active {
+    cursor: grabbing;
+  }
+  .deck-room-view > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .deck-room-bubble {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max-content;
+    max-width: 14rem;
+    padding: var(--pds-space-2) var(--pds-space-3);
+    background: var(--pds-surface-raised);
+    color: var(--pds-foreground);
+    border: 1px solid var(--pds-border);
+    border-radius: var(--pds-radius-card);
+    box-shadow: var(--pds-shadow-floating);
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+  }
+  .deck-room-bubble[hidden] {
+    display: none;
+  }
+  .deck-room-problem {
+    position: absolute;
+    inset: 0 0 auto;
+    padding: var(--pds-space-2);
+    background: var(--pds-surface-raised);
+    border-radius: var(--pds-radius-card);
+  }
+  .deck-room-tools {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    padding: 2px;
+  }
+  .deck-room-tools > .deck-handle {
+    background: var(--pds-surface-raised);
+    border: 1px solid var(--pds-border);
+    box-shadow: var(--pds-shadow-floating);
+    margin-inline-start: var(--pds-space-1);
+  }
+  .deck-room-tools > .deck-handle:hover {
+    background: var(--pds-panel);
+  }
+  .deck-room:not(:hover, :focus-within, [data-shown])
+    .deck-room-tools
+    > .deck-handle:not([data-always]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .deck-weather {
     display: grid;
     gap: var(--pds-space-4);

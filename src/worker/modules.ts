@@ -23,6 +23,10 @@ export interface WidgetType {
   settings: z.ZodObject
   /** A short label for the activity log, for widgets without a title. */
   label?(settings: Record<string, unknown>): string
+  /** Its settings for agents that read a whole deck, if one of them can be very long. */
+  brief?(settings: Record<string, unknown>): Record<string, unknown>
+  /** Directions that are too long for the description. Agents get them by asking for this type. */
+  guide?(): string
 }
 
 export interface Example {

@@ -133,6 +133,17 @@ With our conversion, the differences were in form only and no words were lost. `
 - Only the parts of a forecast that the deck uses are kept, after they are checked. Conditions are kept in English words, which the page translates.
 - Merging the two board tools into `task_board_edit` made room for `live_read`, so there are still 39.
 
+## Room
+
+- The room is drawn from code, with no models or pictures to load. `src/modules/room/scene` knows nothing about BotDeck, so the website in `site` uses the same files. Three.js loads only when a page shows a room.
+- A character is a JSON file of shapes, colours and joints, up to 50 KB. It can hold no code, address or picture, so a file from an agent cannot run or fetch anything.
+- It is a setting of the widget, so undo, history, export and the trash already cover it, and there are still 39 tools. Agents see only its name in most results, and get the file with `record_read`.
+- The directions for making one are long. `widget_types` gives them only when it is asked for that type.
+- The Worker checks that a file is well made. Checking how it looks takes seconds, too long for the free plan, so agents do that with the picture sheet. The website also measures it, away from the page.
+- Only one room on a page is drawn at a time, and none while it is paused, off the screen or being arranged.
+- How it is viewed is kept in the browser, because it suits one screen. What it is asked to do in its menu lasts a minute, and on the website until it is changed.
+- The website has no server code or storage. A character stays in the visitor's browser, and in a file if they save it.
+
 ## Comments
 
 - Comments are the main way to ask an agent for something from an item, because one that watches the history already sees them. Email is for agents that cannot. Both are off until the owner turns them on. A deck that had email addresses before there was a switch keeps sending.
@@ -229,6 +240,7 @@ All browser tests were in Chromium.
 - Have an agent's hook find a comment and answer it.
 - Send an email from a live deck to an agent, and see it acted on.
 - Connect a real Home Assistant, and see how long a chart of recorded values takes on the free plan.
+- Try the room in Safari and Firefox and on a real phone, and have an agent change its character on a live deck.
 - Try Safari, Firefox, a screen reader, and typing on a real phone keyboard.
 - Check one work and one home calendar against their sources for a month, including repeats and a clock change.
 - Update a live deck to a release that changes the database.
