@@ -29,7 +29,7 @@ export function PageHeader({
         {phone && (
           <button
             type="button"
-            className="pds-button pds-icon-button"
+            className="pds-button pds-icon-button deck-page-search"
             aria-label={t('Search or add')}
             onClick={search}
           >

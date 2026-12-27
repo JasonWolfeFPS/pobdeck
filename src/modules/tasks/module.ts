@@ -10,7 +10,7 @@ const category = z
   .string()
   .max(100)
   .default('')
-  .describe('A category id, or empty for all.')
+  .describe('Leave empty for all categories.' + ' For agents: a category id, from tasks_list.')
   .meta({ title: 'Category', optionsFrom: { command: 'tasks_list', list: 'categories' } })
 const column = z
   .string()

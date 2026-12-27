@@ -16,7 +16,7 @@ const habit = z
   .string()
   .min(1)
   .max(100)
-  .describe('A habit id from habits_list.')
+  .describe('The habit to show.' + ' For agents: its id, from habits_list.')
   .meta({ title: 'Habit', optionsFrom: { command: 'habits_list', list: 'habits' } })
 
 export default defineModule({

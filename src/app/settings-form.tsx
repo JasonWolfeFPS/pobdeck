@@ -1,6 +1,6 @@
 import { locale, t, translate, translateSetting } from './language.js'
 import { X } from 'lucide-react'
-import { useId, type ClipboardEvent } from 'react'
+import { useEffect, useId, type ClipboardEvent } from 'react'
 import type { FieldSchema } from './api.js'
 import { MarkdownInput } from './markdown-input.js'
 import { useCommand } from './deck.js'
@@ -66,6 +66,9 @@ export function isComplete(schema: FieldSchema, values: Values): boolean {
     return value !== '' || field.default !== undefined
   })
 }
+
+/** Agents are also told how to write Markdown and use tools, which the page makes needless. */
+export const forOwner = (description = '') => description.split(/ (?:In Markdown|For agents):/)[0]!
 
 /** The fields for a settings schema. The Worker checks the values, so this only guides. */
 export function SettingsFields({
@@ -139,14 +142,16 @@ function Field(props: FieldProps) {
             onValueChange={onChange}
             options={schema.enum.map((option, index) => ({ value: option, label: names[index]! }))}
           />
-          {schema.description && <p className="pds-hint">{translate(schema.description)}</p>}
+          {schema.description && (
+            <p className="pds-hint">{translate(forOwner(schema.description))}</p>
+          )}
         </div>
       )
     }
   }
 
   // The picker shows the icons, so a list of their names is only for agents.
-  const hint = schema.editor === 'icon' ? undefined : schema.description
+  const hint = schema.editor === 'icon' ? undefined : forOwner(schema.description)
   const common = {
     id,
     required,
@@ -253,6 +258,11 @@ function OptionsField({
 }) {
   const { data, error } = useCommand<Record<string, unknown>>(from.command)
   const options = (data?.[from.list] ?? []) as { id: string; name: string }[]
+  // One has to be chosen, so start with the first, which also gives the preview something to show.
+  const first = allowNone || value !== '' ? undefined : options[0]?.id
+  useEffect(() => {
+    if (first !== undefined) onChange(first)
+  }, [first])
   return (
     <select {...select} value={value} onChange={(event) => onChange(event.target.value)}>
       {allowNone ? (
@@ -281,7 +291,7 @@ function ArrayField({ schema, label, value, values, onChange }: FieldProps) {
   return (
     <fieldset className="grid gap-3">
       <legend className="pds-label mb-2">{label}</legend>
-      {schema.description && <p className="pds-hint">{translate(schema.description)}</p>}
+      {schema.description && <p className="pds-hint">{translate(forOwner(schema.description))}</p>}
       {items.map((item, index) => (
         <div key={index} className="deck-panel grid gap-3">
           <SettingsFields

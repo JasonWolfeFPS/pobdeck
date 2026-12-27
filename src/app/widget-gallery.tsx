@@ -6,14 +6,13 @@ import { SampleContext, useCommand, useDeck, type GalleryEntry, type GalleryGrou
 import { Icon } from './icons.js'
 import { plural, t, translate, translateSetting } from './language.js'
 import { gallery, ownTitles } from './modules.js'
-import { initialValue } from './settings-form.js'
+import { forOwner, initialValue } from './settings-form.js'
 import { WidgetPicture } from './widget-content.js'
 
 export const titleOf = ({ title }: WidgetType) => translateSetting(title)
-/** Agents are also told how to write Markdown and use tools, which the form makes needless here. */
 export const describeType = ({ type, description }: WidgetType) => {
   const about = gallery[type]?.about
-  return about ? t(about) : translate(description.split(/ (?:In Markdown|For agents):/)[0]!)
+  return about ? t(about) : translate(forOwner(description))
 }
 
 /** In the order they are listed, with a colour for the icons of each. */

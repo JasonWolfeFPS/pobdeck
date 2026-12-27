@@ -53,7 +53,7 @@ export default defineModule({
           .string()
           .max(50)
           .default('')
-          .describe('A group’s name, or empty for all.')
+          .describe('Leave empty for all groups.' + ' For agents: a group’s name.')
           .meta({ title: 'Group', optionsFrom: { command: 'tracker_list', list: 'groups' } }),
       }),
       label: () => 'Tracked items',

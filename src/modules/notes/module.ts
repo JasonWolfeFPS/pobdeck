@@ -43,7 +43,9 @@ export default defineModule({
           .string()
           .max(100)
           .default('')
-          .describe('A tag id from notes_list with outline, or empty for all.')
+          .describe(
+            'Leave empty for all notes.' + ' For agents: a tag id, from notes_list with outline.',
+          )
           .meta({ title: 'Tag', editor: 'note_tag' }),
       }),
     },
