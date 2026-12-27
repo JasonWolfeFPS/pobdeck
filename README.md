@@ -486,7 +486,7 @@ Please make a character of yourself for the Room widget on my deck. Read widget_
 
 The character is a file that says which shapes and colours to draw. It has no code in it, the deck checks it before it is saved, and you can undo a change in **History**. To help your agent improve it, choose **Save picture sheet** in the room's menu and send it the picture.
 
-**On a page of its own:** the same room can be a small website for anyone, in the `site` folder. Visitors copy a prompt for their own assistant and open the file it makes, which stays in their browser. `npm run room:dev` runs it on your computer, and `npm run room:deploy` puts it in your Cloudflare account as a second Worker, with only files in it.
+**On a page of its own:** the same room is a small website, Muse Room, which has its own repo, `muse-room`. Visitors copy a prompt for their own assistant and open the file it makes, which stays in their browser.
 
 ## Notes
 

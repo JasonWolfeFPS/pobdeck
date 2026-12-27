@@ -206,7 +206,7 @@ export function makeStage(renderer, clock) {
   scene.add(snow)
 
   // Curtains
-  const pole = add(rod(0.018, 2.75), brass, [hole.x, 2.66, -W / 2 + 0.13], scene, {
+  add(rod(0.018, 2.75), brass, [hole.x, 2.66, -W / 2 + 0.13], scene, {
     turn: [0, 0, Math.PI / 2],
   })
   for (const side of [-1, 1]) {
@@ -329,7 +329,7 @@ export function makeStage(renderer, clock) {
     return g
   }
   plant(cabinet, [0.78, 0.64, 0], { size: 0.55, leaves: 16, pot: '#f0e6d2' })
-  const vase = add(
+  add(
     lathe([
       [0, 0],
       [0.05, 0],
@@ -563,13 +563,9 @@ export function makeStage(renderer, clock) {
     side: THREE.DoubleSide,
     roughness: 1,
   })
-  const shade = add(
-    new THREE.CylinderGeometry(0.17, 0.27, 0.34, 48, 1, true),
-    shadeMat,
-    [0, 1.76, 0],
-    lamp,
-    { cast: false },
-  )
+  add(new THREE.CylinderGeometry(0.17, 0.27, 0.34, 48, 1, true), shadeMat, [0, 1.76, 0], lamp, {
+    cast: false,
+  })
 
   const side = group(1.22, 0, -1.92)
   under(1.22, -1.92, 0.75, 0.75)

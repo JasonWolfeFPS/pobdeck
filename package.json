@@ -11,9 +11,7 @@
   "scripts": {
     "dev": "npm run db:gather && npm run db:migrate:local && vite",
     "build": "vite build",
-    "room:dev": "vite -c site/vite.config.js",
-    "room:build": "vite build -c site/vite.config.js",
-    "room:deploy": "npm run room:build && wrangler deploy -c site/wrangler.jsonc",
+    "room:update": "node scripts/update-room.mjs",
     "icons": "node scripts/gather-icons.ts",
     "types": "wrangler types",
     "typecheck": "wrangler types && tsc -p tsconfig.worker.json && tsc -p tsconfig.app.json",

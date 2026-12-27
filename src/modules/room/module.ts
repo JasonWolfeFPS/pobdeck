@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { defineModule } from '../../worker/modules.js'
-import { directions } from './directions.js'
-import text from './directions.md?raw'
-import { LIMITS, readCharacter, toFile } from './scene/character.js'
+import { directions } from './muse-room/directions.js'
+import text from './muse-room/directions.md?raw'
+import { LIMITS, readCharacter, toFile } from './muse-room/scene/character.js'
 
 /** As many as an agent can use at once. */
 const MAX_PROBLEMS = 20

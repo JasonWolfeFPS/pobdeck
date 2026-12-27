@@ -7,7 +7,7 @@ import { proofSheet } from './proof.js'
 import { makeResident } from './resident.js'
 import { makeStage } from './stage.js'
 
-// This folder knows nothing about BotDeck. The dashboard widget and the site in `site` both use it.
+// This folder knows nothing about the page it is on. The Muse Room site and BotDeck's Room widget both use it.
 
 /** The character that every room starts with, as a file. */
 export const DEFAULT_CHARACTER = jolly

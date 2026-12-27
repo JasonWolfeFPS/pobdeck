@@ -1,8 +1,8 @@
 # How to make a character file
 
-You are going to turn pictures of a character into one JSON file. BotDeck reads the file and draws the character in 3D, in a small room where it walks, waves, dances, works at a laptop and sleeps.
+You are going to turn pictures of a character into one JSON file. The room reads the file and draws the character in 3D, in a small room where it walks, waves, dances, works at a laptop and sleeps.
 
-You describe **shapes, colours and where they go**. BotDeck does everything else: the fur, the lighting, the movement and the expressions. The file is only data. Do not put code, web addresses or comments in it.
+You describe **shapes, colours and where they go**. The room does everything else: the fur, the lighting, the movement and the expressions. The file is only data. Do not put code, web addresses or comments in it. It has to be strict JSON: leave out settings that you do not use, and never write `undefined`.
 
 **When to do this:** when your look changes, or when your owner asks.
 
@@ -33,7 +33,7 @@ Do them in this order. Do not skip step 2 or step 8.
 - **In a side view**, the scale is the same. z = 0 is the middle of the body from front to back.
 - **left and right always mean the viewer's left and right**, as you see them in a picture from the front.
 - **Every position is measured from the floor and the middle of the whole character**, never from another part.
-- **Describe the arms hanging straight down**, even if the picture shows them out or up. The same goes for sleeves, cuffs, gloves and watches. BotDeck turns the arms.
+- **Describe the arms hanging straight down**, even if the picture shows them out or up. The same goes for sleeves, cuffs, gloves and watches. The room turns the arms.
 - `turn` is in degrees, as `[tip, swivel, tilt]`. Above 0, the first tips the top towards you, the second swivels the front towards the right of the picture, and the third **tilts the top towards the left of the picture**. A part turns about its own `at`.
 
 ## The file
@@ -107,11 +107,14 @@ Every part has these:
 **Tubes with glasses.** Eyes stand out by about half their size. Put glasses at least 0.02 from the surface, and add the length of the fur. Rings go on the head with `snap`; the arms of the glasses do not use it. Start each arm at the outer edge of its ring, run it back along the side of the head, 0.01 outside the fur, and end it at the ear, or at z = 0.
 
 - **Arms:** measure the arm from shoulder to fingertips along its length, and hang that length straight down from the shoulder. Set the angle in the picture with `arms` in `joints`. Everything on the arm is measured **before** that angle is added, so a hand has the same x as the shoulder. The angle then swings the arm out of the body. If a sleeve still does not show beside wide clothes, make it thicker (a radius of 0.08 to 0.1) or the angle larger; do not move the shoulder out. An arm that is completely covered by a sleeve can be left out.
-- **Elbows:** BotDeck bends each arm half way between the shoulder and the hand, and puts the hands on the laptop and the blanket. Sleeves bend with it. Keep stiff things, such as a watch or a hard cuff, near the wrist and not at the elbow. An arm of about 0.35 to 0.45 from the shoulder to the middle of the hand reaches best. A very wide body needs longer arms.
+- **Elbows:** The room bends each arm half way between the shoulder and the hand, and puts the hands on the laptop and the blanket. Sleeves bend with it. Keep stiff things, such as a watch or a hard cuff, near the wrist and not at the elbow. An arm of about 0.35 to 0.45 from the shoulder to the middle of the hand reaches best. A very wide body needs longer arms.
 - **Hands** can be the rounded end of the arm. For gloves, mittens or paws in another colour, use `marks` or add a `ball` on `rightArm`.
 - **Tails** go on `body`, as a `sweep`. Let them go out to the side, not only straight back, so that they do not go through a chair or a bed. If one is large, use the same `when` as a cape.
 - Put hats, hair, ears, glasses and earrings on `head`, so that they turn with it. If there is no separate head, `head` still works, and is the same as `body`.
 - `held` is something held in front in both hands. It is shown only for `idle` and `walk`, unless you give `when`. Put its middle at about `[0, 0.47, 0.38]`.
+- **Animals stand on two legs** here. The front legs are the arms. Give a long nose its own `muzzle` part, hanging ears a flat `sweep`, and pointed ears a `turned` with a small `deep`.
+- **Long robes and dresses** need two versions, or the feet poke through when the character sits. Make the long one with `"when": ["idle", "walk", "wave", "dance"]`, and one that ends at about 0.27 with `"when": ["work", "sleep"]`. Give the legs trousers or tights for it.
+- **For bed**, use `when` to leave out tall hats, belts and anything thick at the front.
 - A cape, or anything stiff at the back, should have `"when": ["idle", "walk", "wave", "dance"]`, so that it comes off to sit and lie down.
 
 ### shapes
@@ -143,7 +146,7 @@ For a coat over a shirt, put the coat `over` the shirt.
 `over`: the outermost thing round the neck, such as the coat. `top`: height of its top edge, usually just under the chin. `width`: height of the band. `thick`: 0.02 thin, 0.04 chunky. `turns`: 1, or 2 for a second loop below the first. `loose`: how far it stands off, usually 0.005.
 `ends`: where the ends hang, as a list of one or two x positions, such as `[-0.16, 0.16]`. Leave it out for none. `hang`: how far they hang below the band. `endWidth`: how wide they are. `fringe`: `true` for tassels.
 No `at`, `turn`, `snap` or `mirror`. It hides what is under it, so put badges and words below the band and between the ends. A shirt collar under it needs a `width` of 0.05 or less and `loose` of 0.01, or its edge pokes out. **Nothing of the collar has to show.** If your picture shows some, lower the `top` of the scarf until about a third of the collar is above it.
-When the character reaches forward to type or sit up in bed, BotDeck folds the ends in between the arms by itself.
+When the character reaches forward to type or sit up in bed, the room folds the ends in between the arms by itself.
 `{ "name": "scarf", "on": "body", "shape": "scarf", "material": "knit", "over": "coat", "top": 0.79, "width": 0.075, "thick": 0.04, "ends": [-0.165, 0.165], "hang": 0.42, "endWidth": 0.08, "fringe": true }`
 
 **`text`** - words or numbers printed on clothes.
@@ -182,7 +185,7 @@ With `snap`, z in each point is how far off that surface: the best way to draw a
 }
 ```
 
-Positions here are `[x, y]` from the front. BotDeck works out the depth. Eyes and cheeks are for the right side, and are copied to the left.
+Positions here are `[x, y]` from the front. The room works out the depth. Eyes and cheeks are for the right side, and are copied to the left.
 
 | Setting  | Meaning                                                                                                                                                                                                                                                                                                                           |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -194,7 +197,7 @@ Positions here are `[x, y]` from the front. BotDeck works out the depth. Eyes an
 | `mouth`  | `style`: `curve` is one smiling line. `animal` has a short line down from the nose and two curves. `at` is where the curves meet, or the middle of the smile. **It does not draw a nose:** make one from a `ball` on the head with `snap` on the muzzle, or from `lines`. `width` is half the mouth. `line` is half the thickness |
 | `lines`  | Extra lines, such as eyebrows, a nose, whiskers or freckles. Each is a list of `[x, y]`. Optional                                                                                                                                                                                                                                 |
 
-BotDeck makes the smile, the grin, the surprised face and the sleeping face from these.
+The room makes the smile, the grin, the surprised face and the sleeping face from these.
 
 ## Checklist
 

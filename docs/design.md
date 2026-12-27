@@ -136,7 +136,8 @@ With our conversion, the differences were in form only and no words were lost. `
 
 ## Room
 
-- The room is drawn from code, with no models or pictures to load. `src/modules/room/scene` knows nothing about BotDeck, so the website in `site` uses the same files. Three.js loads only when a page shows a room.
+- The room is drawn from code, with no models or pictures to load. Three.js loads only when a page shows a room.
+- The room itself is made in the `muse-room` repo, which also has the website. `src/modules/room/muse-room` is an exact copy, so BotDeck builds without that repo. `npm run room:update` brings in a newer one, and a test fails if the copy was edited here.
 - A character is a JSON file of shapes, colours and joints, up to 50 KB. It can hold no code, address or picture, so a file from an agent cannot run or fetch anything.
 - It is a setting of the widget, so undo, history, export and the trash already cover it, and there are still 39 tools. Agents see only its name in most results, and get the file with `record_read`.
 - The directions for making one are long. `widget_types` gives them only when it is asked for that type.

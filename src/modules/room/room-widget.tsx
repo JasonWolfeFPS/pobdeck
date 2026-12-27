@@ -7,7 +7,7 @@ import { Menu, type MenuItem } from '../../app/menu.js'
 import { useRemembered } from '../../app/remembered.js'
 import { fileName, saveFile } from '../../app/save-file.js'
 import { useMedia } from '../../app/window.js'
-import type { Doing, Room, Saying, View } from './scene/room.js'
+import type { Doing, Room, Saying, View } from './muse-room/scene/room.js'
 
 interface RoomSettings {
   character: string
@@ -117,7 +117,7 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
     let made: Room | undefined
     let said = 0
     setTrouble(null)
-    import('./scene/room.js').then(
+    import('./muse-room/scene/room.js').then(
       ({ makeRoom }) => {
         if (gone) return
         try {

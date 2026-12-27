@@ -20,7 +20,7 @@ export const CharacterInput: SettingEditor = ({ id, value, onChange }) => {
     const input = event.target
     const [chosen] = input.files ?? []
     if (!chosen) return
-    const { LIMITS, readCharacter, toFile } = await import('./scene/character.js')
+    const { LIMITS, readCharacter, toFile } = await import('./muse-room/scene/character.js')
     let found: string[]
     try {
       // One laid out to be read is longer than what is kept.

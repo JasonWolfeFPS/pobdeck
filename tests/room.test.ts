@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { commands } from '../src/worker/commands/index.js'
-import fox from '../src/modules/room/scene/characters/fox.json'
+import fox from '../src/modules/room/muse-room/scene/characters/fox.json'
 import { command, ok, refused } from './helpers.js'
 
 interface Added {
