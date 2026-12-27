@@ -155,6 +155,56 @@ function partsOf(header: string): string[] {
   return parts
 }
 
+/** Letters and numbers together at this length are more likely a key than a word. */
+const LIKE_A_KEY = /^(?=.*[a-z])(?=.*\d)[a-z\d]{12,}$/i
+const NAMED_AS_KEY = /key|token|secret|auth|pass|sig/i
+
+/** What to hide of an address and what is read there, and any key that was typed into them. */
+function partsOfAddress(address: string, paths: string[], days: string[]): string[] {
+  const base = readAddress(address)
+  const start = base.href.replace(/\/$/, '')
+  const urls = paths.flatMap((path) =>
+    days.flatMap((today) => {
+      const filled = fillPath(path, today)
+      const url = URL.parse(start + filled)
+      return url ? [{ filled, url }] : []
+    }),
+  )
+  const keys = [base, ...urls.map(({ url }) => url)].flatMap((url) => [
+    ...url.pathname.split('/').map(decoded),
+    ...[...url.searchParams].flatMap(([name, value]) =>
+      NAMED_AS_KEY.test(name) ? [value] : value.split(','),
+    ),
+  ])
+  return [
+    base.hostname,
+    base.pathname,
+    ...urls.flatMap(({ filled, url }) => [filled, url.pathname, url.pathname + url.search]),
+    ...urls.flatMap(({ url }) =>
+      [...url.searchParams].flatMap(([name, value]) => (NAMED_AS_KEY.test(name) ? [value] : [])),
+    ),
+    ...keys.filter((part) => part.split(/[^a-z\d]+/i).some((piece) => LIKE_A_KEY.test(piece))),
+  ]
+}
+
+function decoded(text: string): string {
+  try {
+    return decodeURIComponent(text)
+  } catch {
+    return text
+  }
+}
+
+/**
+ * A part of a reply as agents get it. Many services give their own address in links, and the owner
+ * is not asked to share that. The page still gets the links, so that they work.
+ */
+export const withoutAddress = (
+  value: unknown,
+  { address, paths }: { address: string; paths: string[] },
+  days: string[],
+): unknown => withoutSecrets(value, partsOfAddress(address, paths, days))
+
 /** Asks a service for some JSON. Neither the address nor the sign-in is in any error. */
 export async function requestJson(
   source: { address: string; signIn: SignIn },

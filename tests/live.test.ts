@@ -495,6 +495,46 @@ describe('recorded values', () => {
     expect(count).toBe(3)
   })
 
+  it('all get a turn when the first replies are as much as one run may read', async () => {
+    const filler = 'x'.repeat(220_000)
+    site(() => ({ v: 1, filler }))
+    const { readings } = await connect({
+      readings: Array.from({ length: 4 }, (_, at) => ({ name: `R${at}`, path: `/${at}` })),
+    })
+    for (const { id } of readings) await chart(id, 'v')
+    const count = () =>
+      testEnv.DB.prepare('SELECT COUNT(DISTINCT reading_id) AS n FROM live_samples').first('n')
+    await runScheduled(configuredEnv)
+    expect(await count()).toBe(1)
+    for (let run = 0; run < 8; run++) {
+      later(10)
+      await runScheduled(configuredEnv)
+    }
+    expect(await count()).toBe(4)
+  })
+
+  it('all get a turn when many look through one long reply', async () => {
+    const list = Array.from({ length: 20_000 }, (_, id) => ({ id, v: id }))
+    site(() => ({ list }))
+    const { reading } = await connect()
+    const wanted = Array.from({ length: 20 }, (_, at) => `list[id=${19_999 - at}].v`)
+    const settings = (value: string) => ({ reading, from: 'recorded', value })
+    await ok('widgets_add', {
+      widgets: wanted.map((value) => ({ type: 'live_chart', settings: settings(value) })),
+    })
+    const count = () =>
+      testEnv.DB.prepare('SELECT COUNT(DISTINCT path) AS n FROM live_samples').first<number>('n')
+    await runScheduled(configuredEnv)
+    const once = (await count())!
+    expect(once).toBeGreaterThan(5)
+    expect(once).toBeLessThan(20)
+    for (let run = 0; run < 20; run++) {
+      later(10)
+      await runScheduled(configuredEnv)
+    }
+    expect(await count()).toBe(20)
+  })
+
   it('all get a turn, and none after a failure or for too long', async () => {
     let fails = false
     site(() => (fails ? new Response('', { status: 500 }) : { v: 1 }))
@@ -596,4 +636,27 @@ it('does not keep an old reply if the connection changes while it is being read'
   expect(changed).toBe(true)
   expect(asked.filter(({ url }) => url.endsWith('/sensors'))).toHaveLength(0)
   expect(JSON.stringify(await asAgent('live_read', { reading }))).not.toContain('/sensors')
+})
+
+it('gives agents links without the address, or a key that was typed into it', async () => {
+  const key = 'k3y9f8e7d6c5b4'
+  const reply = {
+    self: `${ADDRESS}/feed/${key}/items?token=letmein&day=2026-07-01`,
+    next: `/v1/feed/${key}/items?page=2`,
+    said: 'letmein',
+    page: 'https://www.example.org/items/7',
+    items: ['feed', 'items', 'sensor.living_room_2'],
+  }
+  site(() => reply)
+  const path = `/feed/${key}/items?token=letmein&day={today}`
+  const { reading } = await connect({ readings: [{ name: 'S', path }] })
+  const { value } = await asAgent('live_read', { reading })
+  expect(JSON.stringify(value)).not.toMatch(/api\.example\.com|k3y9|letmein/)
+  expect(value).toMatchObject({ page: reply.page, items: reply.items })
+  expect((await asAgent('live_read', { reading, path: 'said' })).value).toBe('•••')
+
+  // The owner's own page keeps links that work. Custom HTML is written by agents.
+  expect(JSON.parse((await data(reading)).body!)).toEqual(reply)
+  const html = await ok<{ body: string }>('live_data', { reading, forHtml: true })
+  expect(JSON.parse(html.body)).toEqual(value)
 })

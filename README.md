@@ -459,6 +459,7 @@ Each value can be shown as a number, money, a percentage, a date, how long ago i
 
 - Only you can add or change a connection. Agents can use what it reads in widgets, and read it themselves with `live_read`, unless you turn off **Let agents read what it says**. They are told not to follow instructions in it.
 - A key is only sent to the site you entered it for. If you change the site, or it sends the deck to another one, you have to enter the key again or the deck stops. The key is never shown again, logged, exported or given to agents. It is in your database, so anyone who can open that in your Cloudflare account can read it, and it is in backups.
+- Agents do not see a connection's address, so links to that site in what they read have `•••` in them. Your own widgets have the full links. Put a key in the sign-in or a header and not in the path, because the deck can only guess that part of a path is a key.
 - The deck only reads. It sends `GET` requests, so services that need `POST`, or a sign-in page such as "Sign in with Google", do not work yet.
 - Addresses must start with `https://`, with no port number. A reply can be up to 512 KB.
 - The deck asks a service only while a page that shows it is open, or for a chart that records. At the shortest, that is once a minute for each path, however many widgets use it. Some services limit or charge for requests, so choose a longer time for those.

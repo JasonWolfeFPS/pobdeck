@@ -1,10 +1,11 @@
 import { z } from 'zod'
 import { parsePath, pick, shorten, toNumber, type Json } from '../../shared/live.js'
+import { addDays } from '../../shared/dates.js'
 import { definePageOnly, defineRead } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { readToday } from '../../worker/commands/settings.js'
 import { listRecords } from '../../worker/commands/store.js'
-import { requestJson } from './request.js'
+import { requestJson, withoutAddress } from './request.js'
 import { SOURCE, toSecrets, type SourceData } from './sources.js'
 import { forecastSchema } from './forecast.js'
 import { MAX_PLACE, WEATHER, weatherReading, type Place } from './places.js'
@@ -24,6 +25,10 @@ const RECORDED_EACH_RUN = 5
 const RUN_EVERY = 10 * MINUTE
 /** What one run reads before it leaves the rest for the next, as the free plan allows 10 ms. */
 const BYTES_EACH_RUN = 200_000
+/** A service that fails can still have sent a lot, and how much is not known. */
+const BYTES_OF_FAILURE = 50_000
+/** How much of the replies one run looks through for the values that charts want. */
+const SEARCHED_EACH_RUN = 4_000_000
 
 interface Reading {
   id: string
@@ -32,6 +37,8 @@ interface Reading {
   /** True if agents can read it. */
   shared: boolean
   ask: (today: string) => Promise<string>
+  /** A part of the reply without what only the owner knows, such as the address. */
+  forAgents: (value: Json, readAt: string) => Json
   /** Where it asks and how it signs in, as saved. Null for the weather, which has neither. */
   asks: { address: string; sign_in: string; paths: string } | null
   reply: Reply | null
@@ -59,6 +66,7 @@ async function findWeather(db: D1Database, id: string, place: Place): Promise<Re
     minutes: WEATHER_MINUTES,
     shared: true,
     ask: () => requestForecast(place),
+    forAgents: (value) => value,
     asks: null,
     reply,
   }
@@ -104,6 +112,13 @@ async function findReading(db: D1Database, id: string): Promise<Reading> {
     minutes,
     shared,
     ask: (today) => requestJson(secrets, secrets.paths[id] ?? '', today),
+    forAgents: (value, readAt) => {
+      // The path can have had the owner's date in it, which can be a day either side of this one.
+      const day = readAt.slice(0, 10)
+      const days = [addDays(day, -1), day, addDays(day, 1)]
+      const asked = { address, paths: Object.values(secrets.paths) }
+      return withoutAddress(value, asked, days) as Json
+    },
     asks: { address, sign_in, paths },
     reply: checked_at === null ? null : { body, read_at, checked_at, error },
   }
@@ -193,18 +208,23 @@ export const liveData = definePageOnly({
   }),
   openWorld: true,
   async run({ reading: id, have, forHtml }, { db, now }) {
-    const known = await findReading(db, id)
-    if (forHtml && !known.shared) {
+    const check = (one: Reading) => {
+      if (!forHtml || one.shared) return one
       throw new CommandError(
         'conflict',
         'Custom HTML can only show connections that agents can read.',
       )
     }
-    const found = await refresh(db, known, now)
+    // Again after asking, because the owner can change the connection in between.
+    const found = check(await refresh(db, check(await findReading(db, id)), now))
     const { body = null, read_at: readAt = null, error = null } = found.reply ?? {}
     const pending = readAt === null && error === null
+    const wanted = readAt === have ? null : body
     return {
-      body: readAt === have ? null : body,
+      body:
+        forHtml && wanted !== null && readAt !== null
+          ? JSON.stringify(found.forAgents(JSON.parse(wanted) as Json, readAt))
+          : wanted,
       readAt,
       error,
       wait: pending
@@ -356,26 +376,35 @@ export const liveRead = defineRead({
       return readWeather(db, place, now)
     }
     if (id === undefined) return { readings: await listShared(db) }
-    const known = await findReading(db, id)
-    if (!known.shared) {
+    const check = (one: Reading) => {
+      if (one.shared) return one
       throw new CommandError('conflict', 'The owner has not let agents read this connection.')
     }
+    const known = check(await findReading(db, id))
     if (days !== undefined) return { recorded: await readRecorded(db, { id, path, days, now }) }
-    const { reply } = await refresh(db, known, now)
+    // Again after asking, because the owner can change the connection in between.
+    const found = check(await refresh(db, known, now))
+    const { reply } = found
     const readAt = reply?.read_at ?? null
     const error = reply?.error ?? null
-    if (!reply?.body) return { value: null, readAt, error }
+    if (!reply?.body || readAt === null) return { value: null, readAt, error }
     const value = pick(JSON.parse(reply.body) as Json, path)
     if (value === undefined) {
       throw new CommandError('not_found', 'The reply has nothing at this path.')
     }
-    return { ...shorten(value, AGENT_LENGTH), readAt, error }
+    return { ...shorten(found.forAgents(value, readAt), AGENT_LENGTH), readAt, error }
   },
 })
 
 /** True and false make a chart too, such as when a door was open. */
 const toSample = (value: Json | undefined) =>
   typeof value === 'boolean' ? Number(value) : toNumber(value)
+
+/** The same list from a place in it, and round to the start. */
+function startingAt<T>(list: T[], at: number): T[] {
+  const first = at % (list.length || 1)
+  return [...list.slice(first), ...list.slice(0, first)]
+}
 
 /**
  * Records what each chart of recorded values asks for. Charts that are deleted, or on a dashboard
@@ -391,23 +420,33 @@ export async function recordSamples(db: D1Database, now: string): Promise<void> 
          AND widgets.data ->> '$.settings.from' = 'recorded'
          AND COALESCE(widgets.data ->> 'dashboard', 'home')
            IN (SELECT id FROM dashboards WHERE deleted_at IS NULL)
-       ORDER BY reading LIMIT 200`,
+       ORDER BY reading, path LIMIT 200`,
     )
     .all<{ reading: string; path: string }>()
   let size = 0
+  let searched = 0
   const all = [...Map.groupBy(results, ({ reading }) => reading)]
-  // Each run starts where the one before stopped, so that all get a turn.
-  const first = (Math.floor(Date.parse(now) / RUN_EVERY) * RECORDED_EACH_RUN) % (all.length || 1)
-  const wanted = all.length > RECORDED_EACH_RUN ? [...all.slice(first), ...all] : all
+  // Each run starts about where the one before stopped. It moves on by one more each time round,
+  // so that all get a turn, even if the first ones always use up what a run may read.
+  const run = Math.floor(Date.parse(now) / RUN_EVERY)
+  const turn = run * RECORDED_EACH_RUN
+  const wanted = startingAt(all, turn + Math.floor(turn / (all.length || 1)))
   for (const [id, group] of wanted.slice(0, RECORDED_EACH_RUN)) {
     if (size > BYTES_EACH_RUN) break
     const found = await findReading(db, id).catch(() => null)
     if (!found) continue
     const { reply } = await refresh(db, found, now)
-    if (!reply?.body || reply.error !== null) continue
-    size += reply.body.length
+    if (!reply?.body || reply.error !== null) {
+      size += BYTES_OF_FAILURE
+      continue
+    }
+    const { length } = reply.body
+    size += length
     const body = JSON.parse(reply.body) as Json
-    const samples = group.flatMap(({ path }) => {
+    const samples = startingAt(group, run).flatMap(({ path }) => {
+      if (searched > SEARCHED_EACH_RUN) return []
+      // Finding an item by what it says can go through the whole reply. Other paths go straight there.
+      searched += path.includes('=') ? length : path.length
       const value = toSample(pick(body, path))
       return value === null ? [] : [{ path, value }]
     })
