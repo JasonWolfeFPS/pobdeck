@@ -40,6 +40,10 @@
     grid-auto-rows: var(--pds-space-1);
     column-gap: var(--pds-space-4);
   }
+  /* The lowest widgets have the page's own margin below them. */
+  .deck-grid:not([data-editing]) {
+    margin-bottom: calc(-1 * var(--pds-space-4));
+  }
   .deck-grid:not([data-editing]) .deck-widget {
     margin-bottom: var(--pds-space-4);
   }
@@ -410,6 +414,11 @@
     }
     .deck-app {
       padding: 0 var(--pds-space-8) var(--pds-space-8);
+    }
+    .deck-app:has(> .deck-grid[data-to-edge]) {
+      padding-bottom: 0;
+      /* The space under the lowest widget must not make the page scroll. */
+      overflow-y: clip;
     }
     .deck-app[data-fills] {
       padding: 0;
@@ -2900,7 +2909,7 @@
     right: 0;
     bottom: 0;
     display: flex;
-    padding: 2px;
+    padding: var(--pds-space-2);
   }
   .deck-room-tools > .deck-handle {
     background: var(--pds-surface-raised);

@@ -131,9 +131,19 @@ export function Dashboard({
       fills: widget.height === 'page',
     })),
     columns,
-    foot,
+    // The space under a widget is for the next one, so the lowest does without it.
+    foot + GAP,
   )
   const tops = stack(shown)
+  const end = Math.max(...shown.map(({ h }, index) => tops[index]! + h))
+  /** Whether only widgets with no box reach the end. They look cut off if they stop at a margin. */
+  const toEdge =
+    !editing &&
+    widgets.length > 0 &&
+    widgets.every(
+      ({ height, style }, index) =>
+        tops[index]! + shown[index]!.h < end || (height === 'page' && style === 'plain'),
+    )
 
   const preview = (id: string, mode: Mode, target: Box): Drag => {
     const widget = widgets.find((candidate) => candidate.id === id)!
@@ -271,7 +281,12 @@ export function Dashboard({
             { column: dragged.x + 1, row: dragged.y + 1, width: dragged.w, height: dragged.h },
           )}
       </p>
-      <ul ref={grid} className="deck-grid" data-editing={editing || undefined}>
+      <ul
+        ref={grid}
+        className="deck-grid"
+        data-editing={editing || undefined}
+        data-to-edge={toEdge || undefined}
+      >
         {widgets.map((widget, index) => {
           const box = editing
             ? (layout.find((candidate) => candidate.id === widget.id) ?? widget[field])
