@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { MARKDOWN } from '../../shared/markdown.js'
-import { isPageIcon, MAX_PAGE_ICON, PAGE_ICON } from '../../shared/page-icons.js'
+import { PAGE_ICON } from '../../shared/page-icons.js'
+import { pageIcon } from '../../worker/commands/icons.js'
 import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { orNull } from '../../worker/commands/nullable.js'
@@ -53,12 +54,7 @@ const fields = {
   parent: orNull(z.string().max(100)).describe(
     'The id of the note this is a page inside, or null.',
   ),
-  icon: z
-    .string()
-    .trim()
-    .max(MAX_PAGE_ICON)
-    .refine(isPageIcon, 'Use one emoji or the name of a built-in icon.')
-    .describe(PAGE_ICON),
+  icon: pageIcon.describe(PAGE_ICON),
   cover: orNull(z.string().max(100)).describe(
     'An image id from images_list, shown across the top, or null.',
   ),

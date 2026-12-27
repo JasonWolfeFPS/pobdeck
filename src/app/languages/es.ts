@@ -1462,8 +1462,6 @@ addresses and keys of your connections for live data.
     'Este elemento quedaría dentro de sí mismo, porque otros se han movido desde entonces.',
   'With the template, this is too long for a note.':
     'Con la plantilla, esto es demasiado largo para una nota.',
-  'Use one emoji or the name of a built-in icon.':
-    'Usa un solo emoji o uno de los iconos disponibles.',
 
   // Live data.
   'Live data': 'Datos en directo',
@@ -1948,4 +1946,10 @@ addresses and keys of your connections for live data.
   'Go back to Jolly': 'Volver a Jolly',
   'That is not a character file. Your agent can make one from a picture, but not this form.':
     'Ese no es un archivo de personaje. Tu agente puede crear uno a partir de una imagen, pero este formulario no.',
+  'Search icons': 'Buscar un icono',
+  'Search to see over 2,000 more.': 'Busca entre más de 2000 iconos.',
+  'These suit best. Add a word to find others.':
+    'Estos son los que mejor encajan. Añade una palabra para encontrar otros.',
+  '{count} icons': { one: '1 icono', other: '{count} iconos' },
+  'English words find the most.': 'Con palabras en inglés encontrarás más.',
 } satisfies Translation

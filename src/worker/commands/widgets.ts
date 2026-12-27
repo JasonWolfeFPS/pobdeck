@@ -10,12 +10,13 @@ import {
   type Placed,
 } from '../../shared/grid.js'
 import { LABEL_COLOURS } from '../../shared/colours.js'
-import { ICON_NAMES } from '../../shared/icons.js'
+import { ICON_BY_NAME } from '../../shared/page-icons.js'
 import { HEIGHTS, STYLES, type Height } from '../../shared/look.js'
 import { findWidgetType, moduleOfWidget, widgetTypes } from '../registry.js'
 import { dashboardSchema, dashboardType, readDashboards } from './dashboards.js'
 import { defineRead, defineWrite } from './define.js'
 import { CommandError } from './errors.js'
+import { iconName, savedIcon } from './icons.js'
 import { orNull } from './nullable.js'
 import { checkModuleOn, readSettings } from './settings.js'
 import {
@@ -57,9 +58,7 @@ const height = z
 const style = z
   .enum(STYLES)
   .describe('card is a box. highlight is a coloured box, for one or two. plain has no box.')
-const icon = z
-  .enum(ICON_NAMES, `Choose an icon: ${ICON_NAMES.join(', ')}.`)
-  .describe('Shown beside the title.')
+const icon = iconName.describe(`Shown beside the title. ${ICON_BY_NAME}`)
 const colour = z.enum(LABEL_COLOURS).describe('The colour of its icon.')
 
 /** What a tool can set. */
@@ -82,7 +81,7 @@ const widgetData = z.object({
   // Widgets saved before these existed have none.
   height: height.optional(),
   style: style.optional(),
-  icon: icon.optional(),
+  icon: savedIcon.optional(),
   colour: colour.optional(),
 })
 export type WidgetData = z.infer<typeof widgetData>

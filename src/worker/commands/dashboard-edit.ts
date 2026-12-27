@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ICON_NAMES } from '../../shared/icons.js'
+import { ICON_BY_NAME } from '../../shared/page-icons.js'
 import {
   DASHBOARD_ROOM,
   dashboardData,
@@ -11,6 +11,7 @@ import { defineWrite } from './define.js'
 import { editTarget, needTarget } from './edit.js'
 import { CommandError } from './errors.js'
 import { clearExamples } from './examples.js'
+import { iconName } from './icons.js'
 import { checkRoom, findRecord } from './store.js'
 
 export const dashboardEdit = defineWrite({
@@ -22,11 +23,10 @@ export const dashboardEdit = defineWrite({
     ...editTarget('deck_overview'),
     action: z.enum(['add', 'update', 'delete', 'clear_examples']),
     name: dashboardData.shape.name.optional().describe('Needed for add.'),
-    icon: z
-      .enum(ICON_NAMES)
+    icon: iconName
       .nullable()
       .optional()
-      .describe('Shown beside its name in the side bar. Null for the usual one.'),
+      .describe(`Shown beside its name in the side bar. ${ICON_BY_NAME} Null for the usual one.`),
   }),
   output: z.object({
     dashboard: dashboardSchema.optional().describe('Not for clear_examples.'),

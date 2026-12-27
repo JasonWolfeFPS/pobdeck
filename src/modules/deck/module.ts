@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { MARKDOWN } from '../../shared/markdown.js'
 import { LABEL_COLOURS } from '../../shared/colours.js'
-import { isPageIcon, MAX_PAGE_ICON, PAGE_ICON } from '../../shared/page-icons.js'
+import { PAGE_ICON } from '../../shared/page-icons.js'
+import { pageIcon } from '../../worker/commands/icons.js'
 import { defineModule } from '../../worker/modules.js'
 
 const text = (title: string, max: number) => z.string().trim().max(max).meta({ title })
@@ -147,10 +148,7 @@ export default defineModule({
                   'Enter a full web address, or a page of the deck such as #/notes.',
                 )
                 .meta({ title: 'Address' }),
-              icon: z
-                .string()
-                .max(MAX_PAGE_ICON)
-                .refine(isPageIcon, 'Use one emoji or the name of a built-in icon.')
+              icon: pageIcon
                 .default('link')
                 .describe(PAGE_ICON)
                 .meta({ title: 'Icon', editor: 'icon' }),

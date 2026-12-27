@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import type { IconName } from '../shared/icons.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardData, type DashboardInfo } from './api.js'
 import { useDeck } from './deck.js'
@@ -85,7 +84,7 @@ export function NameDialog({
   // The version being renamed stays fixed, so a change made meanwhile is noticed when saving.
   const [dashboard] = useState(opened)
   const [name, setName] = useState(dashboard?.name ?? '')
-  const [icon, setIcon] = useState<IconName | null>(dashboard?.icon ?? null)
+  const [icon, setIcon] = useState<string | null>(dashboard?.icon ?? null)
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
 

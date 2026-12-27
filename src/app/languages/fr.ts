@@ -1494,8 +1494,6 @@ les clés de vos connexions n’y sont pas.
     'Cet élément se retrouverait dans lui-même, car d’autres ont été déplacés depuis.',
   'With the template, this is too long for a note.':
     'Avec le modèle, c’est trop long pour une note.',
-  'Use one emoji or the name of a built-in icon.':
-    'Utilisez un seul emoji ou une des icônes proposées.',
 
   // Live data.
   'Live data': 'Données en direct',
@@ -1985,4 +1983,10 @@ les clés de vos connexions n’y sont pas.
   'Go back to Jolly': 'Revenir à Jolly',
   'That is not a character file. Your agent can make one from a picture, but not this form.':
     'Ce n’est pas un fichier de personnage. Votre agent peut en créer un à partir d’une image, mais pas ce formulaire.',
+  'Search icons': 'Rechercher une icône',
+  'Search to see over 2,000 more.': 'Plus de 2 000 autres avec la recherche.',
+  'These suit best. Add a word to find others.':
+    'Voici les plus proches. Ajoutez un mot pour en trouver d’autres.',
+  '{count} icons': { one: '1 icône', other: '{count} icônes' },
+  'English words find the most.': 'Les mots anglais donnent plus de résultats.',
 } satisfies Record<string, string | PluralForms>

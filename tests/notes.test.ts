@@ -69,6 +69,7 @@ describe('pages', () => {
   it('needs a title or text, and a real icon', async () => {
     expect((await command('notes_add', { icon: '⭐' })).status).toBe(400)
     expect((await command('notes_add', { title: 'x', icon: 'hello' })).status).toBe(400)
+    expect((await command('notes_add', { title: 'x', icon: 'chef-hat' })).status).toBe(200)
     const note = await add({ text: 'x' })
     const emptied = await command('notes_update', { id: note.id, version: 1, text: '' })
     expect(emptied.status).toBe(400)

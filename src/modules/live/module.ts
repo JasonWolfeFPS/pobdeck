@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { LABEL_COLOURS } from '../../shared/colours.js'
 import { parsePath, TESTS } from '../../shared/live.js'
-import { isPageIcon, MAX_PAGE_ICON, PAGE_ICON } from '../../shared/page-icons.js'
+import { PAGE_ICON } from '../../shared/page-icons.js'
+import { pageIcon } from '../../worker/commands/icons.js'
 import { anyRecord, defineModule } from '../../worker/modules.js'
 import {
   KEPT_DAYS,
@@ -229,10 +230,7 @@ export default defineModule({
           .array(
             z.strictObject({
               label: text('Name', 100).min(1),
-              icon: z
-                .string()
-                .max(MAX_PAGE_ICON)
-                .refine(isPageIcon, 'Use one emoji or the name of a built-in icon.')
+              icon: pageIcon
                 .default('')
                 .describe(PAGE_ICON)
                 .meta({ title: 'Icon', editor: 'icon' }),

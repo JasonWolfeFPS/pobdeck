@@ -1,7 +1,6 @@
 import { useDeferredValue, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { type LabelColour } from '../shared/colours.js'
 import { COLUMNS, findSpace } from '../shared/grid.js'
-import type { IconName } from '../shared/icons.js'
 import type { Height, Style } from '../shared/look.js'
 import { ErrorMessage, useAction } from './action.js'
 import {
@@ -194,7 +193,7 @@ export function EditWidgetDialog({
 interface Look {
   height: Height
   style: Style
-  icon: IconName | null
+  icon: string | null
   colour: LabelColour
 }
 type Saved = { title: string; settings: Values } & Look

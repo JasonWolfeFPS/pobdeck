@@ -1,9 +1,9 @@
-import { t, type Message } from './language.js'
+import { currentLanguage, plural, t, type Message } from './language.js'
 import { ICON_NAMES, type IconName } from '../shared/icons.js'
-import { isIconName, isPageIcon, MAX_PAGE_ICON } from '../shared/page-icons.js'
+import { isCommonIcon, isEmoji, isIconName, MAX_EMOJI } from '../shared/page-icons.js'
 import { ChevronDown } from 'lucide-react'
-import { useId, useRef, useState, type ReactNode } from 'react'
-import { Icon } from './icons.js'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Icon, isCommonDrawing } from './icons.js'
 import { placeBeside } from './menu.js'
 
 const ICON_LABELS: Record<IconName, Message> = {
@@ -64,9 +64,64 @@ export function PageIcon({ icon }: { icon: string }) {
 }
 
 const EMOJI = 'emoji'
-export const nameOfIcon = (icon: IconName) => t(ICON_LABELS[icon])
+/** Lucide's own names are only in English. */
+export const nameOfIcon = (icon: string) => {
+  if (isCommonIcon(icon)) return t(ICON_LABELS[icon])
+  const words = icon.replaceAll('-', ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
 
-/** A button that shows the choice, and opens all the icons to look through. */
+/** More than these are slow to draw, and too many to look through. */
+const MOST_FOUND = 96
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
+
+/** Icons that go with every word, those with it in their name first. */
+export function findIcons(search: string, words: Record<string, string>): string[] {
+  const wanted = plain(search)
+    .split(/[\s-]+/)
+    .filter(Boolean)
+  const rank = (name: string, others: string) => {
+    let sum = 0
+    for (const word of wanted) {
+      const parts = name.split(/[\s-]/)
+      if (parts[0] === word) sum += 0
+      else if (parts.includes(word)) sum += 1
+      else if (parts.some((part) => part.startsWith(word))) sum += 2
+      else if (others.split(/[\s-]/).includes(word)) sum += 3
+      else if (others.split(/[\s-]/).some((part) => part.startsWith(word))) sum += 4
+      else return Infinity
+    }
+    return sum
+  }
+  const common = ICON_NAMES.map((icon) => ({
+    icon: icon as string,
+    // The deck's own come first of those that suit as well.
+    rank: rank(plain(nameOfIcon(icon)), `${icon} ${words[icon] ?? ''}`) - 0.5,
+  }))
+  const others = Object.entries(words)
+    .filter(([icon]) => !isCommonIcon(icon) && !isCommonDrawing(icon))
+    .map(([icon, more]) => ({ icon, rank: rank(icon, plain(more)) }))
+  return [...common, ...others]
+    .filter(({ rank }) => rank < Infinity)
+    .sort((a, b) => a.rank - b.rank || a.icon.length - b.icon.length)
+    .map(({ icon }) => icon)
+}
+
+/** What to look for each icon by, once it is needed. */
+function useIconWords(needed: boolean) {
+  const [words, setWords] = useState<Record<string, string>>()
+  useEffect(() => {
+    if (!needed || words) return
+    // Without them, the search still finds the deck's own.
+    import('virtual:icon-words').then(
+      ({ default: loaded }) => setWords(loaded),
+      () => {},
+    )
+  }, [needed, words])
+  return words
+}
+
+/** A button that shows the choice, and opens the icons to look through. */
 function IconChoice({
   id,
   value,
@@ -83,6 +138,16 @@ function IconChoice({
   const list = useId()
   const button = useRef<HTMLButtonElement>(null)
   const popover = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const iconWords = useIconWords(open)
+  const isIcon = value !== EMOJI && isIconName(value)
+  const searching = search.trim() !== ''
+  const found = searching ? findIcons(search, iconWords ?? {}) : []
+  const icons = searching
+    ? found.slice(0, MOST_FOUND)
+    : [...(isIcon && !isCommonIcon(value) ? [value] : []), ...ICON_NAMES]
+
   const close = () => popover.current!.hidePopover()
   const words = { '': t('None'), ...(emoji && { [EMOJI]: t('Emoji…') }) }
   const choice = (name: string, label: string, icon?: ReactNode) => (
@@ -118,9 +183,9 @@ function IconChoice({
         aria-describedby={`${list}-value`}
         popoverTarget={list}
       >
-        {isIconName(value) && <Icon name={value} />}
+        {isIcon && <Icon name={value} />}
         <span id={`${list}-value`}>
-          {isIconName(value) ? nameOfIcon(value) : value === EMOJI ? words[EMOJI] : words['']}
+          {isIcon ? nameOfIcon(value) : value === EMOJI ? words[EMOJI] : words['']}
         </span>
         <ChevronDown aria-hidden="true" />
       </button>
@@ -128,23 +193,66 @@ function IconChoice({
         ref={popover}
         id={list}
         popover="auto"
-        role="radiogroup"
+        role="dialog"
         aria-label={t('Icon')}
         className="deck-menu deck-icon-choices"
         onToggle={({ newState }) => {
-          if (newState !== 'open') return
+          setOpen(newState === 'open')
+          if (newState !== 'open') return setSearch('')
           placeBeside(popover.current!, button.current!.getBoundingClientRect())
-          popover.current!.querySelector<HTMLElement>(':checked')?.focus()
+          // On a touch screen, the search would bring up a keyboard over the icons.
+          const first = matchMedia('(hover: hover)').matches ? '[type="search"]' : ':checked'
+          popover.current!.querySelector<HTMLElement>(first)?.focus()
         }}
         onKeyDown={(event) => {
-          if (!['Enter', 'Escape', 'Tab'].includes(event.key)) return
-          // Enter would send the form that this is in, and Escape could close its dialog.
-          if (event.key !== 'Tab') event.preventDefault()
-          close()
+          const { key, target } = event
+          const inSearch = target instanceof HTMLInputElement && target.type === 'search'
+          const choices = popover.current!.querySelectorAll<HTMLElement>('[type="radio"]')
+          if (inSearch && key === 'ArrowDown') {
+            event.preventDefault()
+            choices[0]?.focus()
+          } else if (inSearch && key === 'Enter') {
+            // It would send the form that this is in.
+            event.preventDefault()
+            if (searching && icons[0]) {
+              onChange(icons[0])
+              close()
+            }
+          } else if (key === 'Enter' || key === 'Escape') {
+            // Escape could close the dialog that this is in.
+            event.preventDefault()
+            close()
+          } else if (key === 'Tab' && inSearch === event.shiftKey) {
+            close()
+          }
         }}
       >
-        {Object.entries(words).map(([name, label]) => choice(name, label))}
-        {ICON_NAMES.map((name) => choice(name, nameOfIcon(name), <Icon name={name} />))}
+        <input
+          type="search"
+          className="pds-input"
+          aria-label={t('Search icons')}
+          placeholder={t('Search icons')}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <div role="radiogroup" aria-label={t('Icon')} className="deck-icon-list">
+          {!searching && Object.entries(words).map(([name, label]) => choice(name, label))}
+          {icons.map((name) => choice(name, nameOfIcon(name), <Icon name={name} />))}
+        </div>
+        <p className="pds-hint" role="status">
+          {!searching
+            ? t('Search to see over 2,000 more.')
+            : found.length > MOST_FOUND
+              ? t('These suit best. Add a word to find others.')
+              : found.length > 0
+                ? plural(found.length, '1 icon', '{count} icons')
+                : iconWords
+                  ? t('Nothing found.')
+                  : t('Searching…')}
+          {searching && currentLanguage() !== 'en' && (
+            <span className="block">{t('English words find the most.')}</span>
+          )}
+        </p>
       </div>
     </>
   )
@@ -178,10 +286,11 @@ export function PageIconInput({
         <input
           className="pds-input deck-emoji-input"
           aria-label={t('Emoji')}
-          maxLength={MAX_PAGE_ICON}
-          aria-invalid={!isPageIcon(value)}
+          maxLength={MAX_EMOJI}
+          aria-invalid={value !== '' && !isEmoji(value)}
           value={value}
-          onChange={(event) => onChange(event.target.value.trim())}
+          // Letters would be the name of an icon, which the list is for.
+          onChange={(event) => onChange(event.target.value.replace(/[a-z\s]/gi, ''))}
         />
       )}
     </div>
@@ -195,14 +304,8 @@ export function IconSelect({
   onChange,
 }: {
   id: string
-  value: IconName | null
-  onChange: (value: IconName | null) => void
+  value: string | null
+  onChange: (value: string | null) => void
 }) {
-  return (
-    <IconChoice
-      id={id}
-      value={value ?? ''}
-      onChange={(name) => onChange((name || null) as IconName | null)}
-    />
-  )
+  return <IconChoice id={id} value={value ?? ''} onChange={(name) => onChange(name || null)} />
 }

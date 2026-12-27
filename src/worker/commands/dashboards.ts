@@ -1,13 +1,13 @@
 import { z } from 'zod'
-import { ICON_NAMES } from '../../shared/icons.js'
 import { arrangeDashboards } from '../../shared/pages.js'
+import { savedIcon } from './icons.js'
 import { checkOthers, checkRoom, listRecords, type RecordType, type StoredRecord } from './store.js'
 
 const MAX_DASHBOARDS = 20
 
 export const dashboardData = z.object({
   name: z.string().trim().min(1).max(50),
-  icon: z.enum(ICON_NAMES).optional(),
+  icon: savedIcon.optional(),
 })
 type DashboardData = z.infer<typeof dashboardData>
 

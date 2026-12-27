@@ -1,7 +1,6 @@
 import type { ModuleName, PageChoice } from '../shared/pages.js'
 import type { LabelColour } from '../shared/colours.js'
 import type { Box } from '../shared/grid.js'
-import type { IconName } from '../shared/icons.js'
 import type { Height, Style } from '../shared/look.js'
 import type { LanguageSetting } from '../shared/language.js'
 import type { Colours, Corners } from '../shared/theme.js'
@@ -47,7 +46,7 @@ export interface Theme {
 export interface DashboardInfo {
   id: string
   name: string
-  icon?: IconName
+  icon?: string
   version: number
 }
 export interface DashboardData extends DashboardInfo {
@@ -63,7 +62,7 @@ export interface Widget<Values = Record<string, unknown>> {
   phone: Box
   height: Height
   style: Style
-  icon?: IconName
+  icon?: string
   colour?: LabelColour
   version: number
 }

@@ -251,7 +251,7 @@ describe('the look of a widget', () => {
     const fit = { id: widgets[1]!.id, version: 1, height: 'fit' }
     await refused('widget_update', fit, 400, /must be fixed/)
     await refused('widgets_add', { widgets: [{ ...chart, height: 'fit' }] }, 400, /must be fixed/)
-    await refused('widgets_add', { widgets: [text('b', { icon: 'nope' })] }, 400, /icon/)
+    await refused('widgets_add', { widgets: [text('b', { icon: 'xyzzy' })] }, 400, /icon/)
   })
 
   it('can fill the page, also if it fills its box', async () => {

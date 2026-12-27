@@ -1461,10 +1461,22 @@
     display: grid;
   }
   .deck-icon-choices {
-    grid-template-columns: repeat(auto-fill, minmax(var(--pds-control-md), 1fr));
-    gap: var(--pds-space-1);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--pds-space-2);
     width: 24rem;
-    padding: var(--pds-space-2);
+    /* The same however few are found, so that it does not move. */
+    height: min(24rem, calc(100dvh - var(--pds-space-4)));
+    padding: var(--pds-space-3);
+    overflow: hidden;
+  }
+  .deck-icon-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--pds-control-md), 1fr));
+    align-content: start;
+    gap: var(--pds-space-1);
+    /* Room for the outline of the one in use. */
+    padding: var(--pds-space-1);
+    overflow-y: auto;
   }
   .deck-icon-choice {
     display: flex;

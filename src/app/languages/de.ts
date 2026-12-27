@@ -1486,8 +1486,6 @@ addresses and keys of your connections for live data.
     'Dieser Eintrag läge dann in sich selbst, weil andere seitdem verschoben wurden.',
   'With the template, this is too long for a note.':
     'Mit der Vorlage ist das zu lang für eine Notiz.',
-  'Use one emoji or the name of a built-in icon.':
-    'Verwende ein einzelnes Emoji oder eins der angebotenen Symbole.',
 
   // Live data.
   'Live data': 'Live-Daten',
@@ -1973,4 +1971,10 @@ addresses and keys of your connections for live data.
   'Go back to Jolly': 'Zurück zu Jolly',
   'That is not a character file. Your agent can make one from a picture, but not this form.':
     'Das ist keine Figurendatei. Dein Agent kann aus einem Bild eine erstellen, dieses Formular aber nicht.',
+  'Search icons': 'Symbole suchen',
+  'Search to see over 2,000 more.': 'Über die Suche findest du mehr als 2.000 weitere.',
+  'These suit best. Add a word to find others.':
+    'Diese passen am besten. Ergänze ein Wort, um andere zu finden.',
+  '{count} icons': { one: '1 Symbol', other: '{count} Symbole' },
+  'English words find the most.': 'Mit englischen Wörtern findest du am meisten.',
 } satisfies Translation
