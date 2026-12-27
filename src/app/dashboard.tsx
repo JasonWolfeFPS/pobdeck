@@ -10,6 +10,7 @@ import {
 } from 'react'
 import {
   COLUMNS,
+  fillPage,
   MAX_HEIGHT,
   MIN_SIZE,
   moveTo,
@@ -24,7 +25,7 @@ import { FILL_BOX } from '../shared/look.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardInfo, type Widget } from './api.js'
 import { useDeck } from './deck.js'
-import { useNaturalHeights } from './measure.js'
+import { useFoot, useNaturalHeights } from './measure.js'
 import { WidgetContent } from './widget-content.js'
 import { EditWidgetDialog } from './widget-dialogs.js'
 
@@ -41,7 +42,7 @@ interface Drag {
   /** Where the widget would be without the others in the way. */
   target: Box
   layout: Placed[]
-  /** Whether the owner has chosen a height for a widget that fitted its content. */
+  /** Whether the owner has chosen a size for a widget that fitted its content or filled the page. */
   setsHeight: boolean
 }
 
@@ -104,14 +105,16 @@ export function Dashboard({
   /** Its place in rows, for arranging. One that fits its content has the rows that takes. */
   const boxOf = (widget: Widget): Box => {
     const rows = rowsOf(widget)
-    if (widget.height === 'fixed' || !rows) return widget[field]
+    if (widget.height !== 'fit' || !rows) return widget[field]
     return { ...widget[field], h: clamp(rows, MIN_SIZE, MAX_HEIGHT) }
   }
   const current: Placed[] = settle(widgets.map((widget) => ({ id: widget.id, ...boxOf(widget) })))
   const layout = drag?.layout ?? current
 
   /** Scrolling inside a page is awkward on a phone, so a widget does it only if its owner chose to. */
-  const growsOnPhone = ({ type }: Widget) => kind === 'phone' && FILL_BOX.has(type)
+  const growsOnPhone = ({ type, height }: Widget) =>
+    kind === 'phone' && height === 'fixed' && FILL_BOX.has(type)
+  const foot = useFoot(grid)
   // When not arranging, each widget takes just the space it needs.
   const spans = widgets.map((widget) => {
     const chosen = widget[field].h * UNITS_PER_ROW
@@ -121,13 +124,26 @@ export function Dashboard({
     if (widget.height === 'fit') return natural + GAP
     return growsOnPhone(widget) ? Math.max(chosen, natural + GAP) : chosen
   })
-  const tops = stack(widgets.map((widget, index) => ({ ...widget[field], h: spans[index]! })))
+  const shown = fillPage(
+    widgets.map((widget, index) => ({
+      ...widget[field],
+      h: spans[index]!,
+      fills: widget.height === 'page',
+    })),
+    columns,
+    foot,
+  )
+  const tops = stack(shown)
 
   const preview = (id: string, mode: Mode, target: Box): Drag => {
     const widget = widgets.find((candidate) => candidate.id === id)!
     // One too tall to arrange in full is shown cut off, so resizing it at all chooses what is seen.
     const cutOff = mode === 'resize' && (rowsOf(widget) ?? 0) > MAX_HEIGHT
-    const setsHeight = widget.height === 'fit' && (cutOff || target.h !== boxOf(widget).h)
+    const from = boxOf(widget)
+    const setsHeight =
+      mode === 'resize' &&
+      ((widget.height === 'fit' && (cutOff || target.h !== from.h)) ||
+        (widget.height === 'page' && !samePlace(target, from)))
     const next = { id, kind, target, setsHeight, layout: moveTo(current, id, target) }
     setDrag(next)
     return next
@@ -259,7 +275,7 @@ export function Dashboard({
         {widgets.map((widget, index) => {
           const box = editing
             ? (layout.find((candidate) => candidate.id === widget.id) ?? widget[field])
-            : { ...widget[field], y: tops[index]!, h: spans[index]! }
+            : { ...shown[index]!, y: tops[index]! }
           const name =
             widget.title ||
             translateSetting(widget.type.charAt(0).toUpperCase() + widget.type.slice(1))
@@ -268,7 +284,8 @@ export function Dashboard({
               key={widget.id}
               className="deck-widget pds-card"
               data-widget={widget.id}
-              data-height={widget.height}
+              // One that fills the page does it by being given that height.
+              data-height={widget.height === 'fit' ? 'fit' : 'fixed'}
               data-grows={growsOnPhone(widget) || undefined}
               data-style={widget.style}
               tabIndex={-1}

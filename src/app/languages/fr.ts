@@ -421,6 +421,9 @@ les clés de vos connexions n’y sont pas.
   'No box': 'Sans cadre',
   'Fit the content': 'Adaptée au contenu',
   'Set by dragging its corner': 'Réglée en tirant sur le coin',
+  'Fill the page': 'Remplir la page',
+  'Takes the free space beside it, and down to the bottom of the window.':
+    'Prend l’espace libre à côté de lui, et jusqu’en bas de la fenêtre.',
   'Add item': 'Ajouter un élément',
   'Remove item {number}': 'Retirer l’élément {number}',
   Value: 'Valeur',

@@ -207,6 +207,7 @@ const STYLE_NAMES: Record<Style, Message> = {
 const HEIGHT_NAMES: Record<Height, Message> = {
   fit: 'Fit the content',
   fixed: 'Set by dragging its corner',
+  page: 'Fill the page',
 }
 const optionsOf = <Value extends string>(names: Record<Value, Message>) =>
   Object.entries<Message>(names).map(([value, name]) => ({ value: value as Value, label: t(name) }))
@@ -245,16 +246,19 @@ function LookFields({
           onValueChange={(style) => onChange({ ...look, style })}
         />
       </Part>
-      {canFit && (
-        <Part label={t('Height')}>
-          <Segments
-            label={t('Height')}
-            options={optionsOf(HEIGHT_NAMES)}
-            value={look.height}
-            onValueChange={(height) => onChange({ ...look, height })}
-          />
-        </Part>
-      )}
+      <Part label={t('Height')}>
+        <Segments
+          label={t('Height')}
+          options={optionsOf(HEIGHT_NAMES).filter(({ value }) => canFit || value !== 'fit')}
+          value={look.height}
+          onValueChange={(height) => onChange({ ...look, height })}
+        />
+        {look.height === 'page' && (
+          <p className="pds-hint">
+            {t('Takes the free space beside it, and down to the bottom of the window.')}
+          </p>
+        )}
+      </Part>
     </fieldset>
   )
 }

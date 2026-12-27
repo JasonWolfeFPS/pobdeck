@@ -30,6 +30,13 @@ describe('the room', () => {
     )
   })
 
+  it('tells the form that the character can be left empty', async () => {
+    const { types } = await ok<{
+      types: { settings: { required?: string[] } }[]
+    }>('widget_types', { type: 'room' })
+    expect(types[0]!.settings.required ?? []).not.toContain('character')
+  })
+
   it('keeps a file that it would accept again', async () => {
     const { settings } = await add({ character: fox })
     expect((await add({ character: settings.character })).settings.character).toBe(

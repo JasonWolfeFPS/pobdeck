@@ -52,7 +52,7 @@ const title = z.string().trim().max(100)
 const height = z
   .enum(HEIGHTS)
   .describe(
-    'fit makes it as tall as its content, and its height in rows is then only a guess. fixed uses the height in rows, and scrolls.',
+    'fit makes it as tall as its content, and its height in rows is then only a guess. fixed uses the height in rows, and scrolls. page fills the space left on the page: the free columns beside it, and down to the bottom of the window, less any widgets below it.',
   )
 const style = z
   .enum(STYLES)
@@ -147,7 +147,7 @@ function applyLook(
   if (height === 'fit' && findWidgetType(type)?.fills) {
     throw new CommandError(
       'invalid_input',
-      `A widget of type ${type} fills its box, so its height must be fixed.`,
+      `A widget of type ${type} fills its box, so its height must be fixed or page.`,
     )
   }
   const next = { ...data }
@@ -246,6 +246,7 @@ const ADVICE = [
   'Give the page a main part and a side part, such as 8 and 4 columns, instead of many boxes of the same size.',
   'Put what needs the owner first. Put small extras last, or at the side.',
   'Keep the height as fit where canFit is true, so nothing is cut off or half empty.',
+  'For one widget that should fill a dashboard, such as a room or an embed, set its height to page.',
   'Give the main widgets an icon. Use few colours, each with one meaning: teal, violet and pink for groups, as amber, green and blue already mean a status.',
   'Split a long list into groups, with a widget for each, two across.',
   'Use the widget made for the content: agenda for anything with a date, tracker_items for things you follow, number for a figure. Use custom HTML only for what no other widget can show.',

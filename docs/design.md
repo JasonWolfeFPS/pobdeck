@@ -51,6 +51,7 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 - A chart shows one set of numbers. Several sets on one chart wait until something needs them.
 - A countdown counts whole days by the owner's date, not hours. It says Today when the day comes, then counts the days since.
 - Widgets fit their content, because agents cannot see the page and guessed heights badly.
+- A widget that fills the page takes the columns free beside it and the height left in the window, less what is below it. With little height left, it keeps the size it was given. Dragging its corner chooses a size again. This is worked out in the page, so agents still see the size it was given.
 - A height that the owner chose is kept on phones, where the widget scrolls. Types that always have a fixed height grow there instead, because nobody chose for them to scroll.
 
 ## Notes

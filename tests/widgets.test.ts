@@ -254,6 +254,18 @@ describe('the look of a widget', () => {
     await refused('widgets_add', { widgets: [text('b', { icon: 'nope' })] }, 400, /icon/)
   })
 
+  it('can fill the page, also if it fills its box', async () => {
+    const { widgets } = await add(text('a', { height: 'page' }), {
+      type: 'chart',
+      settings: {},
+      height: 'page',
+    })
+    expect((await looks()).map(([height]) => height)).toEqual(['page', 'page'])
+    const { id, position } = widgets[0]!
+    await ok('dashboard_arrange', { widgets: [{ id, version: 1, position, height: 'fixed' }] })
+    expect((await looks())[0]![0]).toBe('fixed')
+  })
+
   it('tells the page which types fill their box', () => {
     const fill = widgetTypes.filter(({ fills }) => fills).map(({ type }) => type)
     expect([...FILL_BOX].toSorted()).toEqual(fill.toSorted())

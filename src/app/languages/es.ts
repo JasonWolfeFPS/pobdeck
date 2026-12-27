@@ -405,6 +405,9 @@ addresses and keys of your connections for live data.
   'No box': 'Sin recuadro',
   'Fit the content': 'Ajustada al contenido',
   'Set by dragging its corner': 'Fijada al arrastrar la esquina',
+  'Fill the page': 'Llenar la página',
+  'Takes the free space beside it, and down to the bottom of the window.':
+    'Ocupa el espacio libre a su lado y hasta el final de la ventana.',
   'Add item': 'Añadir elemento',
   'Remove item {number}': 'Quitar el elemento {number}',
   Value: 'Valor',

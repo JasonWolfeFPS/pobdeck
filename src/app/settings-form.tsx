@@ -63,7 +63,7 @@ export function isComplete(schema: FieldSchema, values: Values): boolean {
       return (value as Values[]).every((item) => isComplete(field.items ?? {}, item))
     }
     if (field.type === 'number' || field.type === 'integer') return typeof value === 'number'
-    return value !== '' || field.default !== undefined
+    return value !== '' || !schema.required?.includes(name)
   })
 }
 
@@ -92,7 +92,7 @@ export function SettingsFields({
       key={name}
       schema={field}
       label={translateSetting(field.title ?? name)}
-      required={field.default === undefined}
+      required={schema.required?.includes(name) === true}
       value={values[name] ?? initialValue(field)}
       values={{ ...around, ...values }}
       onChange={(value) => onChange({ ...values, [name]: value })}

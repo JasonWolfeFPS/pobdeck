@@ -1,5 +1,5 @@
-/** How a widget looks, apart from its content. */
-export const HEIGHTS = ['fit', 'fixed'] as const
+/** How a widget looks, apart from its content. One with a `page` height fills the space left on the page. */
+export const HEIGHTS = ['fit', 'fixed', 'page'] as const
 export type Height = (typeof HEIGHTS)[number]
 /** Widget types that fill their box, so nobody chose for their height to be fixed. A test checks it. */
 export const FILL_BOX: ReadonlySet<string> = new Set([

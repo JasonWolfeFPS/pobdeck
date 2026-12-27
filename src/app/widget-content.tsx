@@ -43,7 +43,7 @@ export function WidgetPicture({ widget, fallback }: { widget: Widget; fallback: 
   return (
     <div
       className="deck-widget pds-card"
-      data-height={widget.height}
+      data-height={widget.height === 'fit' ? 'fit' : 'fixed'}
       data-style={widget.style}
       inert
       aria-hidden="true"

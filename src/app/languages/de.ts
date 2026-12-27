@@ -414,6 +414,9 @@ addresses and keys of your connections for live data.
   'No box': 'Ohne Kasten',
   'Fit the content': 'An den Inhalt angepasst',
   'Set by dragging its corner': 'Durch Ziehen an der Ecke festgelegt',
+  'Fill the page': 'Die Seite füllen',
+  'Takes the free space beside it, and down to the bottom of the window.':
+    'Nimmt den freien Platz daneben ein, und nach unten bis zum Rand des Fensters.',
   'Add item': 'Eintrag hinzufügen',
   'Remove item {number}': 'Eintrag {number} entfernen',
   Value: 'Wert',
