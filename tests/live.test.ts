@@ -384,6 +384,42 @@ describe('reading', () => {
     }
   })
 
+  it('takes a key out however the reply writes it', async () => {
+    const secret = 'ab+c/d&e=f'
+    const escaped = [...secret].map((one) =>
+      /\w/.test(one) ? one : `\\u${one.charCodeAt(0).toString(16).padStart(4, '0').toUpperCase()}`,
+    )
+    const small = encodeURIComponent(secret).toLowerCase()
+    site(
+      () =>
+        new Response(
+          `{"a":"${escaped.join('')}","b":["?k=${small}&x=1"],"${secret}":1,"n":21.50,"__proto__":2}`,
+        ),
+    )
+    const { reading } = await connect({ signIn: { kind: 'bearer', secret } })
+    const { body } = await data(reading)
+    expect(body).toBe('{"a":"•••","b":["?k=•••&x=1"],"•••":1,"n":21.5,"__proto__":2}')
+  })
+
+  it('does not let undo share a connection again, or old values be read after it moves', async () => {
+    site(() => ({ level: 7 }))
+    const { id, version, reading } = await connect()
+    await data(reading)
+    await testEnv.DB.prepare(
+      `INSERT INTO live_samples (reading_id, path, at, record_id, value) VALUES (?1, 'level', ?2, ?3, 7)`,
+    )
+      .bind(reading, new Date().toISOString(), id)
+      .run()
+    const readings = [{ id: reading, name: 'Sensors', path: '/private' }]
+    await ok('live_source_save', { ...source({ readings }), id, version, shared: false })
+    const left = await testEnv.DB.prepare('SELECT COUNT(*) AS n FROM live_samples').first('n')
+    expect(left).toBe(0)
+    const { activity } = await ok<{ activity: { id: string }[] }>('activity_list', { limit: 1 })
+    await ok('undo', { activityId: activity[0]!.id })
+    const { sources } = await ok<{ sources: { shared: boolean }[] }>('live_sources', {})
+    expect(sources[0]!.shared).toBe(false)
+  })
+
   it('works with replies like those from Home Assistant', async () => {
     const sensor = (id: string, state: string) => ({
       entity_id: id,
@@ -493,4 +529,71 @@ it('accepts each live widget with only what it needs, and refuses what makes no 
   await refused('widgets_add', add('live_list', { reading: 'r', fields: [] }), 400, /field/)
   const bad = { ...html, values: [{ name: 'a b', reading: 'r' }] }
   await refused('widgets_add', add('html', bad), 400, /in the name/)
+})
+
+it('reads long text and long lists quickly', () => {
+  const start = Date.now()
+  expect(toNumber('1'.repeat(400_000) + 'x')).toBeNull()
+  expect([toNumber('5.'), toNumber('.5'), toNumber(' -1e3 ')]).toEqual([5, 0.5, -1000])
+  const list = Array.from({ length: 20_000 }, () => ({ id: 1, name: 2 }))
+  for (let index = 0; index < 100; index++) itemPath('', list, index)
+  expect(Date.now() - start).toBeLessThan(1000)
+})
+
+it('hides the key inside a header that has more in it', async () => {
+  const password = 'pass-word-778899'
+  site(() => ({ token: KEY, cookies: { session: 'cookie-445566' }, password, plain: 'kept' }))
+  const { reading } = await connect({
+    signIn: {
+      kind: 'none',
+      headers: [
+        { name: 'Authorization', value: `Token ${KEY}` },
+        { name: 'Cookie', value: 'theme=dark; session=cookie-445566' },
+        { name: 'X-Login', value: `Basic ${btoa(`me:${password}`)}` },
+      ],
+    },
+  })
+  const { body } = await data(reading)
+  expect(JSON.parse(body!)).toEqual({
+    token: '•••',
+    cookies: { session: '•••' },
+    password: '•••',
+    plain: 'kept',
+  })
+})
+
+it('does not keep an old reply if the connection changes while it is being read', async () => {
+  const asked = site(({ url }) => ({ from: new URL(url).pathname }))
+  const { id, version, reading } = await connect({ shared: false })
+  const { signIn: _, ...rest } = source({ readings: [{ id: reading, name: 'S', path: '/new' }] })
+  // The change lands after the old address is loaded, and before its turn to ask is claimed.
+  const prepare = testEnv.DB.prepare.bind(testEnv.DB)
+  let changed = false
+  vi.spyOn(testEnv.DB, 'prepare').mockImplementation((sql) => {
+    const statement = prepare(sql)
+    if (changed || !sql.includes('INSERT INTO live_replies')) return statement
+    changed = true
+    const bind = statement.bind.bind(statement)
+    statement.bind = (...values) => {
+      const bound = bind(...values)
+      const first = bound.first.bind(bound)
+      const run = bound.run.bind(bound)
+      const change = () => ok('live_source_save', { ...rest, id, version })
+      bound.first = (async (...of: []) => (await change(), first(...of))) as typeof bound.first
+      bound.run = (async () => (await change(), run())) as typeof bound.run
+      return bound
+    }
+    return statement
+  })
+  await executeCommand(
+    commands.find(({ name }) => name === 'live_data')!,
+    { reading, have: null },
+    {
+      db: testEnv.DB,
+      actor: { subject: 'x', name: 'x', via: 'ui', client: null },
+    },
+  ).catch(() => null)
+  expect(changed).toBe(true)
+  expect(asked.filter(({ url }) => url.endsWith('/sensors'))).toHaveLength(0)
+  expect(JSON.stringify(await asAgent('live_read', { reading }))).not.toContain('/sensors')
 })

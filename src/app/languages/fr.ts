@@ -753,6 +753,16 @@ les clés de vos connexions n’y sont pas.
   'Undid: {change}': 'Annulation : {change}',
   'Redid: {change}': 'Rétablissement : {change}',
   'Emailed {name} about {title}': 'E-mail envoyé à {name} au sujet de {title}',
+  'This is too much for one ZIP, so nothing was saved. Delete some pictures first.':
+    'C’est trop pour un seul ZIP, donc rien n’a été enregistré. Supprimez d’abord des images.',
+  '{title}: it can last up to ten years.': '{title} : il peut durer jusqu’à dix ans.',
+  '{date} is too long ago.': '{date} est trop ancien.',
+  'An agent has suggested a different message.': 'Un agent a proposé un autre message.',
+  'Show it': 'L’afficher',
+  'The widgets on this deck hold too much. Put long text in notes, or delete some widgets.':
+    'Les widgets de ce deck contiennent trop de données. Mettez les longs textes dans des notes, ou supprimez des widgets.',
+  'There are too many images in the trash, which keeps their files. Ask the owner to delete them for good.':
+    'Il y a trop d’images dans la corbeille, qui conserve leurs fichiers. Demandez au propriétaire de les supprimer définitivement.',
   'Emailed {name}': 'E-mail envoyé à {name}',
   'Restored a {type}': 'Élément restauré',
   'Permanently deleted a {type}': 'Élément supprimé définitivement',

@@ -2,7 +2,13 @@ import { z } from 'zod'
 import { version } from '../../../package.json'
 import { modules } from '../registry.js'
 import { activityList, activityNewest, undo } from './activity.js'
-import { commentEdit, commentsRead, readWaiting, waitingSchema } from './comments.js'
+import {
+  commentEdit,
+  commentsRead,
+  readWaiting,
+  waitingSchema,
+  withdrawRequests,
+} from './comments.js'
 import { connectionCheck } from './connection.js'
 import { dashboardEdit } from './dashboard-edit.js'
 import { agentEmailRead, agentEmailSend, agentEmailUpdate } from './email.js'
@@ -151,25 +157,27 @@ export async function executeCommand(
   }
   const input = parsed.data
   const now = new Date().toISOString()
-  if (command.access === 'read') return command.run(input, { db, files, now })
+  const byOwner = actor.via === 'ui'
+  if (command.access === 'read') return command.run(input, { db, files, now, byOwner })
   if (command.access === 'page') {
-    if (actor.via !== 'ui') throw new CommandError('conflict', 'This can only be done on the page.')
-    return command.run(input, { db, files, mail, now, actor, origin })
+    if (!byOwner) throw new CommandError('conflict', 'This can only be done on the page.')
+    return command.run(input, { db, files, mail, now, byOwner, actor, origin })
   }
 
   const { dryRun, ...change } = input
   const draft = new Draft(actor, now)
   const { result, summary, undoes, sitting } = await command.prepare(
     change,
-    { db, files, now },
+    { db, files, now, byOwner },
     draft,
   )
+  await withdrawRequests(db, draft)
   if (dryRun) return { ...result, dryRun: true }
   const activityId = await draft.commit(db, files, {
     command: command.name,
     summary,
     undoes,
-    sitting: sitting && actor.via === 'ui',
+    sitting: sitting && byOwner,
   })
   return { ...result, activityId }
 }

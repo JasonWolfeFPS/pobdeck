@@ -121,7 +121,26 @@ export const widgetType: RecordType<WidgetData> = {
         throw new CommandError('conflict', `A dashboard holds up to ${MAX_WIDGETS} widgets.`)
       }
     }
+    await checkSize(db, sizeOf(back.map(({ data }) => data.settings)))
   },
+}
+
+/** Every widget is read at once, so what all their settings hold together has a limit. */
+const MAX_SETTINGS = 5_000_000
+const sizeOf = (value: unknown) => JSON.stringify(value).length
+
+async function checkSize(db: D1Database, adding: number) {
+  // Few come close to this, so most need no look at the others.
+  if (adding < 2000) return
+  const size = await db
+    .prepare('SELECT SUM(LENGTH(data)) AS size FROM widgets WHERE deleted_at IS NULL')
+    .first<number | null>('size')
+  if ((size ?? 0) + adding > MAX_SETTINGS) {
+    throw new CommandError(
+      'conflict',
+      'The widgets on this deck hold too much. Put long text in notes, or delete some widgets.',
+    )
+  }
 }
 
 const widgetSchema = widgetData.extend(recordFields)
@@ -351,6 +370,7 @@ export const widgetsAdd = defineWrite({
       id: crypto.randomUUID(),
       settings: checkSettings(widget.type, widget.settings),
     }))
+    await checkSize(db, sizeOf(planned.map(({ settings }) => settings)))
 
     let layout = layoutOf(existing, 'desktop')
     const positioned = planned.flatMap(({ id, position }) =>
@@ -415,6 +435,7 @@ export const widgetUpdate = defineWrite({
       title: title ?? before.data.title,
       settings: checkSettings(before.data.type, { ...before.data.settings, ...settings }),
     }
+    await checkSize(db, sizeOf(data.settings) - sizeOf(before.data.settings))
     if (dashboard !== undefined && dashboard !== data.dashboard) {
       await checkDashboard(db, dashboard)
       const others = await loadDashboard(db, dashboard)

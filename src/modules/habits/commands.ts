@@ -26,6 +26,7 @@ import {
   readHabits,
   readHistory,
   type StoredHabit,
+  MAX_STREAK_DAYS,
 } from './records.js'
 import { countIn, isScheduled } from './streaks.js'
 
@@ -324,6 +325,7 @@ export const habitsCheckIn = defineWrite({
     }
 
     const days = checkIns.filter(({ onTrack }) => onTrack === undefined)
+    const earliest = addDays(today, -MAX_STREAK_DAYS)
     const wanted = days.map(({ habit, date = today, count }) => {
       if (date > today) {
         throw new CommandError('invalid_input', '{date} has not happened yet. Today is {today}.', {
@@ -332,6 +334,9 @@ export const habitsCheckIn = defineWrite({
         })
       }
       const { name, every, target } = habits.get(habit)!.data
+      if (date < earliest && count !== 0) {
+        throw new CommandError('invalid_input', '{date} is too long ago.', { date })
+      }
       return { habit, name, date, count: count ?? (every === 'week' ? 1 : target) }
     })
     const keys = wanted.map(({ habit, date }) => checkInId(habit, date))

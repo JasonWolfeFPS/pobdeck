@@ -746,6 +746,17 @@ addresses and keys of your connections for live data.
   'Undid: {change}': 'Rückgängig gemacht: {change}',
   'Redid: {change}': 'Wiederholt: {change}',
   'Emailed {name} about {title}': 'E-Mail an {name} gesendet, zu: {title}',
+  'This is too much for one ZIP, so nothing was saved. Delete some pictures first.':
+    'Das ist zu viel für eine ZIP-Datei, daher wurde nichts gespeichert. Lösche zuerst einige Bilder.',
+  '{title}: it can last up to ten years.': '{title}: Er kann bis zu zehn Jahre dauern.',
+  '{date} is too long ago.': '{date} liegt zu lange zurück.',
+  'An agent has suggested a different message.':
+    'Ein Agent hat eine andere Nachricht vorgeschlagen.',
+  'Show it': 'Anzeigen',
+  'The widgets on this deck hold too much. Put long text in notes, or delete some widgets.':
+    'Die Widgets auf diesem Deck enthalten zu viel. Lege lange Texte in Notizen ab oder lösche einige Widgets.',
+  'There are too many images in the trash, which keeps their files. Ask the owner to delete them for good.':
+    'Im Papierkorb sind zu viele Bilder, und ihre Dateien bleiben dort erhalten. Bitte den Eigentümer, sie endgültig zu löschen.',
   'Emailed {name}': 'E-Mail an {name} gesendet',
   'Restored a {type}': 'Eintrag wiederhergestellt',
   'Permanently deleted a {type}': 'Eintrag endgültig gelöscht',

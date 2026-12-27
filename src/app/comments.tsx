@@ -38,7 +38,7 @@ export function Comments({
 }) {
   const { settings } = useDeck()
   if (settings?.comments) return <WithComments key={id} type={type} id={id} request={request} />
-  return request ? <AskAgent key={id + request} about={{ type, id }} request={request} /> : null
+  return request ? <AskAgent key={id} about={{ type, id }} request={request} /> : null
 }
 
 function WithComments({ type, id, request }: { type: string; id: string; request: string }) {
@@ -62,7 +62,7 @@ function WithComments({ type, id, request }: { type: string; id: string; request
           ))}
         </ol>
       )}
-      <AskAgent key={suggested} about={{ type, id }} request={suggested} canComment />
+      <AskAgent about={{ type, id }} request={suggested} canComment />
     </section>
   )
 }
@@ -127,6 +127,12 @@ function AskAgent({
   const draft = `${about.type}:${about.id}`
   const [text, setText] = useState(() => drafts.get(draft) ?? request)
   const [done, setDone] = useState('')
+  // An agent can change its words while they are being read, and must not change what is sent.
+  const [seen, setSeen] = useState(request)
+  if (seen !== request && (text === '' || (request === '' && text === seen))) {
+    setSeen(request)
+    setText(request)
+  }
   const adding = useAction()
   const sending = useAction()
   const copying = useAction()
@@ -191,6 +197,23 @@ function AskAgent({
           if (text.trim() && !busy) add()
         }}
       />
+      {seen !== request && request !== '' && (
+        <p className="pds-hint flex flex-wrap items-center gap-2" role="status">
+          {t('An agent has suggested a different message.')}
+          <button
+            type="button"
+            className="pds-button pds-button-sm pds-button-outline"
+            onClick={() => {
+              drafts.delete(draft)
+              setSeen(request)
+              setText(request)
+              setDone('')
+            }}
+          >
+            {t('Show it')}
+          </button>
+        </p>
+      )}
       <ErrorMessage error={adding.error ?? sending.error ?? copying.error} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {canComment && (

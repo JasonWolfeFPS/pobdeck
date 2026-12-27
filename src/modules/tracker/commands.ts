@@ -1,5 +1,6 @@
 import { counted } from '../../worker/commands/text.js'
 import { z } from 'zod'
+import { hasHidden } from '../../shared/hidden-text.js'
 import { MARKDOWN } from '../../shared/markdown.js'
 import { OPEN_STATUSES, STATUSES } from '../../shared/tracker.js'
 import { defineRead, defineWrite } from '../../worker/commands/define.js'
@@ -160,6 +161,7 @@ const fields = {
     .string()
     .trim()
     .max(1000)
+    .refine((text) => !hasHidden(text), 'Leave out characters that cannot be seen.')
     .describe(
       'A message the owner can send you to move it on, as a comment, by email or by copying it, or empty. Change or empty it once you have dealt with it.',
     ),

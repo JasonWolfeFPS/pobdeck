@@ -733,6 +733,16 @@ addresses and keys of your connections for live data.
   'Undid: {change}': 'Deshecho: {change}',
   'Redid: {change}': 'Rehecho: {change}',
   'Emailed {name} about {title}': 'Correo enviado a {name} sobre {title}',
+  'This is too much for one ZIP, so nothing was saved. Delete some pictures first.':
+    'Es demasiado para un solo ZIP, así que no se ha guardado nada. Elimina antes algunas imágenes.',
+  '{title}: it can last up to ten years.': '{title}: puede durar hasta diez años.',
+  '{date} is too long ago.': '{date} es demasiado antigua.',
+  'An agent has suggested a different message.': 'Un agente ha propuesto otro mensaje.',
+  'Show it': 'Mostrarlo',
+  'The widgets on this deck hold too much. Put long text in notes, or delete some widgets.':
+    'Los widgets de este deck contienen demasiado. Pon los textos largos en notas o elimina algunos widgets.',
+  'There are too many images in the trash, which keeps their files. Ask the owner to delete them for good.':
+    'Hay demasiadas imágenes en la papelera, que conserva sus archivos. Pide al propietario que las elimine definitivamente.',
   'Emailed {name}': 'Correo enviado a {name}',
   'Restored a {type}': 'Elemento restaurado',
   'Permanently deleted a {type}': 'Elemento eliminado definitivamente',

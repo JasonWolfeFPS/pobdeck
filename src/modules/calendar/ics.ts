@@ -1,6 +1,6 @@
 import { toDate, toNumber } from '../../shared/dates.js'
 import { CommandError } from '../../worker/commands/errors.js'
-import { endOf, readRule, type Rule } from './rules.js'
+import { endOf, newBudget, readRule, type Rule } from './rules.js'
 import { clockAt, momentOf, zoneLike, zoneNamed } from './zones.js'
 
 /** An event from a feed, with only what the deck shows. */
@@ -24,7 +24,7 @@ export interface FeedEvent {
 const MAX_EVENTS = 1000
 const MAX_TITLE = 200
 const MAX_NOTE = 300
-const MAX_LENGTH_DAYS = 3660
+export const MAX_LENGTH_DAYS = 3660
 /** Dates that an event leaves out, or adds to its rule. */
 const MAX_LISTED = 1000
 /** How far to look for time zones, which come before the events. */
@@ -121,7 +121,7 @@ function* partsOf(text: string, kind: string): Generator<string, void> {
 function readZones(text: string) {
   const zones = new Map<string, string>()
   for (const block of partsOf(text, 'VTIMEZONE')) {
-    const name = /^TZID[^:]*:(.*)$/im.exec(block)?.[1]?.trim()
+    const name = /^TZID[^:\r\n]*:(.*)$/im.exec(block)?.[1]?.trim()
     if (!name || zones.has(name)) continue
     const named = zoneNamed(name) ?? zoneNamed(/^X-LIC-LOCATION:(.*)$/im.exec(block)?.[1] ?? 'none')
     if (named) {
@@ -211,13 +211,16 @@ export function readCalendar(file: string, from: string, to: string): FeedEvent[
   const times = (lines: Line[] | undefined, zone: string | undefined) =>
     (lines ?? [])
       .flatMap(({ params, value }) =>
-        value.split(',').flatMap((one) => {
-          const time = readTime({ params, value: one.split('/')[0]!.trim() })
-          return time ? inZone(time, zone) : []
-        }),
+        // Limited before they are read, because a feed can list hundreds of thousands.
+        value.split(',', MAX_LISTED).map((one) => ({ params, value: one.split('/')[0]!.trim() })),
       )
       .slice(0, MAX_LISTED)
+      .flatMap((one) => {
+        const time = readTime(one)
+        return time ? inZone(time, zone) : []
+      })
 
+  const budget = newBudget()
   const early = from.replaceAll('-', '')
   const late = to.replaceAll('-', '')
   let at = file.indexOf('BEGIN:VEVENT')
@@ -271,7 +274,9 @@ export function readCalendar(file: string, from: string, to: string): FeedEvent[
     }
     if (rule?.count !== undefined) {
       // Counting from the first one is slow, so it is done here and not each time it is shown.
-      const last = endOf(rule, start.value.slice(0, 10), to)
+      const last = endOf(rule, start.value.slice(0, 10), to, budget)
+      // Its end was not found, so it cannot be shown correctly.
+      if (budget.left <= 0) continue
       const ends = allDay ? last : `${last}T23:59`
       if (rule.until === undefined || ends < rule.until) rule.until = ends
       delete rule.count
@@ -298,23 +303,23 @@ export function readCalendar(file: string, from: string, to: string): FeedEvent[
 
   // Events that share an id share this list too, so that many of them cost no more than one.
   const movedFrom = new Map<string, string[]>()
-  for (const { uid, event } of events) {
+  const useful = events.filter(({ event: { start, length, rule, also } }) => {
+    if (rule || also) return true
+    const days = start.length === 10 ? length : Math.ceil(length / 1440) + 1
+    const last = toDate(toNumber(start.slice(0, 10)) + days)
+    return start.slice(0, 10) <= to && last >= from
+  })
+  // Repeats first, then the soonest, so that a full calendar loses what is furthest away.
+  const order = ({ rule, start }: FeedEvent) => (rule ? '' : start)
+  const kept = useful
+    .sort((a, b) => order(a.event).localeCompare(order(b.event)))
+    .slice(0, MAX_EVENTS)
+  return kept.map(({ uid, event }) => {
     const changes = uid ? moved.get(uid) : undefined
-    if (!changes) continue
+    if (!changes) return event
     const key = `${event.zone} ${uid}`
     const starts = movedFrom.get(key) ?? changes.map((change) => inZone(change, event.zone))
     movedFrom.set(key, starts)
-    event.except = event.except ? [...event.except, ...starts] : starts
-  }
-  const useful = events
-    .map(({ event }) => event)
-    .filter(({ start, length, rule, also }) => {
-      if (rule || also) return true
-      const days = start.length === 10 ? length : Math.ceil(length / 1440) + 1
-      const last = toDate(toNumber(start.slice(0, 10)) + days)
-      return start.slice(0, 10) <= to && last >= from
-    })
-  // Repeats first, then the soonest, so that a full calendar loses what is furthest away.
-  const order = ({ rule, start }: FeedEvent) => (rule ? '' : start)
-  return useful.sort((a, b) => order(a).localeCompare(order(b))).slice(0, MAX_EVENTS)
+    return { ...event, except: event.except ? [...event.except, ...starts] : starts }
+  })
 }

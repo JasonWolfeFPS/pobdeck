@@ -30,3 +30,10 @@ it('reads a comma as a decimal where that is how numbers are written', () => {
   expect(readNumber('1,234', true)).toBe(1.234)
   expect(readNumber('1,234,567', true)).toBe(1234567)
 })
+
+it('gives up on a long run of digits at once', () => {
+  const start = performance.now()
+  expect(readNumber(`${'1'.repeat(100_000)}x`)).toBeNull()
+  expect(readNumber('5.')).toBe(5)
+  expect(performance.now() - start).toBeLessThan(500)
+})

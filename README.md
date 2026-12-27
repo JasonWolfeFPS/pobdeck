@@ -310,7 +310,7 @@ Press Ctrl+K, or ⌘K on a Mac, or choose **Search or add** in the side bar, to 
 
 The **Habits** page has the last days of each habit to tick, fewer on a smaller screen. Choose a habit to see its last year below.
 
-A habit has a target for each day, or for each week starting on Monday. A daily one can be limited to some weekdays. Today or this week does not break a streak until it is over, and days that are not scheduled are passed over. Streaks are worked out from the current schedule, so changing it can change past ones.
+A habit has a target for each day, or for each week starting on Monday. A daily one can be limited to some weekdays. Today or this week does not break a streak until it is over, and days that are not scheduled are passed over. Streaks are worked out from the current schedule, so changing it can change past ones. They go back ten years at most.
 
 A check-in sets the total for a day instead of adding to it, so an agent that sends one twice does not count it twice.
 
@@ -486,7 +486,7 @@ Please make a character of yourself for the Room widget on my deck. Read widget_
 
 The character is a file that says which shapes and colours to draw. It has no code in it, the deck checks it before it is saved, and you can undo a change in **History**. To help your agent improve it, choose **Save picture sheet** in the room's menu and send it the picture.
 
-**On a page of its own:** the same room is a small website, Muse Room, which has its own repo, `muse-room`. Visitors copy a prompt for their own assistant and open the file it makes, which stays in their browser.
+**On a page of its own:** the same room is a small website, Muse Room, which has its own repo, [`muse-room`](https://github.com/paulobrien/muse-room). Visitors copy a prompt for their own assistant and open the file it makes, which stays in their browser.
 
 ## Notes
 
@@ -515,7 +515,7 @@ An agent can send an image as data, up to 2 MB, or give a public `https` address
 
 An address an agent gives is requested from the internet, so it could carry text out of the deck to that site. Embed widgets have the same risk. Connect only agents you trust.
 
-Images are kept in Cloudflare R2, which you [turn on](#1-prepare-cloudflare) in the Cloudflare dashboard. Its [free allowance](https://developers.cloudflare.com/r2/pricing/) is 10 GB. A deck holds up to 1,000 images.
+Images are kept in Cloudflare R2, which you [turn on](#1-prepare-cloudflare) in the Cloudflare dashboard. Its [free allowance](https://developers.cloudflare.com/r2/pricing/) is 10 GB. A deck holds up to 1,000 images, and as many again in the trash.
 
 ## Custom HTML and embeds
 

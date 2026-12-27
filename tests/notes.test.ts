@@ -39,6 +39,29 @@ describe('pages', () => {
     expect((await command('notes_add', { title: 'x', parent })).status).toBe(409)
   })
 
+  it('counts the pages inside one that moves', async () => {
+    const chain = async (length: number) => {
+      const ids: string[] = []
+      for (let depth = 0; depth < length; depth++) {
+        ids.push((await add({ title: 'x', parent: ids.at(-1) ?? null })).id)
+      }
+      return ids
+    }
+    const [six, five, four] = [await chain(6), await chain(5), await chain(4)]
+    const move = (id: string) => command('notes_update', { id, version: 1, parent: six.at(-1) })
+    expect((await move(five[0]!)).status).toBe(409)
+    expect((await move(four[0]!)).status).toBe(200)
+  })
+
+  it('takes only the id of a picture as a cover', async () => {
+    await refused(
+      'notes_add',
+      { title: 'x', cover: '../../cdn-cgi/access/logout' },
+      400,
+      /images_list/,
+    )
+  })
+
   it('deletes the pages inside too, and one undo restores them', async () => {
     const top = await add({ title: 'Trips' })
     const inside = await add({ title: 'Rome', parent: top.id })

@@ -7,7 +7,7 @@ import { useDeck, type ExportedRecord } from '../../app/deck.js'
 import { Menu } from '../../app/menu.js'
 import { addPicture } from '../../app/modules.js'
 import { saveFile } from '../../app/save-file.js'
-import { unzip } from '../../shared/unzip.js'
+import { newUnzipBudget, unzip } from '../../shared/unzip.js'
 import { zip, type ZipFile } from '../../shared/zip.js'
 import { addOnce } from './add.js'
 import { exportedNotes } from './export.js'
@@ -32,16 +32,24 @@ interface Waiting {
 const fromFolder = (files: File[]): Source[] =>
   files.map((file) => ({ path: file.webkitRelativePath || file.name, read: async () => file }))
 
-async function fromZip(file: Blob): Promise<Source[]> {
-  const entries = unzip(new Uint8Array(await file.arrayBuffer()))
+const MAX_FILES = 65_000
+
+async function fromZip(file: Blob, budget = newUnzipBudget(), isInner = false): Promise<Source[]> {
+  const entries = unzip(new Uint8Array(await file.arrayBuffer()), budget)
   const sources = entries.map(({ name, read }) => ({
     path: name,
     read: async () => new Blob([await read()]),
   }))
   // Notion puts a large export in ZIPs inside the ZIP.
   const inner = sources.filter(({ path }) => /\.zip$/i.test(path))
-  if (inner.length === 0 || sources.some(({ path }) => isNote(path))) return sources
-  return (await Promise.all(inner.map(async ({ read }) => fromZip(await read())))).flat()
+  if (isInner || inner.length === 0 || sources.some(({ path }) => isNote(path))) return sources
+  const all: Source[] = []
+  // One after another, so that only one is unpacked at a time.
+  for (const { read } of inner) {
+    for (const source of await fromZip(await read(), budget, true)) all.push(source)
+    if (all.length > MAX_FILES) throw new Error('This ZIP is too large to read.')
+  }
+  return all
 }
 
 /** Takes off the one folder that everything is in, and gives its name. */
@@ -62,10 +70,14 @@ function withoutRoot(sources: Source[]): { name: string; sources: Source[] } {
 /** Two files can have one path, if they come from ZIPs inside a ZIP. Both are wanted. */
 function apart(sources: Source[]): Source[] {
   const seen = new Set<string>()
+  const counts = new Map<string, number>()
   return sources.map((source) => {
     const [, start = '', type = ''] = /^(.*?)(\.[^./]*)?$/s.exec(source.path)!
     let { path } = source
-    for (let count = 2; seen.has(path.toLowerCase()); count++) path = `${start} ${count}${type}`
+    const key = path.toLowerCase()
+    let count = counts.get(key) ?? 2
+    for (; seen.has(path.toLowerCase()); count++) path = `${start} ${count}${type}`
+    counts.set(key, count)
     seen.add(path.toLowerCase())
     return { ...source, path }
   })

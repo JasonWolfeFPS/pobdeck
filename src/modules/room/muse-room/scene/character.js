@@ -117,7 +117,11 @@ const FACE = {
 }
 
 const text = (value) => {
-  const s = JSON.stringify(value)
+  // It is shown in a terminal too, where these can do more than JSON allows for.
+  const s = JSON.stringify(value)?.replace(
+    /[\p{Cc}\p{Cf}]/gu,
+    (letter) => `\\u${letter.codePointAt(0).toString(16).padStart(4, '0')}`,
+  )
   return s === undefined ? 'nothing' : s.length > 60 ? `${s.slice(0, 57)}...` : s
 }
 const plainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -141,7 +145,7 @@ export function readCharacter(raw) {
       if (!allowed.includes(key))
         bad(
           where,
-          `It has "${key}", which is not a setting here. It can have: ${allowed.join(', ')}.`,
+          `It has ${text(key)}, which is not a setting here. It can have: ${allowed.join(', ')}.`,
         )
   }
   const materials = {}
@@ -281,7 +285,7 @@ export function readCharacter(raw) {
   if (!plainObject(raw.materials))
     return (bad('materials', 'It has to be a group of named materials.'), done())
   for (const [name, it] of Object.entries(raw.materials)) {
-    const where = `material "${name.slice(0, 40)}"`
+    const where = `material ${text(name)}`
     if (!/^[\w -]{1,40}$/.test(name) || name === '__proto__') {
       bad(where, 'Its name has to be 1 to 40 letters, numbers, spaces or hyphens.')
       continue
@@ -323,7 +327,7 @@ export function readCharacter(raw) {
     )
   const seen = new Set()
   out.parts = raw.parts.map((it, i) => {
-    const where = `part "${typeof it?.name === 'string' ? it.name.slice(0, 40) : i + 1}"`
+    const where = `part ${text(typeof it?.name === 'string' ? it.name : String(i + 1))}`
     if (!plainObject(it)) return bad(where, 'It has to be a group of settings in { }.')
     if (!Object.hasOwn(SHAPES, it.shape ?? ''))
       return bad(
@@ -342,8 +346,8 @@ export function readCharacter(raw) {
     )
     if (seen.has(p.name)) bad(where, 'Two parts have this name. Give each its own.')
     seen.add(p.name)
-    if (p.shape === 'wrap' && p.from >= p.to)
-      bad(where, '"from" is the hem and has to be lower than "to".')
+    if (p.shape === 'wrap' && p.to - p.from < 0.01)
+      bad(where, '"from" is the hem and has to be at least 0.01 lower than "to".')
     if (p.shape === 'text') {
       if (!it.snap || !it.at) bad(where, 'Text needs "snap", the part it is printed on, and "at".')
       if (it.mirror || it.turn || it.marks)

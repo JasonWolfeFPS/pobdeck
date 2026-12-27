@@ -89,17 +89,70 @@ export const fillPath = (path: string, today: string) =>
 
 const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)))
 
-/** A secret as it is sent, and as a reply could repeat it: in an address, or inside JSON. */
-function waysToWrite(secret: string): string[] {
-  const trimmed = secret.trim()
-  const plain = [secret, trimmed, encodeURIComponent(trimmed)]
-  const inAddress = new URLSearchParams({ k: trimmed }).toString().slice(2)
-  const all = [...plain, inAddress].flatMap((text) => {
-    const inJson = JSON.stringify(text).slice(1, -1)
-    return [text, inJson, inJson.replaceAll('/', '\\/')]
-  })
-  // The longest first, so that no end of one is left behind.
-  return [...new Set(all)].sort((a, b) => b.length - a.length)
+const HIDDEN = '•••'
+
+/** Finds a secret in text, however it is written: as it is, in an address, or in JSON inside text. */
+function secretPattern(secret: string): string {
+  const literal = (text: string) => text.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&')
+  return [...secret]
+    .map((letter) => {
+      if (/[a-z0-9]/i.test(letter)) return letter
+      const bytes = [...new TextEncoder().encode(letter)]
+      const inAddress = bytes.map((byte) => `%${byte.toString(16).padStart(2, '0')}`).join('')
+      const units = Array.from({ length: letter.length }, (_, at) => letter.charCodeAt(at))
+      const inJson = units.map((unit) => `\\u${unit.toString(16).padStart(4, '0')}`).join('')
+      const anyCase = (text: string) =>
+        literal(text).replace(/[a-f]/g, (one, at: number, all: string) =>
+          // The u of an escape is always small, and is not a digit.
+          all[at - 1] === '\\' ? one : `[${one}${one.toUpperCase()}]`,
+        )
+      const ways = [anyCase(inAddress), anyCase(inJson), literal(`\\${letter}`), literal(letter)]
+      if (letter === ' ') ways.push('\\+')
+      return `(?:${ways.join('|')})`
+    })
+    .join('')
+}
+
+/**
+ * Takes secrets out of a reply. Some services repeat the request in it, and agents can read replies.
+ * It works on what the JSON says, because one secret can be written in it in many ways.
+ */
+function withoutSecrets(reply: unknown, secrets: string[]): unknown {
+  const known = [...new Set(secrets.map((secret) => secret.trim()))]
+    .filter((secret) => secret.length >= HIDDEN_FROM)
+    // The longest first, so that no end of one is left behind.
+    .sort((a, b) => b.length - a.length)
+  if (known.length === 0) return reply
+  const pattern = new RegExp(known.map(secretPattern).join('|'), 'g')
+  const clean = (value: unknown): unknown => {
+    if (typeof value === 'string') return value.replace(pattern, HIDDEN)
+    if (typeof value === 'number') return String(value).search(pattern) < 0 ? value : HIDDEN
+    if (Array.isArray(value)) return value.map(clean)
+    if (typeof value !== 'object' || value === null) return value
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key.replace(pattern, HIDDEN), clean(item)]),
+    )
+  }
+  return clean(reply)
+}
+
+/**
+ * What to hide of a header. A service can repeat only the key from `Token abc`, `session=abc` or
+ * `Basic` and a password.
+ */
+function partsOf(header: string): string[] {
+  const rest = header.trim().replace(/^\S+\s+/, '')
+  const values = header.split(/[;,]/).map((part) => part.slice(part.indexOf('=') + 1).trim())
+  const parts = [header, rest, ...values, ...values.map((value) => value.replace(/^"|"$/g, ''))]
+  if (/^basic\s/i.test(header.trim())) {
+    try {
+      const pair = new TextDecoder().decode(Uint8Array.from(atob(rest), (one) => one.charCodeAt(0)))
+      parts.push(pair, pair.slice(pair.indexOf(':') + 1))
+    } catch {
+      // Not what it says it is, so there is nothing inside it to hide.
+    }
+  }
+  return parts
 }
 
 /** Asks a service for some JSON. Neither the address nor the sign-in is in any error. */
@@ -118,7 +171,7 @@ export async function requestJson(
   const headers: Record<string, string> = Object.fromEntries(
     signIn.headers.map(({ name, value }) => [name, value]),
   )
-  const hidden = [signIn.secret, ...signIn.headers.map(({ value }) => value)]
+  const hidden = [signIn.secret, ...signIn.headers.flatMap(({ value }) => partsOf(value))]
   if (signIn.kind === 'bearer') headers['Authorization'] = `Bearer ${signIn.secret.trim()}`
   if (signIn.kind === 'basic') {
     const pair = base64(`${signIn.name}:${signIn.secret}`)
@@ -134,18 +187,13 @@ export async function requestJson(
     headers,
     secret: hasSecret(signIn),
   })
-  let body = new TextDecoder().decode(bytes ?? new Uint8Array())
-  // Some services repeat the request in the reply, and agents can read replies.
-  for (const text of hidden.flatMap(waysToWrite)) {
-    if (text.length >= HIDDEN_FROM) body = body.replaceAll(text, '•••')
-  }
   try {
-    JSON.parse(body)
+    const reply: unknown = JSON.parse(new TextDecoder().decode(bytes ?? new Uint8Array()))
+    return JSON.stringify(withoutSecrets(reply, hidden))
   } catch {
     throw new CommandError(
       'invalid_input',
       'The reply was not JSON. Check that this address is for the service’s API.',
     )
   }
-  return body
 }

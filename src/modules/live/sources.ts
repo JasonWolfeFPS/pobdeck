@@ -43,6 +43,8 @@ export const SOURCE: RecordType<SourceData> = {
   companions: ['live_secrets', 'live_replies', 'live_samples'],
   ownerOnly: true,
   checkRestore: (db, back) => checkRoom(db, SOURCE, { ...ROOM, adding: back.length }),
+  // The address and paths have no history, so agents may only read what they are now if told so now.
+  undone: (now, before) => ({ ...before, shared: before.shared && now.shared }),
 }
 
 export interface Secrets {
@@ -226,20 +228,15 @@ export const sourceSave = definePageOnly({
     }
     const paths = Object.fromEntries(readings.map(({ id, path }) => [id, path]))
     const draft = new Draft(actor, now)
-    const save = (summary: string) =>
-      draft.commit(db, files, { command: 'live_source_save', summary })
+    // All at once, so that agents can never read with the old address and the new sharing.
+    const save = (summary: string, others: D1PreparedStatement[]) =>
+      draft.commit(db, files, { command: 'live_source_save', summary }, others)
 
     if (input.id === undefined) {
       if (input.readings.some(({ id }) => id !== undefined)) throw unknownReading()
       await checkRoom(db, SOURCE, ROOM)
       const { id } = draft.create(SOURCE, data)
-      await saveSecrets(db, id, { address: at, signIn, paths }).run()
-      try {
-        await save('Added a connection')
-      } catch (error) {
-        await db.prepare('DELETE FROM live_secrets WHERE record_id = ?1').bind(id).run()
-        throw error
-      }
+      await save('Added a connection', [saveSecrets(db, id, { address: at, signIn, paths })])
       return { id }
     }
 
@@ -248,17 +245,18 @@ export const sourceSave = definePageOnly({
     const known = new Set(Object.keys(saved.paths))
     if (input.readings.some(({ id }) => id !== undefined && !known.has(id))) throw unknownReading()
     draft.update(SOURCE, before, input.version ?? 0, data)
-    await save('Changed a connection')
     const moved = at !== saved.address || input.signIn !== undefined
-    // Forgets each reply that may no longer be what the service would say.
+    // Forgets each reply, and what was recorded from it, that may no longer be what the service would say.
     const stale = Object.keys(saved.paths).filter(
       (id) => moved || (paths[id] !== undefined && paths[id] !== saved.paths[id]),
     )
-    await db.batch([
+    await save('Changed a connection', [
       saveSecrets(db, input.id, { address: at, signIn, paths: { ...saved.paths, ...paths } }),
-      db
-        .prepare('DELETE FROM live_replies WHERE reading_id IN (SELECT value FROM json_each(?1))')
-        .bind(JSON.stringify(stale)),
+      ...['live_replies', 'live_samples'].map((table) =>
+        db
+          .prepare(`DELETE FROM ${table} WHERE reading_id IN (SELECT value FROM json_each(?1))`)
+          .bind(JSON.stringify(stale)),
+      ),
     ])
     return { id: input.id }
   },

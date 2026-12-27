@@ -29,15 +29,14 @@ export function settle(boxes: readonly Placed[], first: ReadonlySet<string> = ne
   const placed: Placed[] = []
   for (const { id, x, y, w, h } of [...boxes].sort(order)) {
     const box = { id, x, y, w, h }
-    const blocked = () => placed.some((other) => overlap(box, other))
-    while (blocked()) box.y++
-    while (box.y > 0) {
-      box.y--
-      if (blocked()) {
-        box.y++
-        break
-      }
+    // Down past what it is on top of, then up to the one above. Rows can be far apart, so not by one.
+    for (let hit; (hit = placed.filter((other) => overlap(box, other))).length > 0;) {
+      box.y = Math.max(...hit.map((other) => other.y + other.h))
     }
+    const above = placed.filter(
+      (other) => box.x < other.x + other.w && other.x < box.x + box.w && other.y + other.h <= box.y,
+    )
+    box.y = Math.max(0, ...above.map((other) => other.y + other.h))
     placed.push(box)
   }
   return placed.sort((a, b) => a.y - b.y || a.x - b.x)

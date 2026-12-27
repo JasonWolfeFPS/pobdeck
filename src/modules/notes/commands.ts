@@ -55,7 +55,7 @@ const fields = {
     'The id of the note this is a page inside, or null.',
   ),
   icon: pageIcon.describe(PAGE_ICON),
-  cover: orNull(z.string().max(100)).describe(
+  cover: orNull(z.string().regex(/^[\w-]{1,100}$/, 'Use an id from images_list.')).describe(
     'An image id from images_list, shown across the top, or null.',
   ),
   tags: z
@@ -165,21 +165,28 @@ export async function readNotes(
 
 /** Every tag, with how many notes have it. */
 function listTags(tags: Tags, pages: Page[]): z.infer<typeof tagSchema>[] {
+  // A note with a tag counts for those that the tag is inside too, and once for each.
+  const counts = new Map<string, number>()
+  for (const page of pages) {
+    if (page.archived || page.template !== 'none') continue
+    const found = new Set<string>()
+    for (const path of page.tags) {
+      for (let end = path.length; end > 0; end = path.lastIndexOf('/', end - 1)) {
+        found.add(path.slice(0, end))
+      }
+    }
+    for (const path of found) counts.set(path, (counts.get(path) ?? 0) + 1)
+  }
   return tags.all
     .map(({ id, data }) => {
-      const within = tags.pathsOf([...tags.within(id)])
+      const path = tags.pathOf(id)
       return {
         id,
-        path: tags.pathOf(id),
+        path,
         name: data.name,
         colour: data.colour,
         parent: tags.live(data.parent),
-        count: pages.filter(
-          (page) =>
-            !page.archived &&
-            page.template === 'none' &&
-            page.tags.some((path) => within.includes(path)),
-        ).length,
+        count: counts.get(path) ?? 0,
       }
     })
     .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }))

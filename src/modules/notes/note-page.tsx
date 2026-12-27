@@ -16,7 +16,7 @@ import { addRecent } from '../../app/recent.js'
 import { useRemembered } from '../../app/remembered.js'
 import { useIsPhone, useMedia } from '../../app/window.js'
 import { saveFile } from '../../app/save-file.js'
-import { readMarkdown, TOO_NESTED } from '../../shared/markdown-tree.js'
+import { readMarkdown, isTooHard } from '../../shared/markdown-tree.js'
 import { withoutMarks } from '../../shared/markdown.js'
 import { dayOf } from './daily.js'
 import { DayBar, NoDay, TemplateHint } from './day.js'
@@ -124,7 +124,7 @@ function OpenNote({
   const { error, run } = useAction()
   const { error: failed, organise } = useOrganise()
   const isSaved = saved !== null
-  const name = mine.title || withoutMarks(mine.text).split('\n')[0]!
+  const name = mine.title || withoutMarks(mine.text.slice(0, 300)).split('\n')[0]!
   useEffect(() => {
     if (isSaved) addRecent({ type: 'note', id, title: name })
   }, [isSaved, id, name])
@@ -429,7 +429,7 @@ function Details({
 }
 
 function headingsOf(markdown: string) {
-  if (TOO_NESTED.test(markdown)) return []
+  if (isTooHard(markdown)) return []
   return readMarkdown(markdown).children.flatMap((node) =>
     node.type === 'heading'
       ? [

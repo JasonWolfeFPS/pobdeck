@@ -7,7 +7,7 @@ import { listRecords } from '../../worker/commands/store.js'
 import { requestJson } from './request.js'
 import { SOURCE, toSecrets, type SourceData } from './sources.js'
 import { forecastSchema } from './forecast.js'
-import { MAX_PLACE, weatherReading, type Place } from './places.js'
+import { MAX_PLACE, WEATHER, weatherReading, type Place } from './places.js'
 import { choosePlace, placeOfReading, requestForecast, WEATHER_MINUTES } from './weather.js'
 
 const MINUTE = 60_000
@@ -32,6 +32,8 @@ interface Reading {
   /** True if agents can read it. */
   shared: boolean
   ask: (today: string) => Promise<string>
+  /** Where it asks and how it signs in, as saved. Null for the weather, which has neither. */
+  asks: { address: string; sign_in: string; paths: string } | null
   reply: Reply | null
 }
 interface Reply {
@@ -43,6 +45,8 @@ interface Reply {
 
 /** Stands for a connection in the replies that are kept, because the weather needs none. */
 const WEATHER_SOURCE = 'weather'
+/** Agents can ask about any place, so only the newest are kept. */
+const MAX_WEATHER = 50
 
 async function findWeather(db: D1Database, id: string, place: Place): Promise<Reading> {
   const reply = await db
@@ -55,6 +59,7 @@ async function findWeather(db: D1Database, id: string, place: Place): Promise<Re
     minutes: WEATHER_MINUTES,
     shared: true,
     ask: () => requestForecast(place),
+    asks: null,
     reply,
   }
 }
@@ -64,7 +69,8 @@ const gone = () => new CommandError('not_found', 'This is no longer one of the d
 /** A thing to read, with its last reply, found with one query. */
 async function findReading(db: D1Database, id: string): Promise<Reading> {
   const place = placeOfReading(id)
-  if (place) return findWeather(db, id, place)
+  // By its position alone, so that another name for it does not ask again.
+  if (place) return findWeather(db, weatherReading(id.slice(WEATHER.length)), place)
   const row = await db
     .prepare(
       `SELECT live_sources.id AS source, live_sources.data, address, sign_in, paths,
@@ -98,6 +104,7 @@ async function findReading(db: D1Database, id: string): Promise<Reading> {
     minutes,
     shared,
     ask: (today) => requestJson(secrets, secrets.paths[id] ?? '', today),
+    asks: { address, sign_in, paths },
     reply: checked_at === null ? null : { body, read_at, checked_at, error },
   }
 }
@@ -105,16 +112,29 @@ async function findReading(db: D1Database, id: string): Promise<Reading> {
 const dueAt = ({ minutes, reply }: Reading) =>
   reply ? Date.parse(reply.checked_at) + minutes * MINUTE : 0
 
+const SAME_SECRETS = `EXISTS (SELECT 1 FROM live_secrets
+  WHERE record_id = ?2 AND address = ?5 AND sign_in = ?6 AND paths = ?7)`
+
 /** Asks the service again if the last reply is old enough. A failure keeps the reply from before. */
 async function refresh(db: D1Database, reading: Reading, now: string): Promise<Reading> {
   if (dueAt(reading) - SLACK > Date.parse(now)) return reading
+  // The owner may have changed the connection since it was read, and then the old one is not asked.
   // Whoever changes this row first asks. Others use what is there, so a service is asked once.
   const claimed = await db
     .prepare(
-      `INSERT INTO live_replies (reading_id, record_id, checked_at) VALUES (?1, ?2, ?3)
+      `INSERT INTO live_replies (reading_id, record_id, checked_at)
+       SELECT ?1, ?2, ?3 WHERE ?5 IS NULL OR ${SAME_SECRETS}
        ON CONFLICT (reading_id) DO UPDATE SET checked_at = ?3 WHERE checked_at = ?4`,
     )
-    .bind(reading.id, reading.source, now, reading.reply?.checked_at ?? null)
+    .bind(
+      reading.id,
+      reading.source,
+      now,
+      reading.reply?.checked_at ?? null,
+      ...(reading.asks
+        ? [reading.asks.address, reading.asks.sign_in, reading.asks.paths]
+        : [null, null, null]),
+    )
     .run()
   if (claimed.meta.changes === 0) return findReading(db, reading.id)
 
@@ -139,8 +159,12 @@ async function refresh(db: D1Database, reading: Reading, now: string): Promise<R
   // A connection's replies go with it. Places that nothing shows any more have to be forgotten.
   if (reading.source === WEATHER_SOURCE) {
     await db
-      .prepare('DELETE FROM live_replies WHERE record_id = ?1 AND checked_at < ?2')
-      .bind(WEATHER_SOURCE, new Date(Date.parse(now) - DAY).toISOString())
+      .prepare(
+        `DELETE FROM live_replies WHERE record_id = ?1 AND (checked_at < ?2 OR reading_id NOT IN (
+           SELECT reading_id FROM live_replies WHERE record_id = ?1
+           ORDER BY checked_at DESC LIMIT ?3))`,
+      )
+      .bind(WEATHER_SOURCE, new Date(Date.parse(now) - DAY).toISOString(), MAX_WEATHER)
       .run()
   }
   return { ...reading, reply }
@@ -236,7 +260,8 @@ async function listShared(db: D1Database) {
   const [sources, { results }] = await Promise.all([
     listRecords(db, SOURCE, 'live', 100),
     db
-      .prepare('SELECT reading_id, read_at, error FROM live_replies')
+      .prepare('SELECT reading_id, read_at, error FROM live_replies WHERE record_id <> ?1')
+      .bind(WEATHER_SOURCE)
       .all<{ reading_id: string; read_at: string | null; error: string | null }>(),
   ])
   return sources

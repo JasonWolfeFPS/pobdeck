@@ -150,7 +150,10 @@ function itemsOf(data: Json | undefined, settings: ListSettings): Json[] | null 
     only.every(({ value, test, against }) => passes(pick(item, value), test, against)),
   )
   const sorted = sort
-    ? kept.toSorted((a, b) => compare(pick(a, sort), pick(b, sort), order === 'down'))
+    ? kept
+        .map((item) => ({ item, by: pick(item, sort) }))
+        .sort((a, b) => compare(a.by, b.by, order === 'down'))
+        .map(({ item }) => item)
     : kept
   return sorted.slice(0, count)
 }

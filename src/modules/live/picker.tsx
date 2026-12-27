@@ -30,9 +30,15 @@ export function JsonTree({
 }) {
   if (!isBranch(value)) return <Leaf {...{ value, path, mode, chosen, choose }} />
   const list = Array.isArray(value)
+  const total = list ? value.length : Object.keys(value).length
+  // Only for those that are shown, because finding the path of an item reads the whole list.
   const entries: [string, Json, string][] = list
-    ? value.map((item, index) => [String(index + 1), item, itemPath(path, value, index)])
-    : Object.entries(value).map(([key, item]) => [key, item, extendPath(path, key)])
+    ? value
+        .slice(0, MOST)
+        .map((item, index) => [String(index + 1), item, itemPath(path, value, index)])
+    : Object.entries(value)
+        .slice(0, MOST)
+        .map(([key, item]) => [key, item, extendPath(path, key)])
   const whole = choose && (mode === 'any' || (mode === 'list' && list))
   return (
     <>
@@ -44,7 +50,7 @@ export function JsonTree({
           onClick={() => choose(path)}
         >
           {list
-            ? plural(entries.length, 'Use this list of one', 'Use this list of {count}')
+            ? plural(total, 'Use this list of one', 'Use this list of {count}')
             : t('Use all of this')}
         </button>
       )}
@@ -54,18 +60,14 @@ export function JsonTree({
           className="pds-button pds-button-sm pds-button-outline"
           onClick={() => choose(extendPath(path, 'length'))}
         >
-          {plural(
-            entries.length,
-            'Use how many there are (one)',
-            'Use how many there are ({count})',
-          )}
+          {plural(total, 'Use how many there are (one)', 'Use how many there are ({count})')}
         </button>
       )}
       <ul className="deck-json">
-        {entries.slice(0, MOST).map(([name, item, at]) => (
+        {entries.map(([name, item, at]) => (
           <li key={name}>
             {isBranch(item) ? (
-              <details open={depth < 1 && entries.length < 20}>
+              <details open={depth < 1 && total < 20}>
                 <summary>
                   {name}{' '}
                   <span className="pds-hint">
@@ -85,9 +87,9 @@ export function JsonTree({
           </li>
         ))}
       </ul>
-      {entries.length > MOST && (
+      {total > MOST && (
         <p className="pds-hint">
-          {plural(entries.length - MOST, 'One more is not shown.', '{count} more are not shown.')}
+          {plural(total - MOST, 'One more is not shown.', '{count} more are not shown.')}
         </p>
       )}
     </>

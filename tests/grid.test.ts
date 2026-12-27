@@ -94,3 +94,29 @@ describe('fillPage', () => {
     expect(fill(200, [0, 6, 120, true], [6, 6, 0])[0]).toEqual([0, 12, 200])
   })
 })
+
+it('settles far apart widgets as it would one row at a time', () => {
+  const overlap = (a: Placed, b: Placed) =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  const slowly = (boxes: Placed[]) => {
+    const placed: Placed[] = []
+    for (const box of boxes.toSorted((a, b) => a.y - b.y || a.x - b.x || (a.id < b.id ? -1 : 1))) {
+      const at = { ...box }
+      const blocked = () => placed.some((other) => overlap(at, other))
+      while (blocked()) at.y++
+      while (at.y > 0 && !blocked()) at.y--
+      if (blocked()) at.y++
+      placed.push(at)
+    }
+    return placed.sort((a, b) => a.y - b.y || a.x - b.x)
+  }
+  let seed = 7
+  const random = (below: number) => (seed = (seed * 48271) % 2147483647) % below
+  for (let round = 0; round < 200; round++) {
+    const boxes = Array.from({ length: 12 }, (_, index) => {
+      const w = 2 + random(6)
+      return { id: `${index}`, x: random(13 - w), y: random(30), w, h: 2 + random(6) }
+    })
+    expect(settle(boxes)).toEqual(slowly(boxes))
+  }
+})

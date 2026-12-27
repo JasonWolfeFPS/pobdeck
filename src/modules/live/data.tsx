@@ -72,7 +72,11 @@ class Reading {
       wait = answer.wait
     } catch (failure) {
       const { message } = failure as Error
-      const gone = failure instanceof CommandFailure && failure.code === 'not_found'
+      // Custom HTML must lose what it was shown once the owner stops sharing the connection.
+      const gone =
+        failure instanceof CommandFailure &&
+        (failure.code === 'not_found' ||
+          (failure.code === 'conflict' && this.id.startsWith(FOR_HTML)))
       this.#set({ ...(gone ? START : this.reply), error: message })
     }
     this.#loading = false

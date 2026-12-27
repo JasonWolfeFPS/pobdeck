@@ -191,3 +191,38 @@ describe('while it is on', () => {
     expect(await waiting()).toHaveLength(1)
   })
 })
+
+describe('a request on an item that was deleted', () => {
+  beforeEach(() => turn(true))
+
+  it('does not wait again when an agent brings the item back', async () => {
+    const id = await track()
+    await comment('tracked item', id, 'Pay it')
+    await ok('tracker_delete', { id, version: 1 })
+    await asAgent('trash_restore', { type: 'tracked item', id })
+    expect(await waiting()).toEqual([])
+    const item = await asAgent('record_read', { type: 'tracked item', id })
+    expect(item.comments).toMatchObject([{ text: 'Pay it', waiting: false }])
+  })
+
+  it('does not wait again when an agent undoes the deletion, but does when the owner does', async () => {
+    for (const [undo, count] of [
+      [asAgent, 0],
+      [ok, 1],
+    ] as const) {
+      const id = await track(`Item ${count}`)
+      await comment('tracked item', id, 'Pay it')
+      const { activityId } = await ok<any>('tracker_delete', { id, version: 1 })
+      await undo('undo', { activityId })
+      expect((await waiting()).filter(({ item }) => item === id)).toHaveLength(count)
+    }
+  })
+
+  it('does not wait again on a daily note that an agent adds again', async () => {
+    const { note } = await ok<any>('notes_add', { daily: '2026-07-01', text: 'Mine' })
+    await comment('note', note.id, 'Send this')
+    await ok('notes_organise', { action: 'delete', notes: [note.id] })
+    await asAgent('notes_add', { daily: '2026-07-01', text: 'From the agent' })
+    expect(await waiting()).toEqual([])
+  })
+})

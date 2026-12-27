@@ -6,6 +6,7 @@ import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import { useEffect, useImperativeHandle, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { ErrorMessage } from '../action.js'
+import { isTooHard } from '../../shared/markdown-tree.js'
 import { merge } from '../../shared/merge.js'
 import { addPicture, linkTargets, makeTask } from '../modules.js'
 import { blockAround, linkTick, moveBlock } from './block-actions.js'
@@ -197,7 +198,8 @@ export default function RichText({
       },
       // Pasted Markdown arrives formatted. Pasting without formatting leaves it as it is.
       clipboardTextParser: (text, _context, plain, view) => {
-        const node = plain
+        const isPlain = plain || text.length > maxLength || isTooHard(text)
+        const node = isPlain
           ? {
               type: 'doc',
               content: text.split(/\r?\n/).map((line) => ({

@@ -63,6 +63,7 @@ export const agentEmailType: RecordType<z.infer<typeof agentEmailData>> = {
   title: () => 'Email to your agent',
   unlisted: true,
   ownerOnly: true,
+  pageOnly: true,
 }
 
 const moduleNames = z.array(z.enum(SWITCHES))

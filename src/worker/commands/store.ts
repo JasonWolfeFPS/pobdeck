@@ -55,8 +55,12 @@ export interface RecordType<Data extends object = object> {
   unlisted?: boolean
   /** True if agents cannot change it, even by undoing or restoring. */
   ownerOnly?: boolean
+  /** True if agents cannot read it as a record either. */
+  pageOnly?: boolean
   /** Refuses a change that only the owner may make, even by undoing or restoring. */
   checkAgent?(before: StoredRecord<Data> | null, after: StoredRecord<Data>): void
+  /** What undoing a change goes back to, if some of it must stay as it is now. */
+  undone?(now: Data, before: Data): Data
   /** Refuses to bring these back, all in one change, if they have nowhere to go. */
   checkRestore?(db: D1Database, back: StoredRecord<Data>[]): Promise<void>
   /** Refuses to move these live records to the trash, all in one change, if some must stay. */
@@ -369,6 +373,17 @@ export class Draft {
     return this.actor.via === 'ui'
   }
 
+  /** The items this takes out of the trash. */
+  get broughtBack(): { type: string; id: string }[] {
+    return this.#changes
+      .filter(({ before, after }) => before !== null && before.deletedAt && !after.deletedAt)
+      .map(({ type, after }) => ({ type: type.name, id: after.id }))
+  }
+
+  has(type: { name: string }, id: string): boolean {
+    return this.#changes.some((change) => change.type.name === type.name && change.after.id === id)
+  }
+
   get isEmpty(): boolean {
     return this.#changes.length === 0
   }
@@ -442,6 +457,8 @@ export class Draft {
       /** True if this was saved while someone types. See `findSitting`. */
       sitting?: boolean | undefined
     },
+    /** Saved together with the changes, for tables that have no history. */
+    others: D1PreparedStatement[] = [],
   ): Promise<string> {
     if (this.#changes.length === 0) throw new Error(`${activity.command} changed nothing`)
     const activityId = crypto.randomUUID()
@@ -479,6 +496,7 @@ export class Draft {
             db.prepare('DELETE FROM activity WHERE id = ?1').bind(joined.id),
           ]
         : []),
+      ...others,
     ]
     try {
       // Files go first, so that a record never points at a file that is not there.

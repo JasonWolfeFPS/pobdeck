@@ -303,3 +303,32 @@ it('stacks widgets under those above them by their real heights', () => {
   ]
   expect(stack(boxes)).toEqual([0, 0, 10, 33])
 })
+
+it('limits what all widgets hold together', async () => {
+  const long = (text: string) => ({
+    widgets: [{ type: 'text', title: 'Long', settings: { text } }],
+  })
+  const { widgets } = await ok<{ widgets: { id: string }[] }>('widgets_add', long('Short'))
+  await testEnv.DB.prepare(
+    `UPDATE widgets SET data = json_set(data, '$.settings.old', ?2) WHERE id = ?1`,
+  )
+    .bind(widgets[0]!.id, 'x'.repeat(1_000_000))
+    .run()
+  await ok('widgets_add', long('y'.repeat(3000)))
+  await testEnv.DB.prepare(
+    `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5)
+     INSERT INTO widgets (id, data, version, created_at, created_by, updated_at, updated_by)
+     SELECT 'copy-' || i, data, 1, created_at, created_by, updated_at, updated_by FROM widgets, n WHERE id = ?1`,
+  )
+    .bind(widgets[0]!.id)
+    .run()
+  await refused('widgets_add', long('y'.repeat(3000)), 409, /hold too much/)
+  await ok('widgets_add', long('Short'))
+})
+
+it('refuses a long icon name without looking for similar ones', async () => {
+  const icon = 'ab-'.repeat(15_000)
+  const start = Date.now()
+  await refused('dashboard_edit', { action: 'add', name: 'x', icon }, 400, /40/)
+  expect(Date.now() - start).toBeLessThan(500)
+})

@@ -104,7 +104,7 @@ function Shown({ session, children }: { session: NoteSession; children: React.Re
         {/* The text's own headings start at the third level. */}
         <h2 className={title ? undefined : 'sr-only'}>
           <PageIcon icon={icon} />
-          {title || withoutMarks(text).split('\n')[0] || t('Untitled')}
+          {title || withoutMarks(text.slice(0, 300)).split('\n')[0] || t('Untitled')}
         </h2>
         {children}
       </header>

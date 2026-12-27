@@ -62,9 +62,21 @@ function readText(quoted: string): string | null {
 const isObject = (value: Json | undefined): value is { [key: string]: Json } =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/** A list can use one path for thousands of items. */
+const parsed = new Map<string, Step[] | null>()
+function stepsOf(path: string): Step[] | null {
+  let steps = parsed.get(path)
+  if (steps === undefined) {
+    if (parsed.size >= 500) parsed.clear()
+    steps = parsePath(path)
+    parsed.set(path, steps)
+  }
+  return steps
+}
+
 /** The part of a reply at a path, or undefined if there is none. `length` counts a list. */
 export function pick(value: Json | undefined, path: string): Json | undefined {
-  const steps = parsePath(path)
+  const steps = stepsOf(path)
   if (!steps) return undefined
   let at = value
   for (const step of steps) {
@@ -99,19 +111,22 @@ export function itemPath(path: string, list: Json[], index: number): string {
     for (const key of NAMES_OF_ITEMS) {
       const value = Object.hasOwn(item, key) ? item[key] : undefined
       if (typeof value !== 'string' && typeof value !== 'number') continue
-      const same = list.filter((other) => isObject(other) && other[key] === value)
-      if (same.length === 1) return `${path}[${key}=${JSON.stringify(value)}]`
+      const isSame = (other: Json, at: number) =>
+        at !== index && isObject(other) && other[key] === value
+      if (!list.some(isSame)) return `${path}[${key}=${JSON.stringify(value)}]`
     }
   }
   return extendPath(path, index)
 }
 
+const MAX_NUMBER = 100
+
 /** Many services send numbers as text, such as "21.5". */
 export function toNumber(value: Json | undefined): number | null {
   if (typeof value === 'number') return value
-  if (typeof value !== 'string' || !/^\s*[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?\s*$/i.test(value)) {
-    return null
-  }
+  // Text can be as long as the whole reply.
+  if (typeof value !== 'string' || value.length > MAX_NUMBER) return null
+  if (!/^\s*[-+]?(\d+(\.\d*)?|\.\d+)(e[-+]?\d+)?\s*$/i.test(value)) return null
   const number = Number(value)
   return Number.isFinite(number) ? number : null
 }
@@ -122,7 +137,7 @@ const MILLISECONDS_FROM = 1e11
 export function toTime(value: Json | undefined): number | null {
   const number = toNumber(value)
   if (number !== null) return Math.abs(number) < MILLISECONDS_FROM ? number * 1000 : number
-  if (typeof value !== 'string' || !/\d/.test(value)) return null
+  if (typeof value !== 'string' || value.length > MAX_NUMBER || !/\d/.test(value)) return null
   const time = Date.parse(value)
   return Number.isNaN(time) ? null : time
 }

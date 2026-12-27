@@ -14,6 +14,8 @@ export interface CommandContext {
   /** Null if this deck has no file storage. */
   files: R2Bucket | null
   now: string
+  /** True for what is asked on the page, by the owner. */
+  byOwner: boolean
 }
 
 interface CommandBase<I extends z.ZodObject, O extends z.ZodObject> {

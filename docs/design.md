@@ -26,6 +26,7 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 - Permanent deletion is on the page only, a stated exception to the rules that agents can use every feature and every write is reversible. It removes the item and its history, and keeps a log entry with no content. A record type that is part of another sets `belongsTo`, so it goes too.
 - The page and the Worker share one set of layout rules, in `src/shared/grid.ts`, so agents read the positions the owner sees.
 - A move that pushes other widgets aside changes them too. Undoing it is refused if any of them has changed since.
+- Text and files can come from agents, feeds, other services and imports, so what they can cost has a limit. Patterns must not slow down on long runs of one letter, lists are cut before they are worked through, and the calendar counts its steps and stops. Text that would take seconds to read as Markdown is shown as it was typed.
 
 ## Finding your way
 
@@ -45,7 +46,7 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 - Fun and Corporate are built in, with their values in `tokens.css`. The deck stores which theme is in use, and the colours of custom themes.
 - A custom theme sets eight colours each for light and dark, and round or square corners. Other shades are mixed from these. It is refused if text or buttons would be hard to see.
 - Custom HTML is served from `/frames/:id` in two nested sandboxed frames with their own content policy. The outer one stops the HTML from navigating itself to another site. Tested in Chromium only: fetch, images, pop-ups, frames and navigation to another address were all blocked. Not everything is: a script can add `<link rel="prerender">`, which Chromium requested in December 2026 whatever the policy said, and no header was found that stops it. So the HTML gets only what agents can read anyway.
-- The page's own policy allows frames from any `https` site, for embeds.
+- The page's own policy allows frames from any `https` site, for embeds. An image address from an agent is fetched too. Both can carry text out of the deck, which the README says.
 - A dry run is part of the core, so every write has one, including those from modules.
 - `/mcp/read` lists only the read tools. Access gives both addresses the same sign-in.
 - A chart shows one set of numbers. Several sets on one chart wait until something needs them.
@@ -137,7 +138,7 @@ With our conversion, the differences were in form only and no words were lost. `
 ## Room
 
 - The room is drawn from code, with no models or pictures to load. Three.js loads only when a page shows a room.
-- The room itself is made in the `muse-room` repo, which also has the website. `src/modules/room/muse-room` is an exact copy, so BotDeck builds without that repo. `npm run room:update` brings in a newer one, and a test fails if the copy was edited here.
+- The room itself is made in the [`muse-room`](https://github.com/paulobrien/muse-room) repo, which also has the website. `src/modules/room/muse-room` is an exact copy, so BotDeck builds without that repo. `npm run room:update` brings in a newer one, and a test fails if the copy was edited here.
 - A character is a JSON file of shapes, colours and joints, up to 50 KB. It can hold no code, address or picture, so a file from an agent cannot run or fetch anything.
 - It is a setting of the widget, so undo, history, export and the trash already cover it, and there are still 39 tools. Agents see only its name in most results, and get the file with `record_read`.
 - The directions for making one are long. `widget_types` gives them only when it is asked for that type.
@@ -154,7 +155,7 @@ With our conversion, the differences were in form only and no words were lost. `
 - An agent with a question asks in its own chat, not in a comment, because the deck does not tell the owner that a comment has arrived. Comments are for what was asked and what was done.
 - An agent can mark the owner's comment as dealt with, but cannot make it wait again, by undo or restore either. Otherwise one could bring back a request that the owner had withdrawn, and other agents would act on it. An agent can turn comments on if it is asked to, as with every setting that is not an address or a key.
 - “Waiting” is what the deck can know. It cannot tell if an agent has read something.
-- They stay live when their item goes to the trash, and are left out until it comes back.
+- They stay live when their item goes to the trash, and are left out until it comes back. If an agent brings it back, the owner's requests on it no longer wait.
 - Search leaves them out. `record_read` gives them with their item, and `deck_overview` lists those that wait.
 - `comment_edit` is always offered and refuses while comments are off, so turning them on does not need agents to reload their tools.
 - Merging `activity_get` into `activity_list` made room for `comment_edit`, so there are still 39 tools.
@@ -162,9 +163,9 @@ With our conversion, the differences were in form only and no words were lost. `
 ## Email to an agent
 
 - An agent with its own address acts on email from addresses its owner has approved. So whoever can send from the deck can pass as the owner, and `agent_email_send` and `agent_email_update` are for the page only. Agents cannot undo a change to the addresses either. The subject is always the same, and the text says that the item's title is only its name, because another agent or an imported file may have written it.
-- The addresses are a record, so changing them is logged and can be undone. They are not secret, and an agent that reads the history can see them.
+- The addresses are a record, so changing them is logged and can be undone. They are not secret, but agents are not told them: the record cannot be read by an agent, and the history shows only that it changed.
 - The `send_email` binding needs no address or domain, so every deck deploys with it, and the addresses are set on the page. Without a domain, Cloudflare refuses at the time of sending, and the deck says what to do.
-- A sent email is in the log without its words. It changed no record, so it cannot be undone.
+- A sent email is in the log without its words or the title of the item. It changed no record, so it cannot be undone.
 - Cloudflare's own error messages can contain addresses, so only their codes are logged.
 
 ## Setup, updates and export

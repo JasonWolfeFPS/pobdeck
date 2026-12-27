@@ -92,6 +92,9 @@ export const readHabits = async (db: D1Database) =>
     .reverse()
     .sort((a, b) => a.data.order - b.data.order)
 
+/** A check-in can have any date, so this limits how far back a streak is followed. */
+export const MAX_STREAK_DAYS = 3660
+
 async function readCounts(
   db: D1Database,
   habits: string[],
@@ -152,8 +155,10 @@ export async function readHistory(
   return measured.map(({ habit, counts, isKept, current, best }) => {
     const all = older.get(habit.id)
     if (!all?.size) return { habit, counts, isKept, streak: current, bestStreak: best }
-    const first = startOfWeek([...all.keys()].sort()[0]!)
-    const streak = streaks(habit.data, all, today, first).current
+    const oldest = [...all].flatMap(([date, count]) => (count > 0 ? date : [])).sort()[0] ?? today
+    const limit = addDays(today, -MAX_STREAK_DAYS)
+    const first = startOfWeek(oldest > limit ? oldest : limit)
+    const streak = streaks(habit.data, all, today, first, { onlyCurrent: true }).current
     return { habit, counts, isKept, streak, bestStreak: Math.max(best, streak) }
   })
 }

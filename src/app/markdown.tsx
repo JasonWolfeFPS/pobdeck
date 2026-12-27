@@ -2,11 +2,12 @@ import { t, translate } from './language.js'
 import type { Definition, Nodes, Root, RootContent } from 'mdast'
 import { Fragment, memo, useMemo, type ReactNode } from 'react'
 import { calloutLook, readCallout, type Callout } from '../shared/callouts.js'
-import { readMarkdown, TOO_NESTED } from '../shared/markdown-tree.js'
+import { readMarkdown, isTooHard } from '../shared/markdown-tree.js'
 import { pictureId } from '../shared/pictures.js'
 
 /** Deeper than anyone writes. Beyond it only the words are shown. */
 const MAX_DEPTH = 16
+const MAX_SHARED_ADDRESS = 2000
 /** A page of the deck, such as a note. */
 const IN_DECK = /^#[\w/-]+$/
 /** The address, if it is one that is safe to open. */
@@ -30,7 +31,9 @@ function wordsOf(node: Nodes): string {
 function definitionsIn(root: Root) {
   const found = new Map<string, Definition>()
   for (const node of root.children) {
-    if (node.type === 'definition' && !found.has(node.identifier)) found.set(node.identifier, node)
+    if (node.type !== 'definition' || found.has(node.identifier)) continue
+    // Many links can share one, so a very long address would be repeated for each.
+    if (node.url.length <= MAX_SHARED_ADDRESS) found.set(node.identifier, node)
   }
   return found
 }
@@ -189,7 +192,7 @@ function draw(root: Root): ReactNode {
  */
 export const Markdown = memo(function Markdown({ text }: { text: string }) {
   const content = useMemo(
-    () => (TOO_NESTED.test(text) ? <p>{text}</p> : draw(readMarkdown(text))),
+    () => (isTooHard(text) ? <p>{text}</p> : draw(readMarkdown(text))),
     [text],
   )
   return <div className="deck-prose">{content}</div>

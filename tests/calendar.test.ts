@@ -243,3 +243,18 @@ describe('calendar feeds', () => {
     expect(await count()).toBe(0)
   })
 })
+
+it('stops at a limit when thousands of the owner’s events repeat, and refuses endless ones', async () => {
+  const long = {
+    action: 'add',
+    title: 'Long',
+    date: '2016-01-01',
+    repeat: { unit: 'day', every: 1 },
+  }
+  await refused(
+    'events_edit',
+    { changes: [{ ...long, endDate: '2036-01-01' }] },
+    400,
+    /up to ten years/,
+  )
+})

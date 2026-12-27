@@ -1,6 +1,6 @@
 import { t } from './language.js'
 import { lazy, Suspense, type ReactNode } from 'react'
-import { TOO_NESTED } from '../shared/markdown-tree.js'
+import { isTooHard } from '../shared/markdown-tree.js'
 import type { RichTextProps } from './editor/rich-text.js'
 import { MarkdownInput } from './markdown-input.js'
 
@@ -35,7 +35,7 @@ export function RichTextInput({
 }: RichTextProps & {
   whileLoading?: ReactNode
 }) {
-  if (TOO_NESTED.test(props.value)) return <PlainInput {...props} />
+  if (isTooHard(props.value)) return <PlainInput {...props} />
   return (
     <Suspense fallback={whileLoading}>
       <RichText {...props} />

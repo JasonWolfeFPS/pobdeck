@@ -46,10 +46,13 @@ function problem(name: string): string {
   }`
 }
 
-/** One of the deck's own names, or that of any other Lucide icon. */
+/**
+ * One of the deck's own names, or that of any other Lucide icon. A long one is refused at once, as
+ * looking for similar names would take too much time.
+ */
 export const iconName = z
   .string()
-  .max(MAX_ICON)
+  .max(MAX_ICON, { abort: true })
   .superRefine((name, context) => {
     if (!isKnown(name)) context.addIssue({ code: 'custom', message: problem(name) })
   })
@@ -58,7 +61,7 @@ export const iconName = z
 export const pageIcon = z
   .string()
   .trim()
-  .max(MAX_ICON)
+  .max(MAX_ICON, { abort: true })
   .superRefine((icon, context) => {
     if (icon === '' || isEmoji(icon) || isKnown(icon)) return
     context.addIssue({ code: 'custom', message: problem(icon) })

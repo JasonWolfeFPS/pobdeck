@@ -5,6 +5,7 @@ import { CommandError } from './errors.js'
 import { checkModuleOn, readSettings } from './settings.js'
 import {
   actorSchema,
+  type Draft,
   findExisting,
   findRecord,
   findRecords,
@@ -152,6 +153,34 @@ export async function readWaiting(db: D1Database, off: ReadonlySet<string>) {
     text: shorten(record.data.text, MAX_START),
     title: titles.get(record.data.item) ?? '',
   }))
+}
+
+/**
+ * Deleting an item withdraws what the owner asked for on it. If an agent brings the item back, in any
+ * way, the owner has not asked again.
+ */
+export async function withdrawRequests(db: D1Database, draft: Draft) {
+  if (draft.byOwner) return
+  const items = draft.broughtBack.filter(({ type }) => about.some(({ name }) => name === type))
+  if (items.length === 0) return
+  const { results } = await db
+    .prepare(
+      `SELECT id FROM comments WHERE deleted_at IS NULL AND data ->> 'waiting'
+         AND created_by ->> 'via' = 'ui' AND EXISTS (
+           SELECT 1 FROM json_each(?1) AS back
+           WHERE back.value ->> 'id' = data ->> 'item' AND back.value ->> 'type' = data ->> 'type')`,
+    )
+    .bind(JSON.stringify(items))
+    .all<{ id: string }>()
+  const waiting = await findExisting(
+    db,
+    commentType,
+    results.map(({ id }) => id),
+  )
+  for (const record of waiting.values()) {
+    if (draft.has(commentType, record.id)) continue
+    draft.set(commentType, record, { data: { ...record.data, waiting: false }, deletedAt: null })
+  }
 }
 
 /** Agents get these from `record_read`, with the item. */

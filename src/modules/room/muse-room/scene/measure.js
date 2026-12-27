@@ -1,4 +1,4 @@
-import { LIMITS, readCharacter } from './character.js'
+import { readCharacter } from './character.js'
 import { shapeCharacter } from './shaping.js'
 import { Surface } from './surface.js'
 
@@ -60,12 +60,15 @@ export function check(raw) {
   const warnings = []
   const nothing = { character: null, problems, warnings, report: [] }
   if (!c) return nothing
-  const { made, surface, problems: unmade, triangles } = shapeCharacter(c)
+  let shaped
+  try {
+    shaped = shapeCharacter(c)
+  } catch (error) {
+    problems.push(`file: ${error.message}`)
+    return nothing
+  }
+  const { made, surface, problems: unmade, triangles } = shaped
   problems.push(...unmade)
-  if (triangles > LIMITS.triangles)
-    problems.push(
-      `file: It is too slow to draw: ${Math.round(triangles / 1000)} thousand triangles, and the limit is ${LIMITS.triangles / 1000}. Use shorter fur or fewer furry parts.`,
-    )
   if (problems.length) return nothing
 
   const always = c.parts.length

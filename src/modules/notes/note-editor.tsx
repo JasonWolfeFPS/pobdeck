@@ -8,6 +8,7 @@ import { RichTextInput } from '../../app/rich-text-input.js'
 import type { Actor } from '../../app/api.js'
 import { ClashBox } from './clash.js'
 import { MAX_TEXT, MAX_TITLE } from './limits.js'
+import { Cover } from './note-body.js'
 import type { NoteSession, SessionState } from './saving.js'
 import { startNote, useSessionState } from './session.js'
 import { addressOf } from './notes.js'
@@ -48,9 +49,7 @@ export function NoteEditor({
 
   return (
     <div className="deck-note-editor" data-compact={compact || undefined}>
-      {!compact && mine.cover && (
-        <img className="deck-cover" src={`/files/images/${mine.cover}`} alt="" />
-      )}
+      {!compact && <Cover id={mine.cover} />}
       <div className="deck-note-heading">
         <PageIcon icon={mine.icon} />
         <TitleInput

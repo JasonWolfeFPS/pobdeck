@@ -169,6 +169,17 @@ export const activityList = defineRead({
       .describe('Only what is older than the entry with this id.'),
   }),
   output: z.object({ activity: z.array(activitySchema) }),
+  // Such as where the owner's emails come from, which agents are not told.
+  forAgents: ({ activity }) => ({
+    activity: activity.map((entry) => ({
+      ...entry,
+      changes: entry.changes.map(({ before, after, ...change }) =>
+        recordTypes.find(({ name }) => name === change.type)?.pageOnly
+          ? change
+          : { ...change, before, after },
+      ),
+    })),
+  }),
   async run({ id, limit, recordId, by, type, before }, { db }) {
     if (id) return { activity: [await showActivity(db, id)] }
     const filters: [clause: string, value: string][] = []
@@ -257,7 +268,8 @@ export const undo = defineWrite({
             )
           }
           const before = change.before === null ? null : parseState(change.before)
-          const data = before ? type.schema.parse(before.data) : current.data
+          const old = before && type.schema.parse(before.data)
+          const data = old ? (type.undone?.(current.data, old) ?? old) : current.data
           const deletedAt = before ? before.deletedAt : now
           const parent = type.belongsTo
           const comesBack =

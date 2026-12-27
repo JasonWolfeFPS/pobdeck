@@ -38,8 +38,9 @@ jobs:
           VERSION: ${{ steps.update.outputs.version }}
           BODY: ${{ steps.update.outputs.body }}
         run: |
-          # Closed ones count, so that turning an update down is remembered.
-          if [ "$(gh pr list --head "$BRANCH" --state all --json number --jq length)" != 0 ]; then
+          # Closed ones count, so that turning an update down is remembered. Only those from this
+          # repository do, as anyone can open one from a fork with the same branch name.
+          if [ "$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=all -f head="$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq length)" != 0 ]; then
             echo "There is already a pull request for $VERSION."
             exit 0
           fi

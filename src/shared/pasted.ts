@@ -9,6 +9,7 @@ export function readCells(text: string): string[][] {
  * splits thousands if three figures follow it, unless the reader's language uses it for decimals.
  */
 export function readNumber(text: string, decimalComma = false): number | null {
+  if (text.length > 100) return null
   const plain = text.replace(/[\s\u00a0\u202f]/g, '').replace('−', '-')
   const comma = plain.lastIndexOf(',')
   const point = plain.lastIndexOf('.')
@@ -18,5 +19,5 @@ export function readNumber(text: string, decimalComma = false): number | null {
   const written = commaIsDecimal
     ? plain.replaceAll('.', '').replace(',', '.')
     : plain.replaceAll(',', '')
-  return /^-?(\d+\.?\d*|\.\d+)$/.test(written) ? Number(written) : null
+  return /^-?(\d+(\.\d*)?|\.\d+)$/.test(written) ? Number(written) : null
 }

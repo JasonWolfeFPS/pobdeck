@@ -80,9 +80,12 @@ export const recordRead = defineRead({
       .optional()
       .describe('Left out if this cannot have comments, or the owner has turned them off.'),
   }),
-  async run({ type, id }, { db }) {
+  async run({ type, id }, { db, byOwner }) {
     await checkModuleOn(db, moduleOfRecord(type))
     const kind = recordType(type)
+    if (kind.pageOnly && !byOwner) {
+      throw new CommandError('conflict', 'Only the owner can read this, on the page.')
+    }
     const { deletedAt, data, ...record } = await findRecord(db, kind, id)
     if (deletedAt !== null)
       throw new CommandError('not_found', 'This {type} is in the trash.', { type })

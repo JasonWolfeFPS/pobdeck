@@ -1,12 +1,16 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { MODES, otherSide } from './character.js'
+import { LIMITS, MODES, otherSide } from './character.js'
 import { sheet, sweep, tube, turned } from './shapes.js'
 import { Surface } from './surface.js'
 
 const RAD = Math.PI / 180
 const TAU = Math.PI * 2
+/** Well outside the 0.75 that `measure.js` allows, which gives better advice about what is closer. */
+const FARTHEST = 5
+/** How many times fur is compared with the clothes over it. */
+const MOST_TESTS = 50_000_000
 const steps = (size, per, least, most) => Math.round(Math.min(most, Math.max(least, size * per)))
 export const shellsFor = ({ finish, length }) =>
   ['fur', 'plush'].includes(finish) ? Math.min(24, Math.max(6, Math.round(length * 1100))) : 1
@@ -206,7 +210,9 @@ export function shapeCharacter(c) {
       const [open, openHem] = [p.open * RAD, (p.openHem ?? p.open) * RAD]
       const { depth = 0, width = 30 } = p.neckline ?? {}
       const top = (a) =>
-        p.to - Math.min(depth, p.to - p.from - 0.02) * Math.max(0, 1 - Math.abs(a) / (width * RAD))
+        p.to -
+        Math.max(0, Math.min(depth, p.to - p.from - 0.02)) *
+          Math.max(0, 1 - Math.abs(a) / (width * RAD))
       const place = (a, y, out = 0) => {
         const down = (p.to - y) / (p.to - p.from)
         const r =
@@ -520,6 +526,22 @@ export function shapeCharacter(c) {
     },
   }
 
+  // Stops before it takes too long, because the page waits while a character is made.
+  let triangles = 0
+  const checkCost = ({ geometry, material, shape }) => {
+    geometry.computeBoundingBox()
+    const { min, max } = geometry.boundingBox
+    if (![...min, ...max].every((v) => Math.abs(v) < FARTHEST))
+      throw new Error('It is far too large to draw. Nothing can be more than 0.75 from the middle.')
+    if (!geometry.index) return
+    const shells = shape === 'sparkles' ? 1 : shellsFor(c.materials[material])
+    triangles += (geometry.index.count / 3) * shells
+    if (triangles > LIMITS.triangles)
+      throw new Error(
+        `It is too slow to draw: the limit is ${LIMITS.triangles / 1000} thousand triangles. Use shorter fur or fewer furry parts.`,
+      )
+  }
+
   for (const name of c.order) {
     const p = byName.get(name)
     const first = trims.length
@@ -558,7 +580,8 @@ export function shapeCharacter(c) {
     moved.setPosition(...at)
     for (const { g: shape, material, trim } of all) {
       if (!inPlace && !(free && !p.at && p.turn.every((d) => !d))) shape.applyMatrix4(moved)
-      const add = (geometry, joint) =>
+      const add = (geometry, joint) => {
+        checkCost({ geometry, material, shape: p.shape })
         made.push({
           name,
           joint,
@@ -569,6 +592,7 @@ export function shapeCharacter(c) {
           geometry,
           words: p.shape === 'text' ? p : null,
         })
+      }
       if (shape.index && p.shape !== 'text') outward(shape)
       if (p.marks && !trim && shape.index)
         paintMarks(shape, p, c.materials[p.material].colour, problems)
@@ -590,15 +614,6 @@ export function shapeCharacter(c) {
     made,
     c.materials,
     c.parts.map((p) => p.name),
-  )
-  const triangles = made.reduce(
-    (n, m) =>
-      n +
-      (m.geometry.index
-        ? (m.geometry.index.count / 3) *
-          (m.shape === 'sparkles' ? 1 : shellsFor(c.materials[m.material]))
-        : 0),
-    0,
   )
   return { made, surface, problems, triangles }
 }
@@ -718,6 +733,7 @@ function cover(made, materials, order) {
     if (v < 0 || u + v > 1) return null
     return (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det
   }
+  let tests = 0
   for (const m of made) {
     if (!isFur(materials[m.material] ?? {}) || m.shape === 'sparkles') continue
     const [p, n] = [m.geometry.attributes.position.array, m.geometry.attributes.normal.array]
@@ -736,7 +752,11 @@ function cover(made, materials, order) {
         for (let x = -1; x <= 1; x++)
           for (let y = -1; y <= 1; y++)
             for (let z = -1; z <= 1; z++) {
-              for (const t of grid.get(key(cell[0] + x, cell[1] + y, cell[2] + z)) ?? []) {
+              const near = grid.get(key(cell[0] + x, cell[1] + y, cell[2] + z)) ?? []
+              tests += near.length
+              if (tests > MOST_TESTS)
+                throw new Error('It is too slow to draw. Use fewer clothes over furry parts.')
+              for (const t of near) {
                 const s = cross(o, d, t)
                 if (s === null) continue
                 // Something furry that is listed later, such as a coat, goes over the clothes before it.
