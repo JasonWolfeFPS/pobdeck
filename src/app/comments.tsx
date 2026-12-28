@@ -1,4 +1,4 @@
-import { Bot, Ellipsis, MessageSquare, User } from 'lucide-react'
+import { Bot, Ellipsis, User } from 'lucide-react'
 import { useId, useState } from 'react'
 import { ErrorMessage, useAction } from './action.js'
 import type { AgentEmailSettings } from './agent-messages.js'
@@ -6,7 +6,7 @@ import { runCommand, type Actor } from './api.js'
 import { useCommand, useDeck } from './deck.js'
 import { describe, formatTime } from './format.js'
 import { Pill } from './icons.js'
-import { plural, t } from './language.js'
+import { t } from './language.js'
 import { LiveStatus } from './live-status.js'
 import { Menu } from './menu.js'
 
@@ -267,22 +267,5 @@ function AskAgent({
         </p>
       )}
     </div>
-  )
-}
-
-/** How many comments on an item wait for an agent, for a list of items. Nothing if there are none. */
-export function WaitingComments({ type, id }: { type: string; id: string }) {
-  const { waitingComments } = useDeck()
-  const count = waitingComments.filter(
-    (comment) => comment.type === type && comment.item === id,
-  ).length
-  if (count === 0) return null
-  const label = plural(count, '{count} comment waiting', '{count} comments waiting')
-  return (
-    <span className="deck-comment-count" title={label}>
-      <MessageSquare aria-hidden="true" />
-      <span aria-hidden="true">{count}</span>
-      <span className="sr-only">{label}</span>
-    </span>
   )
 }

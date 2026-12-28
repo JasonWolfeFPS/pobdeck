@@ -1,5 +1,5 @@
 import { rich, t, translate } from '../../app/language.js'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type SubmitEvent, type ReactNode } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
@@ -94,7 +94,7 @@ function AddFeed() {
   const [url, setUrl] = useState('')
   const [colour, setColour] = useState<LabelColour>('teal')
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     edit({ action: 'add', name, url, colour }, () => {
       setName('')

@@ -2,11 +2,14 @@
 const toClock = (ms: number) => new Date(ms).toISOString().slice(0, 16)
 const fromClock = (clock: string) => Date.parse(`${clock}:00Z`)
 
+/** Names and dates come from feeds, so what is remembered needs a limit. */
+const MAX_ZONES = 64
 const formats = new Map<string, Intl.DateTimeFormat>()
 
 function format(zone: string) {
   let found = formats.get(zone)
   if (!found) {
+    if (formats.size >= MAX_ZONES) formats.clear()
     found = new Intl.DateTimeFormat('en-GB', {
       timeZone: zone,
       hourCycle: 'h23',
@@ -33,14 +36,16 @@ function readOffset(zone: string, moment: number): number {
 }
 
 const HOURS = 3_600_000
-/** Names and dates come from feeds, so what is remembered needs a limit. */
 const MAX_KEPT = 2000
 const offsets = new Map<string, Map<number, number>>()
 
 /** How far ahead of UTC the zone is, in milliseconds. */
 function offsetAt(zone: string, moment: number): number {
   let known = offsets.get(zone)
-  if (!known) offsets.set(zone, (known = new Map()))
+  if (!known) {
+    if (offsets.size >= MAX_ZONES) offsets.clear()
+    offsets.set(zone, (known = new Map()))
+  }
   if (known.size > MAX_KEPT) known.clear()
   const startOf = (day: number) => {
     let offset = known.get(day)

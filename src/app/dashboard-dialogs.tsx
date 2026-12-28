@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardData, type DashboardInfo } from './api.js'
 import { useDeck } from './deck.js'
 import { Dialog } from './dialog.js'
 import { Field } from './fields.js'
 import { plural, t } from './language.js'
-import { IconSelect } from './page-icon.js'
+import { IconSelect } from './icon-picker.js'
 
 export function DeleteDialog({
   dashboard: { id, version, name, widgets },
@@ -88,7 +88,7 @@ export function NameDialog({
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
 
-  function submit(event: FormEvent, close: () => void) {
+  function submit(event: SubmitEvent, close: () => void) {
     event.preventDefault()
     if (name === dashboard?.name && icon === (dashboard.icon ?? null)) return close()
     void run(async () => {

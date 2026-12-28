@@ -35,7 +35,7 @@ import { Empty } from './empty.js'
 import { fillNewDeck } from './examples.js'
 import { Icon } from './icons.js'
 import { t, type Message } from './language.js'
-import { LazyDialog, lazyView, loadTheRest } from './lazy.js'
+import { LazyDialog, lazyScreen, lazyView, loadTheRest } from './lazy.js'
 import { isModuleOff, moduleTitle, resultTypes, screens, setModulesOff } from './modules.js'
 import { mount } from './mount.js'
 import { BottomBar, SideBar } from './navigation.js'
@@ -45,14 +45,11 @@ import { PageHeader } from './page-header.js'
 import type { Destination, Result } from './palette.js'
 import { useHash, useIsPhone, onUse } from './window.js'
 
-const Loading = () => <p className="pds-hint">{t('Loading…')}</p>
-const HistoryScreen = lazyView(
-  () => import('./history-screen.js').then((module) => module.HistoryScreen),
-  Loading,
+const HistoryScreen = lazyScreen(() =>
+  import('./history-screen.js').then((module) => module.HistoryScreen),
 )
-const SettingsScreen = lazyView(
-  () => import('./settings-screen.js').then((module) => module.SettingsScreen),
-  Loading,
+const SettingsScreen = lazyScreen(() =>
+  import('./settings-screen.js').then((module) => module.SettingsScreen),
 )
 const ThemeDialog = lazyView(() => import('./theme-dialog.js').then((module) => module.ThemeDialog))
 const AddWidgetDialog = lazyView(() =>
@@ -355,7 +352,11 @@ function App() {
           <Palette destinations={destinations(deck)} openResult={openResult} onClose={close} />
         </LazyDialog>
       )}
-      {ResultDialog && <ResultDialog id={result.id} onClose={() => setResult(null)} />}
+      {ResultDialog && (
+        <LazyDialog onClose={() => setResult(null)}>
+          <ResultDialog id={result.id} onClose={() => setResult(null)} />
+        </LazyDialog>
+      )}
     </DeckContext>
   )
 }

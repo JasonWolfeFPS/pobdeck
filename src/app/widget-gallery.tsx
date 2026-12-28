@@ -6,7 +6,8 @@ import { SampleContext, useCommand, useDeck, type GalleryEntry, type GalleryGrou
 import { Icon } from './icons.js'
 import { plural, t, translate, translateSetting } from './language.js'
 import { LiveStatus } from './live-status.js'
-import { gallery, ownTitles } from './modules.js'
+import { gallery } from './galleries.js'
+import { ownTitles } from './modules.js'
 import { forOwner, initialValue } from './settings-form.js'
 import { WidgetPicture } from './widget-content.js'
 

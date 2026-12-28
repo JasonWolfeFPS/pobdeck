@@ -1,17 +1,18 @@
-import { gallery } from './gallery.js'
 import { locale, plural, t } from '../../app/language.js'
 import { Flame } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
 import type { ModuleUi } from '../../app/deck.js'
+import { lazyScreen, lazyView } from '../../app/lazy.js'
 import { LoadRecord } from '../../app/record.js'
 import { Stat } from '../../app/stat.js'
-import { HabitDialog } from './habit-dialog.js'
 import { HabitToday } from './habit-items.js'
 import { useHabits, type Habit, type HabitFields } from './habits.js'
 import { Heatmap } from './heatmap.js'
-import { HabitsScreen } from './screen.js'
+
+const HabitsScreen = lazyScreen(() => import('./screen.js').then((module) => module.HabitsScreen))
+const HabitDialog = lazyView(() => import('./habit-dialog.js').then((module) => module.HabitDialog))
 
 function TodayWidget({ widget }: { widget: Widget<{ hideDone: boolean }> }) {
   const { data, error } = useHabits({ days: 1 })
@@ -101,7 +102,6 @@ function HabitResult({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 export default {
-  gallery,
   widgets: {
     habits_today: TodayWidget,
     habit_streak: StreakWidget,

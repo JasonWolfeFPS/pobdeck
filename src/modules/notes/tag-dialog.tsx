@@ -1,5 +1,5 @@
 import { t } from '../../app/language.js'
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
@@ -23,7 +23,7 @@ export function TagDialog({ tag, onClose }: { tag: Tag; onClose: () => void }) {
             await refresh()
             close()
           })
-        const submit = (event: FormEvent) => {
+        const submit = (event: SubmitEvent) => {
           event.preventDefault()
           void send({ action: 'edit_tag', newPath: path, colour })
         }

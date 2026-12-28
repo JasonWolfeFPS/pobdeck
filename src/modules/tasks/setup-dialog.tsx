@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type SubmitEvent, type ReactNode } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
@@ -162,7 +162,7 @@ function NamedRow({
   }
   const changed = text.trim() !== '' && text.trim() !== name
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     if (changed) rename(text)
   }
@@ -214,7 +214,7 @@ function AddNamed({
 }) {
   const [name, setName] = useState('')
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     // Kept if it failed, and so is anything typed meanwhile.
     void add(name).then((added) => added && setName((now) => (now === name ? '' : now)))

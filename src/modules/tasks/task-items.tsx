@@ -1,15 +1,15 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState, type SubmitEvent, type ReactNode } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { useHasPanel } from '../../app/detail-panel.js'
 import { runCommand } from '../../app/api.js'
-import { WaitingComments } from '../../app/comments.js'
+import { WaitingComments } from '../../app/waiting-comments.js'
 import { useDeck } from '../../app/deck.js'
 import { ColourLabel } from '../../app/fields.js'
 import { describeDate } from '../../app/format.js'
 import { plural, t } from '../../app/language.js'
+import { LazyDialog, lazyView } from '../../app/lazy.js'
 import { addRecent } from '../../app/recent.js'
 import { useRemembered } from '../../app/remembered.js'
-import { TaskDialog, TaskPanel } from './task-dialog.js'
 import {
   describeRepeat,
   LEVELS,
@@ -21,6 +21,9 @@ import {
   type TaskList,
 } from './tasks.js'
 
+const TaskDialog = lazyView(() => import('./task-dialog.js').then((module) => module.TaskDialog))
+const TaskPanel = lazyView(() => import('./task-dialog.js').then((module) => module.TaskPanel))
+
 /** Opens one task at a time for editing, from any list of them. */
 export function useTaskEditor(
   data: Pick<TaskList, 'columns' | 'categories'> | null,
@@ -29,22 +32,22 @@ export function useTaskEditor(
 ) {
   const hasPanel = useHasPanel() && beside !== undefined
   const [task, setTask] = useState<Task | null>(null)
+  const close = () => setTask(null)
   const panel = hasPanel && task && data && (
-    <TaskPanel
-      key={task.id}
-      task={beside.find(({ id }) => id === task.id) ?? task}
-      columns={data.columns}
-      categories={data.categories}
-      onClose={() => setTask(null)}
-    />
+    <LazyDialog onClose={close}>
+      <TaskPanel
+        key={task.id}
+        task={beside.find(({ id }) => id === task.id) ?? task}
+        columns={data.columns}
+        categories={data.categories}
+        onClose={close}
+      />
+    </LazyDialog>
   )
   const dialog = !hasPanel && task && data && (
-    <TaskDialog
-      task={task}
-      columns={data.columns}
-      categories={data.categories}
-      onClose={() => setTask(null)}
-    />
+    <LazyDialog onClose={close}>
+      <TaskDialog task={task} columns={data.columns} categories={data.categories} onClose={close} />
+    </LazyDialog>
   )
   const edit = (task: Task) => {
     addRecent({ type: 'task', ...task })
@@ -259,7 +262,7 @@ export function AddTask({
   const picked = categories.some((category) => category.id === chosen) ? chosen : ''
   const { busy, error, run } = useAction()
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     void run(async () => {
       await runCommand('tasks_add', {

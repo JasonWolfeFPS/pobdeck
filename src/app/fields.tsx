@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
-import { LABEL_COLOURS, type LabelColour } from '../shared/colours.js'
+import { COLOUR_NAMES, LABEL_COLOURS, type LabelColour } from '../shared/colours.js'
 import { t, type Message } from './language.js'
 import { WEEKDAYS, type Weekday } from '../shared/dates.js'
 
@@ -24,17 +24,6 @@ export function ColourLabel({ colour, children }: { colour: LabelColour; childre
       {children}
     </span>
   )
-}
-
-const COLOUR_NAMES: Record<LabelColour, Message> = {
-  grey: 'Grey',
-  blue: 'Blue',
-  green: 'Green',
-  amber: 'Amber',
-  red: 'Red',
-  teal: 'Teal',
-  violet: 'Violet',
-  pink: 'Pink',
 }
 
 export function ColourSelect({

@@ -1,16 +1,17 @@
-import { gallery } from './gallery.js'
 import { ListChecks } from 'lucide-react'
 import { ErrorMessage } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
 import { useDeck, type ModuleUi } from '../../app/deck.js'
 import { locale, plural, t, type PluralMessage } from '../../app/language.js'
+import { lazyScreen, lazyView } from '../../app/lazy.js'
 import { Stat } from '../../app/stat.js'
 import { addDays } from '../../shared/dates.js'
-import { TasksScreen } from './screen.js'
 import { AddTask, columnName, TaskItems, useTaskEditor } from './task-items.js'
-import { TaskResult } from './task-result.js'
 import { MAX_OPEN } from './limits.js'
 import { addressOf, useTasks, type NewTask, type Task, type TaskList } from './tasks.js'
+
+const TasksScreen = lazyScreen(() => import('./screen.js').then((module) => module.TasksScreen))
+const TaskResult = lazyView(() => import('./task-result.js').then((module) => module.TaskResult))
 
 const SHOWN = 50
 
@@ -152,7 +153,6 @@ function useBadge() {
 
 export default {
   dayItems: DueOn,
-  gallery,
   widgets: { tasks_due: DueWidget, tasks_column: ColumnWidget, tasks_count: CountWidget },
   screen: { name: 'tasks', title: 'Tasks', icon: ListChecks, component: TasksScreen, useBadge },
   results: { task: { label: 'Task', dialog: TaskResult } },

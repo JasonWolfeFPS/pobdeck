@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { useDeck } from '../../app/deck.js'
 import { useHasPanel } from '../../app/detail-panel.js'
-import { WaitingComments } from '../../app/comments.js'
+import { WaitingComments } from '../../app/waiting-comments.js'
 import { describeDate } from '../../app/format.js'
+import { LazyDialog, lazyView } from '../../app/lazy.js'
 import { addRecent } from '../../app/recent.js'
-import { ItemDialog, ItemPanel } from './item-dialog.js'
 import { StatusLabel, type Item } from './items.js'
+
+const ItemDialog = lazyView(() => import('./item-dialog.js').then((module) => module.ItemDialog))
+const ItemPanel = lazyView(() => import('./item-dialog.js').then((module) => module.ItemPanel))
 
 /** Opens one item at a time, from any list of them. */
 export function useItemDialog(items: Item[], hasSide = false) {
@@ -14,11 +17,16 @@ export function useItemDialog(items: Item[], hasSide = false) {
   const groups = [...new Set(items.map(({ group }) => group))]
   const current = opened === 'new' ? undefined : items.find(({ id }) => id === opened?.id)
   const shown = opened === 'new' ? undefined : (current ?? opened ?? undefined)
+  const close = () => setOpened(null)
   const panel = hasPanel && shown && (
-    <ItemPanel key={shown.id} item={shown} groups={groups} onClose={() => setOpened(null)} />
+    <LazyDialog onClose={close}>
+      <ItemPanel key={shown.id} item={shown} groups={groups} onClose={close} />
+    </LazyDialog>
   )
   const dialog = opened && !panel && (
-    <ItemDialog item={shown} groups={groups} onClose={() => setOpened(null)} />
+    <LazyDialog onClose={close}>
+      <ItemDialog item={shown} groups={groups} onClose={close} />
+    </LazyDialog>
   )
   const open = (item: Item | 'new') => {
     if (item !== 'new') addRecent({ type: 'tracked item', ...item })

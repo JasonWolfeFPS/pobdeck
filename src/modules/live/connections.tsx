@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type SubmitEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useCommand, useDeck } from '../../app/deck.js'
@@ -138,7 +138,7 @@ function SourceForm({ source, close }: { source: Source | null; close: () => voi
     setReadings(template.readings.map(({ name, path }) => newReading(name, path)))
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     void run(async () => {
       await runCommand('live_source_save', {

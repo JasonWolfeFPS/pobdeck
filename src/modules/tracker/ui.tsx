@@ -1,16 +1,17 @@
-import { gallery } from './gallery.js'
 import { plural, t } from '../../app/language.js'
 import { Radar } from 'lucide-react'
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
 import type { ModuleUi } from '../../app/deck.js'
 import { Heading, Icon } from '../../app/icons.js'
+import { lazyScreen, lazyView } from '../../app/lazy.js'
 import { LoadRecord } from '../../app/record.js'
 import { FilterWidget, useFilter } from './filter.js'
-import { ItemDialog } from './item-dialog.js'
 import { groupItems, ItemList, useItemDialog } from './item-list.js'
 import { groupLook, MAX_OPEN, saveItem, useTracker, type ItemFields } from './items.js'
-import { TrackerScreen } from './screen.js'
+
+const TrackerScreen = lazyScreen(() => import('./screen.js').then((module) => module.TrackerScreen))
+const ItemDialog = lazyView(() => import('./item-dialog.js').then((module) => module.ItemDialog))
 
 const NAMED = 2
 
@@ -112,7 +113,6 @@ function useBadge() {
 }
 
 export default {
-  gallery,
   widgets: {
     tracker_attention: AttentionWidget,
     tracker_items: ItemsWidget,

@@ -1,6 +1,6 @@
 import { inSentence, plural, t, translate, type Message } from './language.js'
 import { FilterGroup } from './filter-group.js'
-import { useState, type CSSProperties, type FormEvent } from 'react'
+import { useState, type CSSProperties, type SubmitEvent } from 'react'
 import {
   contrastProblems,
   THEME_COLOURS,
@@ -114,7 +114,7 @@ export function ThemeEditor({
   const problems = { light: problemsIn('light'), dark: problemsIn('dark') }
   const readable = problems.light.length + problems.dark.length === 0
 
-  function submit(event: FormEvent, close: () => void) {
+  function submit(event: SubmitEvent, close: () => void) {
     event.preventDefault()
     void run(async () => {
       const saved = await runCommand<{ theme: Theme }>('theme_edit', {

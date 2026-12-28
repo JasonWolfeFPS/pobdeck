@@ -2,13 +2,14 @@
 
 A module is a folder in `src/modules`. The build finds it, so adding one needs no changes elsewhere, apart from [the name of a screen](#screens).
 
-| File               | Purpose                                                                                                                                                                                                                                                                                        |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `module.ts`        | Runs in the Worker. Declares record types, commands, widget types and an optional summary for `deck_overview`.                                                                                                                                                                                 |
-| `ui.tsx`           | Runs in the browser. Exports a component for each widget type, and optionally a `screen`, `results`, `quickAdd`, `title`, `editors`, `linkTargets`, `ownTitle`, `gallery` and the [shared abilities](#abilities-other-modules-can-use) below. The contract is `ModuleUi` in `src/app/deck.ts`. |
-| `migrations/*.sql` | Creates the module's tables. Optional.                                                                                                                                                                                                                                                         |
+| File               | Purpose                                                                                                                                                                                                                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `module.ts`        | Runs in the Worker. Declares record types, commands, widget types and an optional summary for `deck_overview`.                                                                                                                                                                      |
+| `ui.tsx`           | Runs in the browser. Exports a component for each widget type, and optionally a `screen`, `results`, `quickAdd`, `title`, `editors`, `linkTargets`, `ownTitle` and the [shared abilities](#abilities-other-modules-can-use) below. The contract is `ModuleUi` in `src/app/deck.ts`. |
+| `gallery.tsx`      | Shows the owner each widget type where they choose one. See [The widget gallery](#the-widget-gallery).                                                                                                                                                                              |
+| `migrations/*.sql` | Creates the module's tables. Optional.                                                                                                                                                                                                                                              |
 
-`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks`, `src/modules/habits`, `src/modules/tracker`, `src/modules/calendar` and `src/modules/images` also have a screen. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
+`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks`, `src/modules/habits`, `src/modules/tracker`, `src/modules/calendar` and `src/modules/images` also have a screen. Everything that `ui.tsx` imports is in the page's first download, so import only what widgets need. Load pages with `lazyScreen`, and dialogs and setting editors with `lazyView`, both from `src/app/lazy.tsx`. Put a dialog that a widget opens in a `LazyDialog`, so that a failed download can be tried again. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
 
 ## Commands
 
@@ -24,7 +25,7 @@ For a record with a file, set `hasFile` on its type and call `draft.attach` when
 
 To keep the list of tools short, use one command with an `action` for adding, changing and deleting. `editTarget` and `needTarget` in `src/worker/commands/edit.ts` help with that. Use `orNull` for a value that can be none, because some agents send an empty string.
 
-Set `commentable` on a type that the owner and agents can comment on. Then put `Comments` from `src/app/comments.tsx` after the item's form, and `WaitingComments` in lists of them.
+Set `commentable` on a type that the owner and agents can comment on. Then put `Comments` from `src/app/comments.tsx` after the item's form, and `WaitingComments` from `src/app/waiting-comments.tsx` in lists of them.
 
 Set `ownerOnly` on a type that agents must not change, even with undo or restore. A command made with `definePageOnly` is never offered to agents. Use it only where an agent having the power would be a danger, as with permanent deletion.
 
@@ -90,7 +91,7 @@ A `screen` has a name, a title, an icon and a component. It is listed in the sid
 
 ## The widget gallery
 
-`gallery` in `ui.tsx` has an entry for each widget type: its group, a few words for the owner, and an icon for when there is nothing to draw. The description in `module.ts` is for agents. A test fails if a type has no entry.
+`gallery.tsx` exports a `gallery` with an entry for each widget type: its group, a few words for the owner, and an icon for when there is nothing to draw. The description in `module.ts` is for agents. A test fails if a type has no entry.
 
 The picture is the widget itself, drawn small. `settings` fills it in, and `own` names the command that finds the owner's things to show. `own.sample` gives made-up answers for a deck that has none yet. Set `noPreview` for a type that should not run before it is saved. `suggested` puts it on the first shelf, lowest first.
 

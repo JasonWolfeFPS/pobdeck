@@ -923,9 +923,6 @@
     outline-offset: 2px;
     border-radius: var(--pds-radius-sm);
   }
-  .deck-sidebar-toggle {
-    display: none;
-  }
   /* Panes side by side, which each scroll by themselves. */
   @media (min-width: 48rem) {
     .deck-app[data-fills]:has(> .deck-notes) {
@@ -2441,13 +2438,6 @@
     background: transparent;
   }
 
-  /* The last seven days of a habit. */
-  .deck-days {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: var(--pds-space-1);
-    max-width: calc(var(--pds-space-16) * 6);
-  }
   .deck-habits-card {
     padding: var(--pds-space-2) 0;
     overflow-x: auto;

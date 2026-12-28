@@ -1,23 +1,22 @@
-import { gallery } from './gallery.js'
 import { plural, t } from '../../app/language.js'
 import { NotebookText } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type SubmitEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
 import { askToRefresh } from '../../app/changes.js'
 import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
 import { describe, formatTime } from '../../app/format.js'
+import { lazyScreen } from '../../app/lazy.js'
 import { withoutMarks } from '../../shared/markdown.js'
 import { dailyId } from './daily.js'
-import { exportedNotes } from './export.js'
 import { MAX_TEXT, MAX_TITLE } from './limits.js'
 import { NoteBody } from './note-body.js'
 import { NoteEditor, SaveStatus } from './note-editor.js'
 import { addressOf, inTree, usePages, type Note } from './notes.js'
-import { NotesScreen } from './screen.js'
+import { PageLink } from './page-link.js'
 import { captureNote, isStarted, startNote, useSession } from './session.js'
-import { PageLink } from './sidebar.js'
-import { writeVault } from './vault.js'
+
+const NotesScreen = lazyScreen(() => import('./screen.js').then((module) => module.NotesScreen))
 
 /** Longer notes are cut short in a list, with a link to the rest. */
 const isLong = (text: string) => text.length > 900 || text.split('\n').length > 16
@@ -199,7 +198,7 @@ function CaptureWidget() {
   const [said, setSaid] = useState('')
   const { busy, run } = useAction()
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     void run(async () => {
       setText('')
@@ -307,7 +306,6 @@ function NotePicker({
 }
 
 export default {
-  gallery,
   widgets: {
     notes: NotesWidget,
     note_pinned: PinnedWidget,
@@ -323,11 +321,15 @@ export default {
   },
   results: { note: { label: 'Note', address: addressOf } },
   dayPage: { label: 'Daily note', address: (date) => addressOf(dailyId(date)) },
-  exportFiles: (records, pictures) =>
-    writeVault(
-      exportedNotes(records),
-      new Map([...pictures].map(([id, path]) => [id, `../${path}`])),
-    ).map(({ path, text }) => ({ path: `notes/${path}`, text })),
+  async exportFiles(records, pictures) {
+    const [{ exportedNotes }, { writeVault }] = await Promise.all([
+      import('./export.js'),
+      import('./vault.js'),
+    ])
+    const paths = new Map([...pictures].map(([id, path]) => [id, `../${path}`]))
+    const files = writeVault(exportedNotes(records), paths)
+    return files.map(({ path, text }) => ({ path: `notes/${path}`, text }))
+  },
   editors: { note: NotePicker, note_tag: TagPicker },
   linkTargets: {
     label: 'Or a note',

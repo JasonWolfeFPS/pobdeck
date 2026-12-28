@@ -4,7 +4,6 @@ import { addDays, startOfWeek, WEEKDAYS } from '../../shared/dates.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import {
   checkRoom,
-  findRecord,
   findRecords,
   listRecords,
   type RecordType,

@@ -182,19 +182,12 @@
 }
 
 @layer components {
-  .pds-scroll-area {
-    overflow: auto;
-  }
-  :is(.pds-scroll-area, .pds-textarea) {
+  .pds-textarea {
     scrollbar-width: thin;
     scrollbar-color: var(--pds-scrollbar) transparent;
   }
-  :is(.pds-scroll-area, .pds-textarea):is(:hover, :focus-within) {
+  .pds-textarea:is(:hover, :focus-within) {
     scrollbar-color: var(--pds-scrollbar-hover) transparent;
-  }
-  .pds-scroll-area:focus-visible {
-    outline: 2px solid var(--pds-ring);
-    outline-offset: 2px;
   }
 
   .pds-icon-tile {

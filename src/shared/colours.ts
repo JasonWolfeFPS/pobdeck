@@ -13,3 +13,15 @@ export const LABEL_COLOURS = [
   'pink',
 ] as const
 export type LabelColour = (typeof LABEL_COLOURS)[number]
+
+/** What each is called, in English. */
+export const COLOUR_NAMES = {
+  grey: 'Grey',
+  blue: 'Blue',
+  green: 'Green',
+  amber: 'Amber',
+  red: 'Red',
+  teal: 'Teal',
+  violet: 'Violet',
+  pink: 'Pink',
+} as const satisfies Record<LabelColour, string>

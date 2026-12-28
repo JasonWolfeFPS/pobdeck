@@ -1,12 +1,11 @@
 import { t } from '../../app/language.js'
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { Comments } from '../../app/comments.js'
 import { useDeck } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
 import { ColourSelect, Field, WeekdayPicker } from '../../app/fields.js'
-import type { LabelColour } from '../../shared/colours.js'
 import type { Habit, HabitFields } from './habits.js'
 
 const NEW: HabitFields = { name: '', colour: 'green', every: 'day', weekdays: [], target: 1 }
@@ -37,7 +36,7 @@ export function HabitDialog({
       await refresh()
       close()
     })
-  function submit(event: FormEvent, close: () => void) {
+  function submit(event: SubmitEvent, close: () => void) {
     event.preventDefault()
     const now = JSON.stringify([form, established])
     if (habit && now === start) close()

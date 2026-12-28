@@ -1,28 +1,16 @@
 import { z } from 'zod'
 import { MARKDOWN } from '../../shared/markdown.js'
-import { LABEL_COLOURS } from '../../shared/colours.js'
+import { COLOUR_NAMES, LABEL_COLOURS } from '../../shared/colours.js'
 import { PAGE_ICON } from '../../shared/page-icons.js'
 import { pageIcon } from '../../worker/commands/icons.js'
 import { defineModule } from '../../worker/modules.js'
 
 const text = (title: string, max: number) => z.string().trim().max(max).meta({ title })
 
-const labelColour = z
-  .enum(LABEL_COLOURS)
-  .default('blue')
-  .meta({
-    title: 'Colour',
-    labels: {
-      grey: 'Grey',
-      blue: 'Blue',
-      green: 'Green',
-      amber: 'Amber',
-      red: 'Red',
-      teal: 'Teal',
-      violet: 'Violet',
-      pink: 'Pink',
-    },
-  })
+const labelColour = z.enum(LABEL_COLOURS).default('blue').meta({
+  title: 'Colour',
+  labels: COLOUR_NAMES,
+})
 
 export default defineModule({
   name: 'deck',

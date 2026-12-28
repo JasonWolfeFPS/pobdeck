@@ -222,12 +222,6 @@ export function deckFromRows(
   })
 }
 
-/** Every dashboard as the page shows it, with its widgets in reading order. */
-export async function readDeck(db: D1Database, order: readonly string[]) {
-  const [dashboards, widgets] = await db.batch<Row>([...prepareDeck(db)])
-  return deckFromRows(dashboards!.results, widgets!.results, order)
-}
-
 async function checkDashboard(db: D1Database, id: string) {
   if ((await findRecord(db, dashboardType, id)).deletedAt !== null) {
     throw new CommandError('conflict', 'This dashboard is in the trash. Restore it first.')

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type Settings } from './api.js'
 import { useCommand, useDeck } from './deck.js'
@@ -138,7 +138,7 @@ function AgentEmailForm({ saved }: { saved: AgentEmailSettings }) {
   const changed = name !== saved.name || to !== saved.to || from !== saved.from
   const busy = saving.busy || testing.busy
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     void saving.run(async () => {
       await runCommand('agent_email_update', { version: saved.version, name, to, from })

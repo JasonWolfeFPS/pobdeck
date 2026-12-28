@@ -158,8 +158,6 @@ export interface ModuleUi {
   title?: Message
   // Each component knows the settings of its own type, which the Worker has checked.
   widgets?: Record<string, ComponentType<{ widget: Widget<any> }>>
-  /** How each of its widget types looks where the owner chooses one. */
-  gallery?: Record<string, GalleryEntry>
   /** For widget types with an `overflow` setting, the address of the page that has everything. */
   more?: Record<string, (settings: any) => string>
   /** Widget types that draw their own title, or none. */
@@ -214,7 +212,7 @@ export interface ExportedRecord {
 export type ExportFiles = (
   records: Record<string, ExportedRecord[]>,
   pictures: Map<string, string>,
-) => { path: string; text: string }[]
+) => Promise<{ path: string; text: string }[]>
 
 export interface LinkTargets {
   label: Message

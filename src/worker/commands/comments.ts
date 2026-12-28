@@ -173,12 +173,6 @@ export async function finishWaiting(
   }))
 }
 
-/** For `deck_overview`: what still has to be dealt with, oldest first, with the start of each. */
-export async function readWaiting(db: D1Database, off: ReadonlySet<string>) {
-  const { results } = await prepareWaiting(db).all<Row>()
-  return finishWaiting(db, results, off)
-}
-
 /**
  * Deleting an item withdraws what the owner asked for on it. If an agent brings the item back, in any
  * way, the owner has not asked again.

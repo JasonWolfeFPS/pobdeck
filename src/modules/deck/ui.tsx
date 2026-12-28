@@ -1,4 +1,3 @@
-import { gallery } from './gallery.js'
 import { locale, plural, t } from '../../app/language.js'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
@@ -7,7 +6,8 @@ import { useDeck, type ModuleUi } from '../../app/deck.js'
 import { TONES } from '../../app/icons.js'
 import type { LabelColour } from '../../shared/colours.js'
 import { Markdown, MarkdownLine } from '../../app/markdown.js'
-import { PageIcon, PageIconInput } from '../../app/page-icon.js'
+import { lazyView } from '../../app/lazy.js'
+import { PageIcon } from '../../app/page-icon.js'
 import { Stat } from '../../app/stat.js'
 import { datePart } from '../../app/times.js'
 import { daysBetween } from '../../shared/dates.js'
@@ -169,9 +169,12 @@ function ChartWidget({
   return <Chart {...widget.settings} />
 }
 
+const PageIconInput = lazyView(() =>
+  import('../../app/icon-picker.js').then((module) => module.PageIconInput),
+)
+
 export default {
   editors: { icon: PageIconInput },
-  gallery,
   widgets: {
     text: TextWidget,
     number: NumberWidget,

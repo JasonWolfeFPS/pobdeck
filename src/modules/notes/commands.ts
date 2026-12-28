@@ -16,7 +16,6 @@ import {
 } from '../../worker/commands/store.js'
 import { readToday } from '../../worker/commands/settings.js'
 import { excerpt } from '../../worker/commands/text.js'
-import { anyRecord } from '../../worker/modules.js'
 import { blocksOf, editBlocks } from './blocks.js'
 import { dailyId, fillIn, longDate } from './daily.js'
 import { readFile } from './files.js'

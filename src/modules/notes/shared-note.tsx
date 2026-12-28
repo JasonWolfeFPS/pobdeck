@@ -1,5 +1,5 @@
 import { t } from '../../app/language.js'
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { useDeck } from '../../app/deck.js'
 import { Field } from '../../app/fields.js'
@@ -16,7 +16,7 @@ export function SharedNote({ path }: { path: string }) {
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     void run(async () => {
       await addOnce({ id, ...shared })

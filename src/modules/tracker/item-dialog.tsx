@@ -1,5 +1,5 @@
 import { t } from '../../app/language.js'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type SubmitEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
@@ -173,7 +173,7 @@ function ItemForm({
   const groupList = useId()
   const set = (changed: Partial<ItemFields>) => setForm({ ...form, ...changed })
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     if (item && JSON.stringify(form) === start) return close()
     void run(async () => {

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { LABEL_COLOURS } from '../../shared/colours.js'
+import { COLOUR_NAMES, LABEL_COLOURS } from '../../shared/colours.js'
 import { parsePath, TESTS } from '../../shared/live.js'
 import { PAGE_ICON } from '../../shared/page-icons.js'
 import { pageIcon } from '../../worker/commands/icons.js'
@@ -34,17 +34,6 @@ const reading = z
   .describe('Add a connection under Settings > Live data.')
   .meta({ title: 'Read from', optionsFrom: { command: 'live_sources', list: 'readings' } })
 
-const COLOURS = {
-  grey: 'Grey',
-  blue: 'Blue',
-  green: 'Green',
-  amber: 'Amber',
-  red: 'Red',
-  teal: 'Teal',
-  violet: 'Violet',
-  pink: 'Pink',
-}
-
 const rules = z
   .array(
     z.strictObject({
@@ -72,7 +61,7 @@ const rules = z
       colour: z
         .enum(['none', ...LABEL_COLOURS])
         .default('none')
-        .meta({ title: 'Colour', labels: { none: 'No colour', ...COLOURS } }),
+        .meta({ title: 'Colour', labels: { none: 'No colour', ...COLOUR_NAMES } }),
     }),
   )
   .max(10)
@@ -362,7 +351,7 @@ export default defineModule({
         colour: z
           .enum(['none', ...LABEL_COLOURS])
           .default('none')
-          .meta({ title: 'Colour', labels: { none: 'The theme’s colour', ...COLOURS } }),
+          .meta({ title: 'Colour', labels: { none: 'The theme’s colour', ...COLOUR_NAMES } }),
         unit: text('Unit', 20).default('').describe('Shown after each number.'),
         low: text('Lowest on the scale', 20)
           .regex(/^(-?\d+(\.\d+)?)?$/, 'Use a number, or leave it empty.')

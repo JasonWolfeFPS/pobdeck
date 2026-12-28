@@ -43,8 +43,10 @@ async function collect(onProgress: (text: string) => void): Promise<ZipFile[]> {
       else throw new Error(t('A picture could not be read, so nothing was saved. Try again.'))
     }
   }
-  for (const { path, text } of exporters.flatMap((write) => write(records, pictures))) {
-    files.push({ name: path, bytes: encode(text) })
+  for (const write of exporters) {
+    for (const { path, text } of await write(records, pictures)) {
+      files.push({ name: path, bytes: encode(text) })
+    }
   }
   const data = { format: 'pobdeck-export-1', at: new Date().toISOString(), missing, records }
   return [

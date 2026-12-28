@@ -1,6 +1,6 @@
 import { t } from '../../app/language.js'
 import { useEffect, useState } from 'react'
-import { WaitingComments } from '../../app/comments.js'
+import { WaitingComments } from '../../app/waiting-comments.js'
 import { useCommand } from '../../app/deck.js'
 import type { AgendaItem } from '../../app/agenda.js'
 import { datePart } from '../../app/times.js'

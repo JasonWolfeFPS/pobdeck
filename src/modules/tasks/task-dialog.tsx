@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { Comments } from '../../app/comments.js'
@@ -69,7 +69,7 @@ export function TaskDialog({
       await refresh()
       close()
     })
-  function submit(event: FormEvent, close: () => void) {
+  function submit(event: SubmitEvent, close: () => void) {
     event.preventDefault()
     if (Object.keys(changed).length === 0) close()
     else void finish(() => updateTask(task, changed), close)

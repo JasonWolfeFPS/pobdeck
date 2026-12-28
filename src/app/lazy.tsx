@@ -31,7 +31,7 @@ export function loadTheRest(): () => void {
 export function lazyView<Props extends object>(
   load: () => Promise<ComponentType<Props>>,
   waiting: () => ReactNode = () => null,
-): ComponentType<Props> {
+): (props: Props) => ReactNode {
   let here: ComponentType<Props> | null = null
   const fetchIt = async () => (here ??= await load())
   loaders.add(fetchIt)
@@ -56,6 +56,12 @@ export function lazyView<Props extends object>(
     return View ? <View {...props} /> : waiting()
   }
 }
+
+const Loading = () => <p className="pds-hint">{t('Loading…')}</p>
+
+/** A page that is fetched when it is first shown. */
+export const lazyScreen = <Props extends object>(load: () => Promise<ComponentType<Props>>) =>
+  lazyView(load, Loading)
 
 /** Keeps a lazy dialog inside a fallback boundary that can retry or close if loading fails. */
 export function LazyDialog({ onClose, children }: { onClose: () => void; children: ReactNode }) {

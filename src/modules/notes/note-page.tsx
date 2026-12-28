@@ -11,7 +11,7 @@ import { Field } from '../../app/fields.js'
 import { describe, formatTime } from '../../app/format.js'
 import { Menu } from '../../app/menu.js'
 import { addPicture, settingEditors } from '../../app/modules.js'
-import { PageIconInput } from '../../app/page-icon.js'
+import { PageIconInput } from '../../app/icon-picker.js'
 import { addRecent } from '../../app/recent.js'
 import { useRemembered } from '../../app/remembered.js'
 import { useIsPhone, useMedia } from '../../app/window.js'
@@ -28,7 +28,8 @@ import { addressOf, pagesAround, type Note, type Page, type Tag, type Template }
 import { ParentPicker } from './parent-picker.js'
 import type { NoteSession } from './saving.js'
 import { useSession, useSessionState } from './session.js'
-import { openNew, PageLink } from './sidebar.js'
+import { PageLink } from './page-link.js'
+import { openNew } from './sidebar.js'
 import { NoteTags, useOrganise } from './tags-input.js'
 
 /** Whether the note has the window to itself. */

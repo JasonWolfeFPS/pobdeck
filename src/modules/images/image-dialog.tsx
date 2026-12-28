@@ -1,5 +1,5 @@
 import { t } from '../../app/language.js'
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
@@ -29,7 +29,7 @@ export function ImageDialog({
       await refresh()
       close()
     })
-  function submit(event: FormEvent, close: () => void) {
+  function submit(event: SubmitEvent, close: () => void) {
     event.preventDefault()
     if (name === image.name && alt === image.alt) close()
     else finish({ action: 'update', name, alt }, close)

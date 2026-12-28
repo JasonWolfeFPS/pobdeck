@@ -1,4 +1,4 @@
-import { LABEL_COLOURS, type LabelColour } from '../../shared/colours.js'
+import type { LabelColour } from '../../shared/colours.js'
 import { addDays, nextDate, weekdayOf, type Repeat } from '../../shared/dates.js'
 import type { FeedEvent } from './ics.js'
 import { datesOf, newBudget } from './rules.js'
@@ -31,7 +31,6 @@ export interface OwnEvent {
   /** Dates of a repeat to leave out. */
   skip: string[]
 }
-export { LABEL_COLOURS }
 
 const MAX_EACH = 400
 /** A day of the owner's own events takes far longer than a step of a rule, and 5,000 can repeat. */

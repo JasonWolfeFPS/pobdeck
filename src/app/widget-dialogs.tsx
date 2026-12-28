@@ -1,4 +1,11 @@
-import { useDeferredValue, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  useDeferredValue,
+  useEffect,
+  useId,
+  useState,
+  type SubmitEvent,
+  type ReactNode,
+} from 'react'
 import { type LabelColour } from '../shared/colours.js'
 import { COLUMNS, findSpace } from '../shared/grid.js'
 import type { Height, Style } from '../shared/look.js'
@@ -15,8 +22,9 @@ import { Dialog } from './dialog.js'
 import { ColourPicker, Field } from './fields.js'
 import { Segments } from './filter-group.js'
 import { inSentence, t, type Message } from './language.js'
-import { gallery, isModuleOff, moduleOfWidget, moduleTitle } from './modules.js'
-import { IconSelect } from './page-icon.js'
+import { gallery } from './galleries.js'
+import { isModuleOff, moduleOfWidget, moduleTitle } from './modules.js'
+import { IconSelect } from './icon-picker.js'
 import { initialValue, isComplete, SettingsFields, withoutBlanks } from './settings-form.js'
 import { WidgetPicture } from './widget-content.js'
 import { pictured, titleOf, WidgetGallery, type Shelf } from './widget-gallery.js'
@@ -308,7 +316,7 @@ function WidgetForm(props: {
   const titleId = useId()
   const tidy = withoutBlanks(type.settings, settings)
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     void run(async () => {
       await props.save({ title, settings: tidy, ...look }, width)

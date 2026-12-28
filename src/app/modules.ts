@@ -30,11 +30,6 @@ export const moreAddresses = Object.assign({}, ...modules.map(({ more }) => more
   ModuleUi['more']
 >
 
-export const gallery: NonNullable<ModuleUi['gallery']> = Object.assign(
-  {},
-  ...modules.map((ui) => ui.gallery),
-)
-
 export const screens = modules.flatMap(({ screen }) => screen ?? [])
 
 /** What the owner knows a module as: the name of its page, or of its part of Settings. */

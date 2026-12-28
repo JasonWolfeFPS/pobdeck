@@ -14,7 +14,6 @@ import { useState, type DragEvent, type ReactNode } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { useDeck } from '../../app/deck.js'
 import { ColourLabel } from '../../app/fields.js'
-import { PageIcon } from '../../app/page-icon.js'
 import { useRemembered } from '../../app/remembered.js'
 import { dailyId } from './daily.js'
 import { openDay } from './day.js'
@@ -27,27 +26,12 @@ import {
   type Tag,
   type TreePage,
 } from './notes.js'
-import { startNote, useOpenTitle, useUnsaved } from './session.js'
+import { PageLink } from './page-link.js'
+import { startNote, useUnsaved } from './session.js'
 import { useOrganise } from './tags-input.js'
 
 export const openNew = (start: object = {}) => {
   window.location.hash = addressOf(startNote(start))
-}
-
-export function PageLink({ page, current = false }: { page: Page; current?: boolean }) {
-  // The open note is called what its page says, which the deck may not have yet.
-  const title = useOpenTitle(page.id)
-  return (
-    <a
-      href={addressOf(page.id)}
-      className="deck-page-link"
-      aria-current={current ? 'page' : undefined}
-      draggable={false}
-    >
-      <PageIcon icon={page.icon || 'note'} />
-      <span>{title || page.title}</span>
-    </a>
-  )
 }
 
 /** What starts folded can be opened, and stays as it was left. */
