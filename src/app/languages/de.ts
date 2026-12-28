@@ -1016,7 +1016,6 @@ addresses and keys of your connections for live data.
     'Beschreibung des Bildes, für Menschen, die es nicht sehen können',
   'Describe this picture': 'Dieses Bild beschreiben',
   'Formatting for the selected words': 'Formatierung für die ausgewählten Wörter',
-  'Edit link': 'Link bearbeiten',
   'Change link': 'Link ändern',
   'Add link': 'Link hinzufügen',
   'Remove link': 'Link entfernen',

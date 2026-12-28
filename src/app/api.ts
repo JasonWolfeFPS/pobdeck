@@ -1,3 +1,4 @@
+import type { Actor } from './format.js'
 import type { ModuleName, PageChoice } from '../shared/pages.js'
 import type { LabelColour } from '../shared/colours.js'
 import type { Box } from '../shared/grid.js'
@@ -6,11 +7,7 @@ import type { LanguageSetting } from '../shared/language.js'
 import type { Colours, Corners } from '../shared/theme.js'
 import { t, translate } from './language.js'
 
-export interface Actor {
-  name: string
-  via: 'ui' | 'mcp'
-  client: string | null
-}
+export type { Actor } from './format.js'
 export type Appearance = 'system' | 'light' | 'dark'
 export interface Settings {
   name: string

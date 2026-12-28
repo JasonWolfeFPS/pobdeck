@@ -84,12 +84,18 @@ export async function resolveTheme(db: D1Database, id: string) {
   return resolveThemeRow(row)
 }
 
-function checkContrast(theme: CustomTheme): CustomTheme {
+/** `before` is the theme that is being changed. What was already hard to see in it may stay. */
+function checkContrast(theme: CustomTheme, before?: CustomTheme): CustomTheme {
   const problems = (['light', 'dark'] as const).flatMap((mode) =>
-    contrastProblems(theme[mode]).map(
-      ({ front, back, ratio, needed }) =>
-        `${mode}: ${front} on ${back} is ${ratio}, and needs ${needed}.`,
-    ),
+    contrastProblems(theme[mode])
+      .filter(
+        ({ front, back }) =>
+          theme[mode][front] !== before?.[mode][front] || theme[mode][back] !== before[mode][back],
+      )
+      .map(
+        ({ front, back, ratio, needed }) =>
+          `${mode}: ${front} on ${back} is ${ratio}, and needs ${needed}.`,
+      ),
   )
   if (problems.length === 0) return theme
   throw new CommandError(
@@ -157,6 +163,7 @@ export const themeEdit = defineWrite({
         light: { ...before.data.light, ...changes.light },
         dark: { ...before.data.dark, ...changes.dark },
       }),
+      before.data,
     )
     const theme = toTheme(draft.update(themeType, before, target.version, data))
     return { summary: 'Edited a theme', result: { theme } }

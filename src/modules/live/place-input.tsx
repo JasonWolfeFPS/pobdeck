@@ -52,7 +52,8 @@ export const PlaceInput: SettingEditor = ({ id, value, onChange }) => {
   }, [isChosen])
 
   useEffect(() => {
-    if (index >= 0) document.getElementById(`${listId}-${index}`)?.scrollIntoView({ block: 'nearest' })
+    if (index >= 0)
+      document.getElementById(`${listId}-${index}`)?.scrollIntoView({ block: 'nearest' })
   }, [listId, index])
 
   function choose(place: string) {

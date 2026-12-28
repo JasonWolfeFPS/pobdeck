@@ -1023,7 +1023,6 @@ les clés de vos connexions n’y sont pas.
     'Description de l’image, pour les personnes qui ne la voient pas',
   'Describe this picture': 'Décrire cette image',
   'Formatting for the selected words': 'Mise en forme des mots sélectionnés',
-  'Edit link': 'Modifier le lien',
   'Change link': 'Modifier le lien',
   'Add link': 'Ajouter le lien',
   'Remove link': 'Retirer le lien',

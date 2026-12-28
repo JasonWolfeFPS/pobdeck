@@ -52,7 +52,12 @@ describe('cached Intl formatters output parity', () => {
         }),
       )
       expect(
-        datePart('2026-06-15', { weekday: 'short', day: 'numeric', month: 'short', year: undefined }),
+        datePart('2026-06-15', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          year: undefined,
+        }),
         locale,
       ).toBe(
         new Date('2026-06-15T00:00:00Z').toLocaleDateString(locale, {
@@ -64,7 +69,12 @@ describe('cached Intl formatters output parity', () => {
         }),
       )
       expect(
-        datePart('2025-12-31', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+        datePart('2025-12-31', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }),
         locale,
       ).toBe(
         new Date('2025-12-31T00:00:00Z').toLocaleDateString(locale, {

@@ -300,7 +300,7 @@ Completing a task that repeats creates the next one, due on the first date in it
 
 What counts as today depends on the time zone and the hour a new day starts, under **Settings > General** on the page. They start as Europe/London and midnight.
 
-On a touch screen, open a task to move it to another column. Dragging needs a mouse, and arrow keys work from a task's handle. A deck holds up to 1,000 open tasks.
+Drag a task with a mouse, or press its handle for a menu that moves it, which works on a touch screen too. Arrow keys also work from the handle. A deck holds up to 1,000 open tasks.
 
 ## Search
 
@@ -403,7 +403,7 @@ HTML is shown as text, and never runs. Pictures from the deck are shown. One fro
 
 Choose **Edit** on a dashboard to move, change or delete widgets. **Add widget**, beside it, opens a gallery with a picture of each kind, made from your own things if you have some.
 
-Widgets are as tall as their content. Drag a widget's corner to choose a height instead, and it scrolls, on phones too. Charts, embeds and custom HTML always have a chosen height, but grow on a phone if they need to. Under **Look** in a widget's edit form, you can go back to fitting the content, add an icon, or show the widget in a coloured box or none. The icon list starts with the usual ones, and its search finds over 2,000 more from [Lucide](https://lucide.dev/icons). Agents can use any of them by name. Choose **Fill the page** there to have a widget take the free space beside it and down to the bottom of the window, which suits a room or an embedded page. Agents can set the same things.
+Widgets are as tall as their content. Drag a widget's corner, or press it for a menu, to choose a height instead, and it scrolls, on phones too. Charts, embeds and custom HTML always have a chosen height, but grow on a phone if they need to. Under **Look** in a widget's edit form, you can go back to fitting the content, add an icon, or show the widget in a coloured box or none. The icon list starts with the usual ones, and its search finds over 2,000 more from [Lucide](https://lucide.dev/icons). Agents can use any of them by name. Choose **Fill the page** there to have a widget take the free space beside it and down to the bottom of the window, which suits a room or an embedded page. Agents can set the same things.
 
 For tracked items and today’s habits with a chosen height, **If it does not all fit** can show a **More** button in place of the scroll bar. It opens the Tracker or Habits page.
 

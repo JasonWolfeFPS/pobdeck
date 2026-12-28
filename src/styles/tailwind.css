@@ -36,7 +36,6 @@
   --color-hover: var(--pds-hover);
   --color-active: var(--pds-active);
   --color-selected: var(--pds-selected);
-  --color-selected-border: var(--pds-selected-border);
   --color-disabled: var(--pds-disabled);
   --color-disabled-foreground: var(--pds-disabled-foreground);
   --color-overlay: var(--pds-overlay);

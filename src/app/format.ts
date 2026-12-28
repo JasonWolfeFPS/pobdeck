@@ -2,7 +2,7 @@ import { daysBetween } from '../shared/dates.js'
 import { locale, t } from './language.js'
 import { datePart, dateTimeFormat } from './times.js'
 
-interface Actor {
+export interface Actor {
   name: string
   via: 'ui' | 'mcp'
   client: string | null

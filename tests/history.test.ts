@@ -502,4 +502,3 @@ describe('stored change titles', () => {
     expect(withStoredTitles).toEqual(withLegacyFallback)
   })
 })
-

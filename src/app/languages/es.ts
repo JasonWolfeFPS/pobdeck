@@ -1003,7 +1003,6 @@ addresses and keys of your connections for live data.
     'Descripción de la imagen, para quien no pueda verla',
   'Describe this picture': 'Describir esta imagen',
   'Formatting for the selected words': 'Formato de las palabras seleccionadas',
-  'Edit link': 'Editar enlace',
   'Change link': 'Cambiar enlace',
   'Add link': 'Añadir enlace',
   'Remove link': 'Quitar enlace',

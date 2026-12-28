@@ -81,12 +81,7 @@ export function Heatmap({ habit, today, weeks }: { habit: Habit; today: string; 
 
   return (
     <div className="grid gap-2" data-colour={habit.colour}>
-      <div
-        className="deck-heatmap-scroll"
-        role="group"
-        aria-label={summary}
-        onBlur={handleBlur}
-      >
+      <div className="deck-heatmap-scroll" role="group" aria-label={summary} onBlur={handleBlur}>
         <svg
           className="deck-heatmap"
           width={width}
@@ -142,7 +137,8 @@ export function Heatmap({ habit, today, weeks }: { habit: Habit; today: string; 
       </div>
       <div className="deck-heatmap-footer">
         <p className="pds-hint">{summary}</p>
-        <p className="pds-hint deck-heatmap-readout" aria-live="polite">
+        {/* Each day says the same itself, so this is only for the eye. */}
+        <p className="pds-hint deck-heatmap-readout" aria-hidden="true">
           {readout}
         </p>
       </div>

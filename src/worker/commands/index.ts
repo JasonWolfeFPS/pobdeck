@@ -90,11 +90,11 @@ async function readPageCore(
   const examples = examplesFromRow(results[2]!.results[0] as ExamplesRow)
   const theme = builtInTheme ?? resolveThemeRow(results[themeIndex]!.results[0] as Row | undefined)
   const trashCount =
-    trashIndex >= 0 ? ((results[trashIndex]!.results[0] as { total: number } | undefined)?.total ?? 0) : 0
+    trashIndex >= 0
+      ? ((results[trashIndex]!.results[0] as { total: number } | undefined)?.total ?? 0)
+      : 0
   const waitingComments =
-    waitingIndex >= 0
-      ? await finishWaiting(db, results[waitingIndex]!.results as Row[], off)
-      : []
+    waitingIndex >= 0 ? await finishWaiting(db, results[waitingIndex]!.results as Row[], off) : []
 
   return { dashboards, waitingComments, settings, theme, examples, trashCount }
 }

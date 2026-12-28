@@ -68,10 +68,14 @@ describe('custom HTML', () => {
   it('propagates widget title and valid language to outer and inner documents', async () => {
     const id = await add('html', { html: '<p>Bonjour</p>' }, 'Weather Summary')
     const page = await (await open(`${id}?lang=fr`)).text()
-    expect(page).toContain('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Weather Summary</title>')
+    expect(page).toContain(
+      '<!doctype html><html lang="fr"><meta charset="utf-8"><title>Weather Summary</title>',
+    )
     expect(page).toContain('<iframe title="Weather Summary" sandbox="allow-scripts" srcdoc="')
     const [, inner] = page.split('srcdoc="')
-    expect(inner).toContain('<!doctype html><html lang=&quot;fr&quot;><head><meta charset=&quot;utf-8&quot;><title>Weather Summary</title>')
+    expect(inner).toContain(
+      '<!doctype html><html lang=&quot;fr&quot;><head><meta charset=&quot;utf-8&quot;><title>Weather Summary</title>',
+    )
     expect(inner).toContain('</head><body><p>Bonjour</p></body></html>')
   })
 
@@ -79,7 +83,9 @@ describe('custom HTML', () => {
     const title = 'A & B </title><script>"x"</script>'
     const id = await add('html', { html: '<p>ok</p>' }, title)
     const page = await (await open(id)).text()
-    expect(page).toContain('<title>A &amp; B &lt;/title&gt;&lt;script&gt;"x"&lt;/script&gt;</title>')
+    expect(page).toContain(
+      '<title>A &amp; B &lt;/title&gt;&lt;script&gt;"x"&lt;/script&gt;</title>',
+    )
     expect(page).toContain(
       '<iframe title="A &amp; B </title><script>&quot;x&quot;</script>" sandbox="allow-scripts" srcdoc="',
     )
@@ -95,10 +101,14 @@ describe('custom HTML', () => {
     const id = await add('html', { html: '<p>Hi</p>' }, '   ')
     for (const query of ['', '?lang=xx', '?lang=" onclick="alert(1)']) {
       const page = await (await open(`${id}${query}`)).text()
-      expect(page).toContain('<!doctype html><html lang="en"><meta charset="utf-8"><title>Custom HTML</title>')
+      expect(page).toContain(
+        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Custom HTML</title>',
+      )
       expect(page).toContain('<iframe title="Custom HTML" sandbox="allow-scripts" srcdoc="')
       const [, inner] = page.split('srcdoc="')
-      expect(inner).toContain('<html lang=&quot;en&quot;><head><meta charset=&quot;utf-8&quot;><title>Custom HTML</title>')
+      expect(inner).toContain(
+        '<html lang=&quot;en&quot;><head><meta charset=&quot;utf-8&quot;><title>Custom HTML</title>',
+      )
     }
   })
 })

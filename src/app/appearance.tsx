@@ -23,7 +23,7 @@ const TOKENS: Record<ColourName, string[]> = {
   panel: ['panel', 'selected'],
   text: ['foreground'],
   secondaryText: ['muted-foreground', 'input-border', 'disabled-foreground'],
-  primary: ['primary', 'ring', 'selected-border'],
+  primary: ['primary', 'ring'],
   primaryText: ['primary-foreground'],
   border: ['border'],
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { contrast } from '../src/shared/theme.js'
-import { ok, refused } from './helpers.js'
+import { ok, refused, testEnv } from './helpers.js'
 
 const light = {
   background: '#f2f7f2',
@@ -144,6 +144,29 @@ describe('themes', () => {
       dark: { ...dark, primary: '#65b07f', primaryText: '#0c1810' },
     })
     expect(compliant.theme.light.primary).toBe('#237341')
+  })
+
+  it('lets a theme from before the stricter rule change in other ways', async () => {
+    const { theme } = await ok<{ theme: Theme }>('theme_edit', { action: 'add', ...forest })
+    const old = {
+      ...forest,
+      corners: 'round',
+      light: { ...light, primary: '#3d8b58', primaryText: '#000000' },
+    }
+    await testEnv.DB.prepare('UPDATE themes SET data = ?1 WHERE id = ?2')
+      .bind(JSON.stringify(old), theme.id)
+      .run()
+    const edit = (version: number, changes: object) => ({
+      action: 'update',
+      id: theme.id,
+      version,
+      ...changes,
+    })
+    const renamed = await ok<{ theme: Theme }>('theme_edit', edit(1, { name: 'Wood' }))
+    expect(renamed.theme.light.primary).toBe('#3d8b58')
+    // Colours that are changed have to be easy to see.
+    const pale = edit(2, { light: { primary: '#3e8b58' } })
+    await refused('theme_edit', pale, 400, /light: primary on background/)
   })
 
   it.each(['red', '#fff', 'url(https://evil.example)', '#00000000'])(

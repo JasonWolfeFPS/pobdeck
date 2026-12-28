@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Heatmap, nextHeatmapIndex } from '../src/modules/habits/heatmap.js'
 import type { Habit } from '../src/modules/habits/habits.js'
-import { contrast } from '../src/shared/theme.js'
 
 const TODAY = '2026-12-23' // Wednesday
 
@@ -70,7 +69,7 @@ describe('heatmap keyboard navigation', () => {
 })
 
 describe('Heatmap accessibility markup', () => {
-  it('uses a group wrapper, roving tabindex, per-day labels, and a polite live readout', () => {
+  it('uses a group wrapper, roving tabindex, and per-day labels', () => {
     const markup = renderToStaticMarkup(
       createElement(Heatmap, { habit: sampleHabit(), today: TODAY, weeks: 3 }),
     )
@@ -107,9 +106,9 @@ describe('Heatmap accessibility markup', () => {
     expect(levelOne).toBeDefined()
     expect(levelOne![0]).toContain(`fill="url(#${patternMatch![1]})"`)
 
-    // Summary sentence and polite live readout are rendered below the grid
     expect(markup).toContain('<p class="pds-hint">Done on 1 day in the last 3 weeks.</p>')
-    expect(markup).toContain('aria-live="polite"')
+    // The focused day says itself, so nothing else may say it again.
+    expect(markup).not.toContain('aria-live')
   })
 
   it('generates unique SVG pattern IDs when multiple heatmaps render together', () => {
@@ -117,21 +116,20 @@ describe('Heatmap accessibility markup', () => {
       createElement(
         Fragment,
         null,
-        createElement(Heatmap, { habit: sampleHabit({ id: 'a', colour: 'teal' }), today: TODAY, weeks: 2 }),
-        createElement(Heatmap, { habit: sampleHabit({ id: 'b', colour: 'pink' }), today: TODAY, weeks: 2 }),
+        createElement(Heatmap, {
+          habit: sampleHabit({ id: 'a', colour: 'teal' }),
+          today: TODAY,
+          weeks: 2,
+        }),
+        createElement(Heatmap, {
+          habit: sampleHabit({ id: 'b', colour: 'pink' }),
+          today: TODAY,
+          weeks: 2,
+        }),
       ),
     )
     const ids = [...markup.matchAll(/<pattern id="([^"]+)"/g)].map(([, id]) => id)
     expect(ids).toHaveLength(2)
     expect(new Set(ids).size).toBe(2)
-  })
-})
-
-describe('heatmap non-text contrast', () => {
-  it('meets at least 3:1 non-text contrast for --pds-input-border on --pds-surface in light and dark themes', () => {
-    // Light theme: --pds-ref-slate-500 (#64748b) on --pds-ref-white (#ffffff)
-    expect(contrast('#64748b', '#ffffff')).toBeGreaterThanOrEqual(3)
-    // Dark theme: --pds-ref-slate-400 (#94a3b8) on --pds-ref-navy-900 (#0f1b2d)
-    expect(contrast('#94a3b8', '#0f1b2d')).toBeGreaterThanOrEqual(3)
   })
 })

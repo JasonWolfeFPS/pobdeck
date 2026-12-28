@@ -49,11 +49,7 @@ export function Month({
           const isChosen = date === chosen
           const label = datePart(date, { weekday: 'long', day: 'numeric', month: 'long' })
           const count = plural(found.length, '1 event', '{count} events')
-          const ariaLabel = [
-            label,
-            isToday && isChosen && t('Selected'),
-            found.length > 0 && count,
-          ]
+          const ariaLabel = [label, isToday && isChosen && t('Selected'), found.length > 0 && count]
             .filter(Boolean)
             .join(', ')
           return (

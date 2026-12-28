@@ -60,7 +60,9 @@ export default defineModule({
   async overview({ db, today }) {
     const habits = await readHabits(db)
     const measured =
-      habits.length > 0 ? (await readHistory(db, habits, today)).map((entry) => measure(entry, today)) : []
+      habits.length > 0
+        ? (await readHistory(db, habits, today)).map((entry) => measure(entry, today))
+        : []
     return {
       today,
       dueToday: measured

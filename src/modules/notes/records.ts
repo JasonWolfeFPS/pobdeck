@@ -98,11 +98,7 @@ interface PageRow extends Omit<Page, 'tags' | 'favourite' | 'archived' | 'day'> 
   archived: number
 }
 
-function pagesFromRows(
-  results: readonly PageRow[],
-  orderRows: readonly Row[],
-  tags: Tags,
-): Page[] {
+function pagesFromRows(results: readonly PageRow[], orderRows: readonly Row[], tags: Tags): Page[] {
   const orders = parseRows(ORDER, orderRows)
   const live = new Map(results.map((row) => [row.id, row]))
   const places = new Map(
@@ -169,7 +165,10 @@ export async function readTagsAndPages(db: D1Database): Promise<{ tags: Tags; pa
     prepareListRecords(db, ORDER, 'live', MAX_PAGES),
   ])
   const tags = tagsFromRows(tagRows!.results as Row[])
-  return { tags, pages: pagesFromRows(pageRows!.results as PageRow[], orderRows!.results as Row[], tags) }
+  return {
+    tags,
+    pages: pagesFromRows(pageRows!.results as PageRow[], orderRows!.results as Row[], tags),
+  }
 }
 
 const preparePageRows = (db: D1Database) =>

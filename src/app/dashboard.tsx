@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import {
@@ -197,6 +198,11 @@ export function Dashboard({
   function startDrag(event: ReactPointerEvent, widget: Widget, mode: Mode) {
     if (busy || event.button !== 0 || !grid.current) return
     event.preventDefault()
+    // Pressing another handle keeps what was chosen for the first, like pressing anywhere else.
+    if (arrange && drag && drag.id !== widget.id) {
+      setArrange(null)
+      return save(drag)
+    }
     const anchor = event.currentTarget as HTMLElement
     const wasOpen = arrange?.id === widget.id && arrange.mode === mode
     anchor.focus()
@@ -248,7 +254,7 @@ export function Dashboard({
         save(latest)
       } else if (wasOpen) {
         setArrange(null)
-        setDrag(null)
+        save(drag)
       } else {
         setArrange({ id: widget.id, mode, kind, anchor })
       }
@@ -286,12 +292,18 @@ export function Dashboard({
     'aria-expanded': arrange?.id === widget.id && arrange.mode === mode,
     onPointerDown: (event: ReactPointerEvent) => startDrag(event, widget, mode),
     onKeyDown: (event: KeyboardEvent) => handleKey(event, widget, mode),
+    // A press is dealt with above. This is for the keyboard, and for screen readers and voice
+    // control, which click without one.
+    onClick: (event: MouseEvent<HTMLElement>) => {
+      if (busy || event.detail !== 0) return
+      setArrange({ id: widget.id, mode, kind, anchor: event.currentTarget })
+    },
     onBlur: () => {
       if (drag && !busy && !arrange) save(drag)
     },
   })
   const dragged = drag && layout.find((box) => box.id === drag.id)
-  const arrangedWidget = arrange ? widgets.find(({ id }) => id === arrange.id) ?? null : null
+  const arrangedWidget = arrange ? (widgets.find(({ id }) => id === arrange.id) ?? null) : null
   const arrangedName = arrangedWidget
     ? arrangedWidget.title ||
       translateSetting(arrangedWidget.type.charAt(0).toUpperCase() + arrangedWidget.type.slice(1))
@@ -385,11 +397,15 @@ export function Dashboard({
             save(drag)
             anchor.focus()
           }}
-          onCancel={(restoreFocus) => {
+          onLeave={() => {
+            setArrange(null)
+            save(drag)
+          }}
+          onCancel={() => {
             const anchor = arrange.anchor
             setArrange(null)
             setDrag(null)
-            if (restoreFocus) anchor.focus()
+            anchor.focus()
           }}
         />
       )}
@@ -409,6 +425,7 @@ function ArrangePopover({
   busy,
   onStep,
   onSave,
+  onLeave,
   onCancel,
 }: {
   name: string
@@ -419,7 +436,9 @@ function ArrangePopover({
   busy: boolean
   onStep: (columns: number, rows: number) => void
   onSave: () => void
-  onCancel: (restoreFocus: boolean) => void
+  /** Something else was pressed, which keeps what was chosen. */
+  onLeave: () => void
+  onCancel: () => void
 }) {
   const popover = useRef<HTMLDivElement>(null)
   const closing = useRef(false)
@@ -427,6 +446,7 @@ function ArrangePopover({
   useEffect(() => {
     const element = popover.current
     if (!element) return
+    closing.current = false
     // Open after the triggering pointerup finishes, or popover="auto" light-dismiss closes it immediately.
     const frame = requestAnimationFrame(() => {
       if (!element.isConnected || element.matches(':popover-open')) return
@@ -467,14 +487,14 @@ function ArrangePopover({
       aria-label={mode === 'move' ? t('Move {name}', { name }) : t('Resize {name}', { name })}
       className="deck-floating deck-arrange"
       onToggle={(event) => {
-        if (event.newState === 'closed' && !closing.current) onCancel(false)
+        if (event.newState === 'closed' && !closing.current) onLeave()
       }}
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return
         event.preventDefault()
         closing.current = true
         popover.current?.hidePopover()
-        onCancel(true)
+        onCancel()
       }}
     >
       <div className="deck-arrange-steps">
@@ -515,7 +535,7 @@ function ArrangePopover({
           onClick={() => {
             closing.current = true
             popover.current?.hidePopover()
-            onCancel(true)
+            onCancel()
           }}
         >
           {t('Cancel')}

@@ -53,22 +53,26 @@ const builtInThemes = [
   ['Fun Dark', { ...lightBase, ...darkBase, ...funLight, ...funDark }],
 ]
 
-test('built-in themes give --pds-selected-border >= 3:1 contrast and readable text on --pds-selected', () => {
+test('built-in themes keep --pds-primary visible around, and readable on, --pds-selected', () => {
   for (const [name, tokens] of builtInThemes) {
     const surface = resolve(tokens, '--pds-surface')
     const raised = resolve(tokens, '--pds-surface-raised')
     const selected = resolve(tokens, '--pds-selected')
-    const border = resolve(tokens, '--pds-selected-border')
+    const border = resolve(tokens, '--pds-primary')
     const foreground = resolve(tokens, '--pds-foreground')
     const muted = resolve(tokens, '--pds-muted-foreground')
 
     assert.ok(
       contrast(border, surface) >= 3,
-      `${name}: --pds-selected-border (${border}) vs --pds-surface (${surface}) < 3:1`,
+      `${name}: --pds-primary (${border}) vs --pds-surface (${surface}) < 3:1`,
     )
     assert.ok(
       contrast(border, raised) >= 3,
-      `${name}: --pds-selected-border (${border}) vs --pds-surface-raised (${raised}) < 3:1`,
+      `${name}: --pds-primary (${border}) vs --pds-surface-raised (${raised}) < 3:1`,
+    )
+    assert.ok(
+      contrast(border, selected) >= 4.5,
+      `${name}: --pds-primary (${border}) vs --pds-selected (${selected}) < 4.5:1`,
     )
     assert.ok(
       contrast(foreground, selected) >= 4.5,

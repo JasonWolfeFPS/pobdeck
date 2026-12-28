@@ -5,12 +5,15 @@ const formats = new Map<string, Intl.DateTimeFormat>()
 
 const SHORT_TIME: Intl.DateTimeFormatOptions = { timeStyle: 'short' }
 
-/** A cached `Intl.DateTimeFormat`, keyed by locale and sorted defined options. */
+/**
+ * Making a formatter is slow, so each is kept. One for local times is only good for the time zone
+ * it was made in, and a device can move to another while the page is open.
+ */
 export function dateTimeFormat(
   tag: string,
   options?: Intl.DateTimeFormatOptions,
 ): Intl.DateTimeFormat {
-  let key = tag
+  let key = options?.timeZone ? tag : `${tag}\0${new Date().getTimezoneOffset()}`
   if (options) {
     const names = Object.keys(options) as (keyof Intl.DateTimeFormatOptions)[]
     names.sort()

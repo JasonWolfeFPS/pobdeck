@@ -129,7 +129,7 @@ export function Toolbar({
     <div className="deck-toolbar" role="group" aria-label={t('Formatting')} {...keepFocus}>
       <FormatButtons editor={editor} buttons={BUTTONS} on={active.on} />
       <BoxButton
-        label={t(active.link ? 'Edit link' : 'Link')}
+        label={t(active.link ? 'Change link' : 'Link')}
         icon={Link}
         box="link"
         open={box}
@@ -259,7 +259,6 @@ function BoxButton({
       aria-label={label}
       title={label}
       data-active={on || undefined}
-      aria-haspopup="dialog"
       aria-expanded={open === box}
       onClick={() => setBox(open === box ? null : box)}
     >

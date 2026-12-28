@@ -17,7 +17,7 @@ export function Floating({
   at: () => DOMRect
   above?: boolean
   label: string
-  /** Called when something else is pressed, Escape is pressed, or focus leaves the popover. */
+  /** Called when something else is pressed, on Escape, and when focus moves elsewhere. */
   onLeave?: () => void
   /** Called after Escape closes the popover, to return focus where it belongs. */
   restoreFocus?: () => void
@@ -55,8 +55,9 @@ export function Floating({
     }
     const focusOut = (event: FocusEvent) => {
       if (!dismissOnFocusOut.current) return
+      // Nothing has the focus when a button turns itself off, such as while a picture uploads.
       const next = event.relatedTarget
-      if (next instanceof Node ? !element.contains(next) : document.hasFocus()) leave.current?.()
+      if (next instanceof Node && !element.contains(next)) leave.current?.()
     }
     window.addEventListener('scroll', move, { capture: true, passive: true })
     document.addEventListener('pointerdown', press)

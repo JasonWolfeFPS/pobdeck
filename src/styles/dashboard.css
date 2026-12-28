@@ -506,7 +506,6 @@
   .deck-nav-link[aria-current] {
     background: var(--pds-selected);
     color: var(--pds-primary);
-    box-shadow: inset 0 0 0 2px var(--pds-selected-border, var(--pds-ring));
   }
   .deck-nav-link:focus-visible {
     outline: 2px solid var(--pds-ring);
@@ -603,7 +602,9 @@
   }
   @media (min-width: 48rem) {
     html:has(.deck-edit-bar) {
-      scroll-padding-top: calc(var(--deck-edit-bar-height, var(--pds-space-16)) + var(--pds-space-4));
+      scroll-padding-top: calc(
+        var(--deck-edit-bar-height, var(--pds-space-16)) + var(--pds-space-4)
+      );
     }
     .deck-edit-bar {
       margin-inline: calc(-1 * var(--pds-space-8));
@@ -1162,7 +1163,6 @@
   }
   .deck-note-rows .pds-list-row[data-selected] {
     background: var(--pds-selected);
-    box-shadow: inset 0 0 0 2px var(--pds-selected-border, var(--pds-ring));
   }
   .deck-note-rows .deck-checkbox {
     align-self: center;
@@ -1304,10 +1304,7 @@
     letter-spacing: inherit;
     background: transparent;
     color: inherit;
-  }
-  .deck-note-title-input:focus-visible {
-    outline: 2px solid var(--pds-ring);
-    outline-offset: 2px;
+    outline: none;
   }
   .deck-note-title-input::placeholder {
     color: var(--pds-muted-foreground);
@@ -1431,13 +1428,9 @@
   .deck-fold[aria-expanded='true'] > svg {
     transform: rotate(90deg);
   }
-  .deck-fold:focus-visible {
+  :is(.deck-fold, .deck-menu-item):focus-visible {
     outline: 2px solid var(--pds-ring);
     outline-offset: -2px;
-  }
-  .deck-menu-item:focus-visible {
-    outline: 2px solid var(--pds-ring);
-    outline-offset: 1px;
   }
   :is(.deck-menu, .deck-floating, .deck-slash) {
     position: fixed;
@@ -1471,7 +1464,6 @@
   }
   .deck-menu-item:is(:hover, [aria-checked='true']) {
     background: var(--pds-selected);
-    box-shadow: inset 0 0 0 2px var(--pds-selected-border, var(--pds-ring));
   }
   .deck-menu-item[data-destructive] {
     color: var(--pds-danger);
@@ -1539,7 +1531,7 @@
   }
   .deck-icon-choice:has(:checked) {
     background: var(--pds-selected);
-    box-shadow: inset 0 0 0 2px var(--pds-selected-border, var(--pds-ring));
+    box-shadow: inset 0 0 0 2px var(--pds-primary);
   }
   .deck-icon-choice:has(:focus-visible) {
     outline: 2px solid var(--pds-ring);
@@ -1563,9 +1555,6 @@
   .deck-page-link:hover,
   .deck-page-link[aria-current] {
     background: var(--pds-selected);
-  }
-  .deck-page-link[aria-current] {
-    box-shadow: inset 0 0 0 2px var(--pds-selected-border, var(--pds-ring));
   }
   :is(.deck-page-link, .deck-tile):focus-visible {
     outline: 2px solid var(--pds-ring);
@@ -1766,7 +1755,7 @@
     }
     .deck-month-card .deck-month-days > [data-chosen] {
       background: var(--pds-selected);
-      box-shadow: inset 0 0 0 2px var(--pds-selected-border, var(--pds-ring));
+      box-shadow: inset 0 0 0 2px var(--pds-primary);
     }
   }
   .deck-calendar-side {
@@ -1958,10 +1947,6 @@
   .deck-editor[data-seamless] .ProseMirror {
     min-height: 40dvh;
     padding: 0;
-  }
-  .deck-editor[data-seamless] .ProseMirror:focus-visible {
-    outline: 2px solid var(--pds-ring);
-    outline-offset: 2px;
   }
   .deck-rich-text:has([data-seamless]) > .deck-toolbar {
     position: sticky;
@@ -2212,10 +2197,6 @@
     max-height: min(20rem, 50vh);
     overflow-y: auto;
   }
-  .deck-slash:focus-visible {
-    outline: 2px solid var(--pds-ring);
-    outline-offset: -2px;
-  }
   .deck-slash-item {
     display: flex;
     align-items: center;
@@ -2228,7 +2209,9 @@
   }
   .deck-slash-item:is(:hover, [aria-selected='true']) {
     background: var(--pds-selected);
-    box-shadow: inset 0 0 0 2px var(--pds-selected-border, var(--pds-ring));
+  }
+  .deck-slash-item[aria-selected='true'] {
+    box-shadow: inset 0 0 0 2px var(--pds-primary);
   }
   .deck-slash-item > .pds-hint {
     margin-inline-start: auto;
@@ -2576,7 +2559,7 @@
     margin-inline-end: auto;
   }
   .deck-heatmap rect[data-level] {
-    stroke: var(--pds-input-border);
+    stroke: var(--pds-border);
   }
   .deck-heatmap rect[data-level='0'] {
     fill: var(--pds-disabled);
@@ -3125,6 +3108,7 @@
   }
   .deck-places [role='option'][aria-selected='true'] {
     background: var(--pds-selected);
+    box-shadow: inset 0 0 0 2px var(--pds-primary);
   }
   .deck-credit:focus-visible {
     outline: 2px solid var(--pds-ring);
@@ -3641,7 +3625,7 @@
   }
   .deck-option[aria-selected='true'] {
     background: var(--pds-selected);
-    box-shadow: inset 0 0 0 2px var(--pds-selected-border, var(--pds-ring));
+    box-shadow: inset 0 0 0 2px var(--pds-primary);
   }
   .deck-option-icon > svg {
     width: var(--pds-icon-md, 1.25rem);
@@ -3716,16 +3700,7 @@
       background: Highlight;
       color: HighlightText;
     }
-    :is(
-      .deck-option[aria-selected='true'],
-      .deck-slash-item[aria-selected='true'],
-      .deck-menu-item[aria-checked='true'],
-      .deck-nav-link[aria-current],
-      .deck-page-link[aria-current],
-      .deck-note-rows .pds-list-row[data-selected],
-      .deck-icon-choice:has(:checked),
-      .deck-month-card .deck-month-days > [data-chosen]
-    ):not(:focus-visible) {
+    .deck-month-card .deck-month-days > [data-chosen] {
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }

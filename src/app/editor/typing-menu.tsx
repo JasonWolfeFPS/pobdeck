@@ -45,20 +45,15 @@ export function TypingMenu({
     if (at) placeBeside(element, at)
   }, [menu])
 
-  // Expose combobox popup semantics on the editor while the suggestion listbox is open.
+  // The editor stays a text box, because one that changes its role while somebody types is read out
+  // as if they had moved somewhere else.
   useEffect(() => {
     const text = editor.view.dom
-    text.setAttribute('role', 'combobox')
-    text.removeAttribute('aria-multiline')
     text.setAttribute('aria-haspopup', 'listbox')
-    text.setAttribute('aria-expanded', 'true')
     text.setAttribute('aria-autocomplete', 'list')
     text.setAttribute('aria-controls', id)
     return () => {
-      text.setAttribute('role', 'textbox')
-      text.setAttribute('aria-multiline', 'true')
       text.removeAttribute('aria-haspopup')
-      text.removeAttribute('aria-expanded')
       text.removeAttribute('aria-autocomplete')
       text.removeAttribute('aria-controls')
       text.removeAttribute('aria-activedescendant')
@@ -78,18 +73,8 @@ export function TypingMenu({
       id={id}
       popover="manual"
       role="listbox"
-      tabIndex={0}
       aria-label={t('Add')}
       className="deck-slash"
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return
-        event.preventDefault()
-        event.stopPropagation()
-        editor.commands.focus()
-        editor.view.dom.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
-        )
-      }}
     >
       {items.map((item, at) => (
         <Fragment key={`${item.group}:${item.label}:${at}`}>

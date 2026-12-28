@@ -1,7 +1,6 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { describe, expect, it, vi } from 'vitest'
 import { commands } from '../src/worker/commands/index.js'
-import { listedTypes } from '../src/worker/commands/trash.js'
 import { configuredEnv, ok, ORIGIN, refused, send, signToken, testEnv } from './helpers.js'
 
 /** What each command that only reads is asked for, if it needs anything. */
@@ -143,7 +142,8 @@ describe('the number of queries', () => {
     const deck = await counted('deck_overview', {})
     expect(page.queries).toBeLessThanOrEqual(5)
     expect(deck.queries).toBeLessThanOrEqual(15)
-    expect(page.result).toEqual({
+    const { activityIds: _, ...shown } = page.result
+    expect(shown).toEqual({
       dashboards: deck.result.dashboards,
       waitingComments: deck.result.waitingComments,
       settings: deck.result.settings,
@@ -162,8 +162,11 @@ describe('the number of queries', () => {
       return results.map(({ detail }) => detail).join('\n')
     }
 
-    for (const { table } of listedTypes) {
-      const detail = await plan(`SELECT COUNT(*) AS total FROM ${table} WHERE deleted_at IS NOT NULL`)
+    // Those that grow without limit. The others only ever have a few rows.
+    for (const table of ['tasks', 'notes', 'widgets', 'habit_check_ins', 'tracked_items']) {
+      const detail = await plan(
+        `SELECT COUNT(*) AS total FROM ${table} WHERE deleted_at IS NOT NULL`,
+      )
       expect(detail, `${table} trash count`).toContain(`USING COVERING INDEX ${table}_trash`)
     }
 

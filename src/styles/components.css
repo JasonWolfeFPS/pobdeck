@@ -678,7 +678,6 @@
   .pds-segment:is([aria-pressed='true'], [aria-current]) {
     background: var(--pds-selected);
     color: var(--pds-primary);
-    box-shadow: inset 0 0 0 2px var(--pds-selected-border, var(--pds-ring));
   }
   :is(.pds-segment, .pds-list-row):focus-visible {
     outline: 2px solid var(--pds-ring);
@@ -699,7 +698,6 @@
   }
   .pds-list-row[aria-current] {
     background: var(--pds-selected);
-    box-shadow: inset 0 0 0 2px var(--pds-selected-border, var(--pds-ring));
   }
   .pds-list-row-head {
     display: flex;
@@ -765,13 +763,6 @@
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
-    }
-    :is(
-      .pds-segment:is([aria-pressed='true'], [aria-current]),
-      .pds-list-row[aria-current]
-    ):not(:focus-visible) {
-      outline: 2px solid Highlight;
-      outline-offset: -2px;
     }
   }
 }

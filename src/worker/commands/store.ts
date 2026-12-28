@@ -101,7 +101,10 @@ export interface Row {
   deleted_at: string | null
 }
 
-export function parseRow<Data extends object>(type: RecordType<Data>, row: Row): StoredRecord<Data> {
+export function parseRow<Data extends object>(
+  type: RecordType<Data>,
+  row: Row,
+): StoredRecord<Data> {
   return {
     id: row.id,
     data: type.schema.parse(JSON.parse(row.data)),

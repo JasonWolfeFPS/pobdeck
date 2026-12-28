@@ -22,6 +22,7 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 
 - Each kind of record has its own table with the same columns, and is listed in `src/worker/commands/types.ts`. Undo and trash then work for it with no further code.
 - A write command puts its changes in a draft. The core saves the records, their history and the activity entry together, so a command cannot skip the log.
+- Each change keeps its record's title, so lists in History need not read whole records. Those from before December 2026 have none, and are still read.
 - Undo and restore follow the same limits as adding: they are refused if the deck would hold too much, lose its last dashboard, or have a note inside itself.
 - Permanent deletion is on the page only, a stated exception to the rules that agents can use every feature and every write is reversible. It removes the item and its history, and keeps a log entry with no content. A record type that is part of another sets `belongsTo`, so it goes too.
 - The page and the Worker share one set of layout rules, in `src/shared/grid.ts`, so agents read the positions the owner sees.
@@ -37,6 +38,8 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 - What was opened last, whether the side bar is folded and which calendars are hidden are kept in the browser, not in the deck. They belong to one screen, and logging them would fill History.
 - The gallery draws real widgets from the owner's things, so what is chosen looks like what is added. A new deck gets made-up examples.
 - The order of the dashboards and the modules that are off are in the settings, so each change is one entry in History. A dashboard keeps its place while it is in the trash.
+- The page loads with `page_overview`, which has only what it draws and the newest activity ids. `deck_overview` is for agents, and adds a summary of each module.
+- Parts of the page that ask for the same thing at once share the request. The answer is not kept, because a note saved while typing does not make the page load again, and a kept answer would show its older words.
 - Agents are not offered the tools of a module that is off. The page can still run its commands, because hiding them there is tidiness and not security.
 
 ## Dashboards, widgets and themes
@@ -44,7 +47,9 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 - Each widget has a desktop place, 12 columns wide, and an optional phone place, 4 columns wide. Until the phone layout is first arranged, it follows the desktop order at full width.
 - Deleting a dashboard leaves its widgets as they are, so restoring it brings them back.
 - Fun and Corporate are built in, with their values in `tokens.css`. The deck stores which theme is in use, and the colours of custom themes.
-- A custom theme sets eight colours each for light and dark, and round or square corners. Other shades are mixed from these. It is refused if text or buttons would be hard to see.
+- A custom theme sets eight colours each for light and dark, and round or square corners. Other shades are mixed from these. It is refused if text or buttons would be hard to see. The main colour is used for links, so it needs the contrast of text. A theme from before that rule can still be changed in other ways.
+- Pressing a handle without dragging opens a menu that moves or resizes in steps, for anyone who cannot drag. Pressing elsewhere keeps the change, as leaving the handle does with the arrow keys.
+- What is chosen has a ring only where its background is the one sign of it.
 - Custom HTML is served from `/frames/:id` in two nested sandboxed frames with their own content policy. The outer one stops the HTML from navigating itself to another site. Tested in Chromium only: fetch, images, pop-ups, frames and navigation to another address were all blocked. Not everything is: a script can add `<link rel="prerender">`, which Chromium requested in December 2026 whatever the policy said, and no header was found that stops it. So the HTML gets only what agents can read anyway.
 - The page's own policy allows frames from any `https` site, for embeds. An image address from an agent is fetched too. Both can carry text out of the deck, which the README says.
 - A dry run is part of the core, so every write has one, including those from modules.

@@ -78,7 +78,8 @@ describe('DeckLoader boot, refresh, and background checks', () => {
     const loader = new DeckLoader<LoaderOverview>({
       runCommand: async <Result>(name: string) => {
         calls.push(name)
-        if (name === 'page_overview') return makeOverview({ activityIds: [`act-${step}`] }) as Result
+        if (name === 'page_overview')
+          return makeOverview({ activityIds: [`act-${step}`] }) as Result
         if (name === 'activity_newest') return { ids: [`act-${step}`] } as Result
         throw new Error(`unexpected command ${name}`)
       },
