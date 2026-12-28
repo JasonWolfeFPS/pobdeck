@@ -1,6 +1,6 @@
 import { exports } from 'cloudflare:workers'
 import { errors } from 'jose'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createAccessAuthenticator, readAccessConfig } from '../src/worker/access.js'
 import type { DeckEnv } from '../src/worker/env.js'
 import { AUDIENCE, configuredEnv, countSaved, send, signToken } from './helpers.js'
@@ -172,6 +172,26 @@ it('lets the browser keep built files, but not pages or data', async () => {
   expect(await keeps('/assets/index-abc.js', await signToken())).toContain('immutable')
   expect(await keeps('/', await signToken())).not.toContain('immutable')
   expect(await keeps('/setup/status')).toBe('no-store')
+})
+
+it('serves built assets before authenticating while keeping cache and security headers', async () => {
+  const authenticate = vi.fn(async () => ({ status: 'unavailable' as const }))
+  for (const token of [undefined, await signToken()]) {
+    const response = await send('/assets/index-abc.js', withToken({}, token), { authenticate })
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('asset:/assets/index-abc.js')
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable')
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
+    expect(response.headers.get('Referrer-Policy')).toBe('no-referrer')
+    expect(response.headers.get('X-Frame-Options')).toBe('DENY')
+    expect(response.headers.get('Content-Security-Policy')).toBe("default-src 'self'")
+  }
+  expect(authenticate).not.toHaveBeenCalled()
+
+  const status = await send('/setup/status', withToken({}, await signToken()), { authenticate })
+  expect(status.status).toBe(200)
+  expect(await status.json()).toMatchObject({ signIn: 'unavailable' })
+  expect(authenticate).toHaveBeenCalledTimes(1)
 })
 
 it('serves the app with security headers to a signed-in owner', async () => {
