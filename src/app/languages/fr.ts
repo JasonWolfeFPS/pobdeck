@@ -1243,6 +1243,7 @@ les clés de vos connexions n’y sont pas.
   'Established · next check {date}': 'Acquise · prochaine vérification {date}',
   'Established {date}': 'Acquise depuis : {date}',
   '{done} of {target}': '{done} sur {target}',
+  '{name}: {done} of {target}': '{name}\u00a0: {done} sur {target}',
   '{done} of {target} this week': '{done} sur {target} cette semaine',
   'Done today: {name}': 'Fait aujourd’hui : {name}',
   'One fewer: {name}': 'Une fois de moins : {name}',
@@ -1947,6 +1948,7 @@ les clés de vos connexions n’y sont pas.
   'Searching…': 'Recherche…',
   'Choose a place from the list.': 'Choisissez un lieu dans la liste.',
   'No place with that name was found.': 'Aucun lieu de ce nom n’a été trouvé.',
+  '{count} places found': { one: '{count} lieu trouvé', other: '{count} lieux trouvés' },
   'Choose a place with its position, such as York (53.96, -1.08).':
     'Choisissez un lieu avec sa position, par exemple York (53.96, -1.08).',
   'The weather service answered with status {count}. Try again later.':

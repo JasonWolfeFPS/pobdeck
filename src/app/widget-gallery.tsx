@@ -5,6 +5,7 @@ import type { Widget, WidgetType } from './api.js'
 import { SampleContext, useCommand, useDeck, type GalleryEntry, type GalleryGroup } from './deck.js'
 import { Icon } from './icons.js'
 import { plural, t, translate, translateSetting } from './language.js'
+import { LiveStatus } from './live-status.js'
 import { gallery, ownTitles } from './modules.js'
 import { forOwner, initialValue } from './settings-form.js'
 import { WidgetPicture } from './widget-content.js'
@@ -124,11 +125,9 @@ export function WidgetGallery({
           <li className="pds-hint">{t('No widget matches.')}</li>
         )}
       </ul>
-      {words.length > 0 && (
-        <p className="sr-only" role="status">
-          {plural(shown.length, '{count} widget', '{count} widgets')}
-        </p>
-      )}
+      <LiveStatus>
+        {words.length > 0 ? plural(shown.length, '{count} widget', '{count} widgets') : ''}
+      </LiveStatus>
     </div>
   )
 }

@@ -1242,6 +1242,7 @@ addresses and keys of your connections for live data.
   'Established · next check {date}': 'Gefestigt · nächste Prüfung {date}',
   'Established {date}': 'Gefestigt seit: {date}',
   '{done} of {target}': '{done} von {target}',
+  '{name}: {done} of {target}': '{name}: {done} von {target}',
   '{done} of {target} this week': '{done} von {target} diese Woche',
   'Done today: {name}': 'Heute erledigt: {name}',
   'One fewer: {name}': 'Einmal weniger: {name}',
@@ -1937,6 +1938,7 @@ addresses and keys of your connections for live data.
   'Searching…': 'Suche läuft…',
   'Choose a place from the list.': 'Wähle einen Ort aus der Liste.',
   'No place with that name was found.': 'Es wurde kein Ort mit diesem Namen gefunden.',
+  '{count} places found': { one: '{count} Ort gefunden', other: '{count} Orte gefunden' },
   'Choose a place with its position, such as York (53.96, -1.08).':
     'Wähle einen Ort mit seiner Position, etwa York (53.96, -1.08).',
   'The weather service answered with status {count}. Try again later.':

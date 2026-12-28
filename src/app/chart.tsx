@@ -1,4 +1,5 @@
 import { locale, plural, t } from './language.js'
+import { LiveStatus } from './live-status.js'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 export interface Point {
@@ -180,18 +181,18 @@ function LineChart({ points, unit, reach }: { points: Point[]; unit: string; rea
           <circle className="deck-chart-dot" cx={x(marked)} cy={y(points[marked]!.value)} r={5} />
         </svg>
       )}
-      <p
-        className="deck-chart-tip"
-        role="status"
-        hidden={shown === null}
-        style={x(marked) > (left + right) / 2 ? { left } : { right: PADDING.right }}
-      >
-        {shown !== null && (
-          <>
-            <strong>{format(points[shown]!.value, unit)}</strong> {points[shown]!.label}
-          </>
-        )}
-      </p>
+      {shown !== null && (
+        <p
+          className="deck-chart-tip"
+          aria-hidden="true"
+          style={x(marked) > (left + right) / 2 ? { left } : { right: PADDING.right }}
+        >
+          <strong>{format(points[shown]!.value, unit)}</strong> {points[shown]!.label}
+        </p>
+      )}
+      <LiveStatus>
+        {shown !== null ? `${format(points[shown]!.value, unit)} ${points[shown]!.label}` : ''}
+      </LiveStatus>
       <table className="sr-only">
         <tbody>
           {points.map(({ label, value }, index) => (
