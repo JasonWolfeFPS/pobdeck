@@ -1302,7 +1302,10 @@
     letter-spacing: inherit;
     background: transparent;
     color: inherit;
-    outline: none;
+  }
+  .deck-note-title-input:focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
   }
   .deck-note-title-input::placeholder {
     color: var(--pds-muted-foreground);
@@ -1921,6 +1924,10 @@
     min-height: 40dvh;
     padding: 0;
   }
+  .deck-editor[data-seamless] .ProseMirror:focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 2px;
+  }
   .deck-rich-text:has([data-seamless]) > .deck-toolbar {
     position: sticky;
     top: 0;
@@ -2228,7 +2235,15 @@
       appearance: auto;
     }
   }
-  :is(.deck-handle, .deck-link, .deck-checkbox, .deck-choice):focus-visible {
+  :is(
+    .deck-handle,
+    .deck-link,
+    .deck-checkbox,
+    .deck-choice,
+    .deck-editor input[type='checkbox'],
+    .deck-grip,
+    .deck-colour-input
+  ):focus-visible {
     outline: 2px solid var(--pds-ring);
     outline-offset: 2px;
   }
@@ -3616,7 +3631,6 @@
     border-radius: var(--pds-radius-tile);
     cursor: pointer;
   }
-  .deck-colour-input:focus-visible,
   .deck-swatch {
     width: var(--pds-space-6);
     height: var(--pds-space-6);
