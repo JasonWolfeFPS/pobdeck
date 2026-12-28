@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Actor } from './define.js'
 import { CommandError } from './errors.js'
+import { shorten } from './text.js'
 
 export const actorSchema = z.object({
   name: z.string(),
@@ -628,10 +629,18 @@ function writeHistory(
     : '?6'
   return db
     .prepare(
-      `INSERT INTO changes (record_type, record_id, version, activity_id, before, after)
-       VALUES (?1, ?2, ?3, ?4, ?5, ${state})`,
+      `INSERT INTO changes (record_type, record_id, version, activity_id, before, after, title)
+       VALUES (?1, ?2, ?3, ?4, ?5, ${state}, ?7)`,
     )
-    .bind(type.name, after.id, after.version, activityId, earlier, snapshot(after))
+    .bind(
+      type.name,
+      after.id,
+      after.version,
+      activityId,
+      earlier,
+      snapshot(after),
+      shorten(type.title(after.data)),
+    )
 }
 
 function writeRecord(db: D1Database, { type, before, after }: Change): D1PreparedStatement {
