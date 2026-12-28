@@ -266,7 +266,12 @@ les clés de vos connexions n’y sont pas.
   'Overdue: {date}': 'En retard : {date}',
   'Coming up': 'À venir',
   'No date': 'Sans date',
-  'Move {title} with the arrow keys': 'Déplacer {title} avec les touches fléchées',
+  'Move {title}': 'Déplacer {title}',
+  'Move to top': 'Déplacer en haut',
+  'Move to bottom': 'Déplacer en bas',
+  'Move to column': 'Déplacer vers la colonne',
+  'Moved {title} to {column}, position {position} of {total}.':
+    '{title} déplacée vers {column}, position {position} sur {total}.',
   'Add to {column}': 'Ajouter à {column}',
   'Done: {title}': 'Terminé : {title}',
   '{done} of {count} steps': {
@@ -402,6 +407,14 @@ les clés de vos connexions n’y sont pas.
   'Column {column}, row {row}, {width} wide, {height} high. Press Enter to save or Escape to cancel.':
     'Colonne {column}, ligne {row}, largeur {width}, hauteur {height}. Appuyez sur Entrée pour enregistrer ou sur Échap pour annuler.',
   Resize: 'Redimensionner',
+  'Resize {name}': 'Redimensionner {name}',
+  'Move {name}': 'Déplacer {name}',
+  'Move left': 'Déplacer à gauche',
+  'Move right': 'Déplacer à droite',
+  Narrower: 'Plus étroit',
+  Wider: 'Plus large',
+  Shorter: 'Moins haut',
+  Taller: 'Plus haut',
   'Resize {name}. Use the arrow keys.': 'Redimensionner {name}. Utilisez les touches fléchées.',
   'Move {name}. Use the arrow keys.': 'Déplacer {name}. Utilisez les touches fléchées.',
   'Change {name}': 'Changer {name}',
@@ -420,7 +433,7 @@ les clés de vos connexions n’y sont pas.
   'Coloured box': 'Encadré coloré',
   'No box': 'Sans cadre',
   'Fit the content': 'Adaptée au contenu',
-  'Set by dragging its corner': 'Réglée en tirant sur le coin',
+  'Fixed height': 'Hauteur fixe',
   'Fill the page': 'Remplir la page',
   'Takes the free space beside it, and down to the bottom of the window.':
     'Prend l’espace libre à côté de lui, et jusqu’en bas de la fenêtre.',
