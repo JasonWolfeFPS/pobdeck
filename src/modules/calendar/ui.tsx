@@ -15,7 +15,7 @@ import { CalendarScreen, OwnEvent, useEventDialog } from './screen.js'
 function Coming({ days, count, empty }: { days: number; count: number; empty: string }) {
   const { today } = useDeck()
   const { data, error } = useCalendar(today, addDays(today, days - 1))
-  const clock = useClock(data?.timeZone)
+  const clock = useClock(data?.timeZone, days > 1)
   const { open, dialog } = useEventDialog(data?.calendars ?? [])
   if (!data) return <ErrorMessage error={error} />
   // What is over today stays in Today, so that the day can be looked back on.

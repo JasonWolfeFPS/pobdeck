@@ -24,6 +24,62 @@ export function useMedia(query: string): boolean {
 /** Matches the width at which dashboard.css changes layout. */
 export const useIsPhone = () => useMedia('not all and (min-width: 48rem)')
 
+const MINUTE_MS = 60_000
+let minuteNow = Date.now()
+let minuteTimer: ReturnType<typeof setInterval> | undefined
+const minuteListeners = new Set<() => void>()
+
+function emitMinute() {
+  minuteNow = Date.now()
+  for (const notify of minuteListeners) notify()
+}
+
+function startMinuteTimer() {
+  if (minuteTimer === undefined && minuteListeners.size > 0 && !document.hidden) {
+    minuteTimer = setInterval(emitMinute, MINUTE_MS)
+  }
+}
+
+function stopMinuteTimer() {
+  if (minuteTimer !== undefined) {
+    clearInterval(minuteTimer)
+    minuteTimer = undefined
+  }
+}
+
+function onMinuteVisibility() {
+  if (document.hidden) {
+    stopMinuteTimer()
+  } else {
+    emitMinute()
+    startMinuteTimer()
+  }
+}
+
+function subscribeMinute(notify: () => void) {
+  const first = minuteListeners.size === 0
+  minuteListeners.add(notify)
+  if (first) {
+    minuteNow = Date.now()
+    document.addEventListener('visibilitychange', onMinuteVisibility)
+    startMinuteTimer()
+  }
+  return () => {
+    minuteListeners.delete(notify)
+    if (minuteListeners.size === 0) {
+      stopMinuteTimer()
+      document.removeEventListener('visibilitychange', onMinuteVisibility)
+    }
+  }
+}
+
+const noSubscribe = () => () => {}
+const getMinuteSnapshot = () => minuteNow
+
+/** Shared minute clock that ticks once per minute while visible and refreshes on tab return. */
+export const useMinuteClock = (active = true): number =>
+  useSyncExternalStore(active ? subscribeMinute : noSubscribe, getMinuteSnapshot)
+
 const SIGNS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const
 
 /** Calls back whenever somebody does something on the page. */

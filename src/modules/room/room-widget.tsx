@@ -52,10 +52,16 @@ const watchActive = (notify: () => void) => {
   return () => void watchers.delete(notify)
 }
 
-/** Whether somebody can see the element, and the dashboard around it is not being arranged. */
+function onVisibilityChange(notify: () => void) {
+  document.addEventListener('visibilitychange', notify)
+  return () => document.removeEventListener('visibilitychange', notify)
+}
+
+/** Whether somebody can see the element, the tab is visible, and the dashboard is not being arranged. */
 function useInUse(element: HTMLElement | null): boolean {
   const [seen, setSeen] = useState(false)
   const [arranging, setArranging] = useState(false)
+  const visible = useSyncExternalStore(onVisibilityChange, () => !document.hidden)
   useEffect(() => {
     if (!element) return
     const sight = new IntersectionObserver((entries) => setSeen(entries.at(-1)!.isIntersecting))
@@ -70,7 +76,7 @@ function useInUse(element: HTMLElement | null): boolean {
       change.disconnect()
     }
   }, [element])
-  return seen && !arranging
+  return seen && !arranging && visible
 }
 
 const read = (character: string): { name: string } | null =>

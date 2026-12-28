@@ -1,9 +1,9 @@
 import { t } from '../../app/language.js'
-import { useEffect, useState } from 'react'
 import { WaitingComments } from '../../app/comments.js'
 import { useCommand } from '../../app/deck.js'
 import type { AgendaItem } from '../../app/agenda.js'
 import { datePart } from '../../app/times.js'
+import { useMinuteClock } from '../../app/window.js'
 import type { LabelColour } from '../../shared/colours.js'
 import { addDays } from '../../shared/dates.js'
 
@@ -89,12 +89,8 @@ export function toItem(
  * The owner's date and time, such as 2026-12-22T14:05. It keeps up while the page is open. The date
  * is the calendar's own, even if the owner's day starts later than midnight.
  */
-export function useClock(timeZone: string | undefined): string {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000)
-    return () => clearInterval(timer)
-  }, [])
+export function useClock(timeZone: string | undefined, active = true): string {
+  const now = useMinuteClock(active)
   // Swedish writes dates in the order that sorts.
   return new Date(now)
     .toLocaleString('sv-SE', {
