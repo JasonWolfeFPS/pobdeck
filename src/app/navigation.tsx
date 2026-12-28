@@ -2,14 +2,18 @@ import { History, LayoutDashboard, Menu, PanelLeft, Plus, Search, Settings2 } fr
 import { useState, type ReactNode } from 'react'
 import { arrangePages } from '../shared/pages.js'
 import type { DashboardInfo, Settings } from './api.js'
-import { NameDialog } from './dashboard-dialogs.js'
 import type { Badge, ModuleScreen } from './deck.js'
 import { Dialog } from './dialog.js'
 import { Icon } from './icons.js'
 import { t } from './language.js'
+import { LazyDialog, lazyView } from './lazy.js'
 import { isModuleOff, screens } from './modules.js'
 import { useRemembered } from './remembered.js'
 import { useMedia } from './window.js'
+
+const NameDialog = lazyView(() =>
+  import('./dashboard-dialogs.js').then((module) => ({ default: module.NameDialog })),
+)
 
 /** On a phone, how many places are always in reach beside the first dashboard. */
 const PHONE_PAGES = 3
@@ -193,7 +197,11 @@ export function SideBar({
           <PlaceLink key={place.address} place={place} current={place.address === `/${current}`} />
         ))}
       </ul>
-      {adding && <NameDialog dashboard={undefined} onClose={() => setAdding(false)} />}
+      {adding && (
+        <LazyDialog onClose={() => setAdding(false)}>
+          <NameDialog dashboard={undefined} onClose={() => setAdding(false)} />
+        </LazyDialog>
+      )}
     </nav>
   )
 }

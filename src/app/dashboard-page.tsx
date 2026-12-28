@@ -1,16 +1,23 @@
 import { Check, Palette, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { DashboardData, DashboardInfo } from './api.js'
-import { DeleteDialog, NameDialog } from './dashboard-dialogs.js'
 import { Dashboard } from './dashboard.js'
 import { useDeck } from './deck.js'
 import { observeEditBarHeight } from './edit-bar-height.js'
 import { Empty } from './empty.js'
 import { ClearExamplesDialog } from './examples.js'
 import { t } from './language.js'
+import { LazyDialog, lazyView } from './lazy.js'
 import { PageHeader } from './page-header.js'
 import { datePart } from './times.js'
 import { useIsPhone } from './window.js'
+
+const DeleteDialog = lazyView(() =>
+  import('./dashboard-dialogs.js').then((module) => ({ default: module.DeleteDialog })),
+)
+const NameDialog = lazyView(() =>
+  import('./dashboard-dialogs.js').then((module) => ({ default: module.NameDialog })),
+)
 
 export function DashboardPage({
   dashboard,
@@ -161,10 +168,16 @@ export function DashboardPage({
         target={target}
         onShown={onShown}
       />
-      {open === 'name' && <NameDialog dashboard={dashboard} onClose={close} />}
+      {open === 'name' && (
+        <LazyDialog onClose={close}>
+          <NameDialog dashboard={dashboard} onClose={close} />
+        </LazyDialog>
+      )}
       {open === 'examples' && <ClearExamplesDialog onClose={close} />}
       {open === 'delete' && (
-        <DeleteDialog dashboard={dashboard} isOnly={dashboards.length === 1} onClose={close} />
+        <LazyDialog onClose={close}>
+          <DeleteDialog dashboard={dashboard} isOnly={dashboards.length === 1} onClose={close} />
+        </LazyDialog>
       )}
     </>
   )

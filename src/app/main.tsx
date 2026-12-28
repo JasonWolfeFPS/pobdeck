@@ -7,6 +7,7 @@ import {
   Zap,
 } from 'lucide-react'
 import {
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -28,26 +29,41 @@ import { applyLook, CHOICES, saveAppearance } from './appearance.js'
 import { applyLanguage } from './apply-language.js'
 import { Boundary } from './boundary.js'
 import { isOwn, isQuiet, onAsked } from './changes.js'
-import { NameDialog } from './dashboard-dialogs.js'
 import { DashboardPage } from './dashboard-page.js'
 import { DeckLoader } from './deck-loader.js'
 import { DeckContext } from './deck.js'
 import { Empty } from './empty.js'
-import { HistoryScreen } from './history-screen.js'
 import { fillNewDeck } from './examples.js'
 import { Icon } from './icons.js'
 import { t, type Message } from './language.js'
+import { LazyDialog, lazyView } from './lazy.js'
 import { isModuleOff, moduleTitle, resultTypes, screens, setModulesOff } from './modules.js'
 import { mount } from './mount.js'
 import { BottomBar, SideBar } from './navigation.js'
 import { NewVersion } from './new-version.js'
 import { paceAfter, TICK_MS } from './pace.js'
 import { PageHeader } from './page-header.js'
-import { Palette, type Destination, type Result } from './palette.js'
-import { SettingsScreen } from './settings-screen.js'
-import { ThemeDialog } from './theme-dialog.js'
-import { AddWidgetDialog } from './widget-dialogs.js'
+import type { Destination, Result } from './palette.js'
 import { useHash, useIsPhone, onUse } from './window.js'
+
+const HistoryScreen = lazyView(() =>
+  import('./history-screen.js').then((module) => ({ default: module.HistoryScreen })),
+)
+const SettingsScreen = lazyView(() =>
+  import('./settings-screen.js').then((module) => ({ default: module.SettingsScreen })),
+)
+const ThemeDialog = lazyView(() =>
+  import('./theme-dialog.js').then((module) => ({ default: module.ThemeDialog })),
+)
+const AddWidgetDialog = lazyView(() =>
+  import('./widget-dialogs.js').then((module) => ({ default: module.AddWidgetDialog })),
+)
+const NameDialog = lazyView(() =>
+  import('./dashboard-dialogs.js').then((module) => ({ default: module.NameDialog })),
+)
+const Palette = lazyView(() =>
+  import('./palette.js').then((module) => ({ default: module.Palette })),
+)
 
 /** Pages that are not a module's. */
 const CORE_SCREENS: {
@@ -299,7 +315,9 @@ function App() {
               {isModuleOff(screen?.name) ? (
                 <TurnedOff name={screen!.name} />
               ) : (
-                <Screen path={path} />
+                <Suspense fallback={<p className="pds-hint">{t('Loading…')}</p>}>
+                  <Screen path={path} />
+                </Suspense>
               )}
             </Boundary>
           )}
@@ -320,11 +338,25 @@ function App() {
         {navigation && phone && <BottomBar {...navigation} />}
       </div>
       <NewVersion />
-      {open === 'add' && dashboard && <AddWidgetDialog dashboard={dashboard} onClose={close} />}
-      {open === 'dashboard' && <NameDialog dashboard={undefined} onClose={close} />}
-      {open === 'theme' && deck && <ThemeDialog settings={deck.settings} onClose={close} />}
+      {open === 'add' && dashboard && (
+        <LazyDialog onClose={close}>
+          <AddWidgetDialog dashboard={dashboard} onClose={close} />
+        </LazyDialog>
+      )}
+      {open === 'dashboard' && (
+        <LazyDialog onClose={close}>
+          <NameDialog dashboard={undefined} onClose={close} />
+        </LazyDialog>
+      )}
+      {open === 'theme' && deck && (
+        <LazyDialog onClose={close}>
+          <ThemeDialog settings={deck.settings} onClose={close} />
+        </LazyDialog>
+      )}
       {open === 'palette' && deck && (
-        <Palette destinations={destinations(deck)} openResult={openResult} onClose={close} />
+        <LazyDialog onClose={close}>
+          <Palette destinations={destinations(deck)} openResult={openResult} onClose={close} />
+        </LazyDialog>
       )}
       {ResultDialog && <ResultDialog id={result.id} onClose={() => setResult(null)} />}
     </DeckContext>

@@ -26,10 +26,14 @@ import { FILL_BOX } from '../shared/look.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardInfo, type Widget } from './api.js'
 import { useDeck } from './deck.js'
+import { LazyDialog, lazyView } from './lazy.js'
 import { useFoot, useNaturalHeights } from './measure.js'
 import { placeBeside } from './menu.js'
 import { WidgetContent } from './widget-content.js'
-import { EditWidgetDialog } from './widget-dialogs.js'
+
+const EditWidgetDialog = lazyView(() =>
+  import('./widget-dialogs.js').then((module) => ({ default: module.EditWidgetDialog })),
+)
 
 // Pixels from the edge of the window, and pixels a frame.
 const SCROLL_EDGE = 56
@@ -410,7 +414,9 @@ export function Dashboard({
         />
       )}
       {opened && (
-        <EditWidgetDialog widget={opened} dashboards={dashboards} onClose={() => setOpened(null)} />
+        <LazyDialog onClose={() => setOpened(null)}>
+          <EditWidgetDialog widget={opened} dashboards={dashboards} onClose={() => setOpened(null)} />
+        </LazyDialog>
       )}
     </>
   )
