@@ -1,4 +1,4 @@
-import { plural } from '../../app/language.js'
+import { plural, t } from '../../app/language.js'
 import { useDeck } from '../../app/deck.js'
 import { datePart, describeTime } from '../../app/times.js'
 import { addDays, startOfWeek } from '../../shared/dates.js'
@@ -45,19 +45,28 @@ export function Month({
       <ol className="deck-month-days">
         {days.map((date) => {
           const found = onDay(events, date)
+          const isToday = date === today
+          const isChosen = date === chosen
           const label = datePart(date, { weekday: 'long', day: 'numeric', month: 'long' })
           const count = plural(found.length, '1 event', '{count} events')
+          const ariaLabel = [
+            label,
+            isToday && isChosen && t('Selected'),
+            found.length > 0 && count,
+          ]
+            .filter(Boolean)
+            .join(', ')
           return (
             <li
               key={date}
               data-other={!date.startsWith(month) || undefined}
-              data-today={date === today || undefined}
-              data-chosen={date === chosen || undefined}
+              data-today={isToday || undefined}
+              data-chosen={isChosen || undefined}
             >
               <a
                 href={dayAddress(date)}
-                aria-label={found.length > 0 ? `${label}, ${count}` : label}
-                aria-current={date === today ? 'date' : undefined}
+                aria-label={ariaLabel}
+                aria-current={isToday ? 'date' : isChosen ? 'page' : undefined}
               >
                 {Number(date.slice(8))}
                 <span className="deck-month-dots" aria-hidden="true">

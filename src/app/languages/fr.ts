@@ -1010,9 +1010,11 @@ les clés de vos connexions n’y sont pas.
     'Description de l’image, pour les personnes qui ne la voient pas',
   'Describe this picture': 'Décrire cette image',
   'Formatting for the selected words': 'Mise en forme des mots sélectionnés',
+  'Edit link': 'Modifier le lien',
   'Change link': 'Modifier le lien',
   'Add link': 'Ajouter le lien',
   'Remove link': 'Retirer le lien',
+  Selected: 'Sélectionné',
   'This is {count} characters too long to save.': {
     one: 'Il y a {count} caractère de trop pour enregistrer.',
     other: 'Il y a {count} caractères de trop pour enregistrer.',
