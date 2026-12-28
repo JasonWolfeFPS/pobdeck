@@ -13,7 +13,13 @@ import { LABEL_COLOURS } from '../../shared/colours.js'
 import { ICON_BY_NAME } from '../../shared/page-icons.js'
 import { HEIGHTS, STYLES, type Height } from '../../shared/look.js'
 import { findWidgetType, moduleOfWidget, widgetTypes } from '../registry.js'
-import { dashboardSchema, dashboardType, readDashboards } from './dashboards.js'
+import {
+  dashboardSchema,
+  dashboardsFromRows,
+  dashboardType,
+  prepareDashboards,
+  readDashboards,
+} from './dashboards.js'
 import { defineRead, defineWrite } from './define.js'
 import { CommandError } from './errors.js'
 import { iconName, savedIcon } from './icons.js'
@@ -24,8 +30,11 @@ import {
   findRecord,
   findRecords,
   listRecords,
+  parseRows,
+  prepareListRecords,
   recordFields,
   type RecordType,
+  type Row,
   type StoredRecord,
 } from './store.js'
 
@@ -189,9 +198,16 @@ const loadDashboard = async (db: D1Database, dashboard: string) =>
 
 export const dashboardWithWidgets = dashboardSchema.extend({ widgets: z.array(widgetSchema) })
 
-/** Every dashboard as the page shows it, with its widgets in reading order. */
-export async function readDeck(db: D1Database, order: readonly string[]) {
-  const [dashboards, all] = await Promise.all([readDashboards(db, order), loadWidgets(db)])
+export const prepareDeck = (db: D1Database) =>
+  [prepareDashboards(db), prepareListRecords(db, widgetType, 'live', MAX_ALL_WIDGETS)] as const
+
+export function deckFromRows(
+  dashboardRows: readonly Row[],
+  widgetRows: readonly Row[],
+  order: readonly string[],
+) {
+  const dashboards = dashboardsFromRows(dashboardRows, order)
+  const all = parseRows(widgetType, widgetRows)
   return dashboards.map((dashboard) => {
     const widgets = all.filter((widget) => widget.data.dashboard === dashboard.id)
     const phone = new Map(layoutOf(widgets, 'phone').map(({ id, ...box }) => [id, box]))
@@ -204,6 +220,12 @@ export async function readDeck(db: D1Database, order: readonly string[]) {
       })),
     }
   })
+}
+
+/** Every dashboard as the page shows it, with its widgets in reading order. */
+export async function readDeck(db: D1Database, order: readonly string[]) {
+  const [dashboards, widgets] = await db.batch<Row>([...prepareDeck(db)])
+  return deckFromRows(dashboards!.results, widgets!.results, order)
 }
 
 async function checkDashboard(db: D1Database, id: string) {

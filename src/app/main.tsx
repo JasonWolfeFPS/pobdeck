@@ -117,10 +117,10 @@ function App() {
       const fresh = ids.filter((id) => !seen.current?.has(id))
       if (fresh.some(isOwn)) behind.current = true
       if (!seen.current || !fresh.every(isOwn) || (behind.current && isQuiet())) {
-        let overview = await runCommand<Overview>('deck_overview')
+        let overview = await runCommand<Overview>('page_overview')
         if (overview.examples === 'waiting') {
           await applyLanguage(overview.settings.language)
-          if (await fillNewDeck()) overview = await runCommand<Overview>('deck_overview')
+          if (await fillNewDeck()) overview = await runCommand<Overview>('page_overview')
         }
         // More often follows, such as while an agent builds a dashboard.
         busyAt.current = Date.now()

@@ -4,7 +4,7 @@ import { addDays } from '../../shared/dates.js'
 import { definePageOnly, defineRead } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { readToday } from '../../worker/commands/settings.js'
-import { listRecords } from '../../worker/commands/store.js'
+import { parseRows, prepareListRecords, type Row } from '../../worker/commands/store.js'
 import { requestJson, withoutAddress } from './request.js'
 import { SOURCE, toSecrets, type SourceData } from './sources.js'
 import { forecastSchema } from './forecast.js'
@@ -277,13 +277,18 @@ export const liveRecorded = definePageOnly({
 })
 
 async function listShared(db: D1Database) {
-  const [sources, { results }] = await Promise.all([
-    listRecords(db, SOURCE, 'live', 100),
+  const [sourceRows, replyRows] = await db.batch([
+    prepareListRecords(db, SOURCE, 'live', 100),
     db
       .prepare('SELECT reading_id, read_at, error FROM live_replies WHERE record_id <> ?1')
-      .bind(WEATHER_SOURCE)
-      .all<{ reading_id: string; read_at: string | null; error: string | null }>(),
+      .bind(WEATHER_SOURCE),
   ])
+  const sources = parseRows(SOURCE, sourceRows!.results as Row[])
+  const results = replyRows!.results as {
+    reading_id: string
+    read_at: string | null
+    error: string | null
+  }[]
   return sources
     .reverse()
     .filter(({ data }) => data.shared)

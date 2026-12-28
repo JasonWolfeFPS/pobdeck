@@ -132,10 +132,11 @@ export async function readNotes(
     sort = 'changed',
   }: Wanted,
   tags: Tags,
+  preloadedPages?: Page[],
 ) {
   const words = query?.toLowerCase().split(/\s+/).filter(Boolean) ?? []
   const [pages, matches] = await Promise.all([
-    readPages(db, tags),
+    preloadedPages ?? readPages(db, tags),
     words.length > 0 ? matching(db, NOTE, words) : null,
   ])
   const within = tag === undefined ? null : tags.pathsOf([...tags.within(tags.need(tag).id)])

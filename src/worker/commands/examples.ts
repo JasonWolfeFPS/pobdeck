@@ -15,15 +15,23 @@ import { checkSettings, defaultHeight, widgetType, type WidgetData } from './wid
 const clearable = recordTypes.filter(({ belongsTo, visible }) => !belongsTo || visible)
 const isExample = `id GLOB '${EXAMPLE}*' AND deleted_at IS NULL`
 
+export interface ExamplesRow {
+  used: number
+  here: number
+}
+
+export const prepareExamples = (db: D1Database) =>
+  db.prepare(
+    `SELECT EXISTS (SELECT 1 FROM activity) AS used,
+       ${clearable.map(({ table }) => `EXISTS (SELECT 1 FROM ${table} WHERE ${isExample})`).join(' OR ')} AS here`,
+  )
+
+export const examplesFromRow = (row: ExamplesRow): 'waiting' | 'here' | 'none' =>
+  row.here ? 'here' : row.used ? 'none' : 'waiting'
+
 /** Waiting while nothing has ever been done on the deck. */
 export async function readExamples(db: D1Database): Promise<'waiting' | 'here' | 'none'> {
-  const row = await db
-    .prepare(
-      `SELECT EXISTS (SELECT 1 FROM activity) AS used,
-         ${clearable.map(({ table }) => `EXISTS (SELECT 1 FROM ${table} WHERE ${isExample})`).join(' OR ')} AS here`,
-    )
-    .first<{ used: number; here: number }>()
-  return row!.here ? 'here' : row!.used ? 'none' : 'waiting'
+  return examplesFromRow((await prepareExamples(db).first<ExamplesRow>())!)
 }
 
 export async function clearExamples(db: D1Database, draft: Draft): Promise<number> {

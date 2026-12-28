@@ -6,8 +6,11 @@ import {
   checkOthers,
   checkRoom,
   listRecords,
+  parseRows,
+  prepareListRecords,
   recordFields,
   type RecordType,
+  type Row,
   type StoredRecord,
 } from '../../worker/commands/store.js'
 
@@ -97,24 +100,35 @@ export const categoryType: RecordType<CategoryData> = {
     checkRoom(db, categoryType, { ...CATEGORY_ROOM, adding: back.length }),
 }
 
-/** Left to right. */
-export const readColumns = async (db: D1Database) =>
-  (await listRecords(db, columnType, 'live', MAX_COLUMNS))
+export const prepareColumns = (db: D1Database) =>
+  prepareListRecords(db, columnType, 'live', MAX_COLUMNS)
+
+export const columnsFromRows = (rows: readonly Row[]) =>
+  parseRows(columnType, rows)
     .reverse()
     .sort((a, b) => a.data.order - b.data.order)
 
-const readCategories = async (db: D1Database) =>
-  (await listRecords(db, categoryType, 'live', MAX_CATEGORIES)).sort((a, b) =>
-    a.data.name.localeCompare(b.data.name),
-  )
+/** Left to right. */
+export const readColumns = async (db: D1Database) =>
+  columnsFromRows((await prepareColumns(db).all<Row>()).results)
+
+export const prepareCategories = (db: D1Database) =>
+  prepareListRecords(db, categoryType, 'live', MAX_CATEGORIES)
+
+export const categoriesFromRows = (rows: readonly Row[]) =>
+  parseRows(categoryType, rows).sort((a, b) => a.data.name.localeCompare(b.data.name))
+
+export const prepareOpenTasks = (db: D1Database) =>
+  prepareListRecords(db, taskType, 'live', MAX_OPEN, {
+    where: `data ->> 'column' <> '${DONE}'`,
+    orderBy: 'seq',
+  })
+
+export const openTasksFromRows = (rows: readonly Row[]) =>
+  parseRows(taskType, rows).sort((a, b) => a.data.order - b.data.order)
 
 export const readOpenTasks = async (db: D1Database) =>
-  (
-    await listRecords(db, taskType, 'live', MAX_OPEN, {
-      where: `data ->> 'column' <> '${DONE}'`,
-      orderBy: 'seq',
-    })
-  ).sort((a, b) => a.data.order - b.data.order)
+  openTasksFromRows((await prepareOpenTasks(db).all<Row>()).results)
 
 /** Most recently completed first. */
 export const readDoneTasks = (db: D1Database, limit: number) =>
@@ -123,14 +137,16 @@ export const readDoneTasks = (db: D1Database, limit: number) =>
     orderBy: `data ->> 'completedAt' DESC`,
   })
 
-export async function countDoneOn(db: D1Database, date: string): Promise<number> {
-  const total = await db
+export const prepareCountDoneOn = (db: D1Database, date: string) =>
+  db
     .prepare(
       `SELECT COUNT(*) AS total FROM tasks
        WHERE deleted_at IS NULL AND data ->> 'column' = ?1 AND data ->> 'completedOn' = ?2`,
     )
     .bind(DONE, date)
-    .first<number>('total')
+
+export async function countDoneOn(db: D1Database, date: string): Promise<number> {
+  const total = await prepareCountDoneOn(db, date).first<number>('total')
   return total ?? 0
 }
 
@@ -140,8 +156,11 @@ export interface Board {
 }
 
 export async function readBoard(db: D1Database): Promise<Board> {
-  const [columns, categories] = await Promise.all([readColumns(db), readCategories(db)])
-  return { columns, categories }
+  const [columns, categories] = await db.batch<Row>([prepareColumns(db), prepareCategories(db)])
+  return {
+    columns: columnsFromRows(columns!.results),
+    categories: categoriesFromRows(categories!.results),
+  }
 }
 
 export const firstColumn = ({ columns }: Board) =>

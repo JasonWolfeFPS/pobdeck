@@ -10,7 +10,15 @@ import { defineRead, defineWrite } from './define.js'
 import { editTarget, needTarget } from './edit.js'
 import { CommandError } from './errors.js'
 import { readSettings } from './settings.js'
-import { checkRoom, findRecord, listRecords, type RecordType, type StoredRecord } from './store.js'
+import {
+  checkRoom,
+  findRecord,
+  listRecords,
+  parseRow,
+  type RecordType,
+  type Row,
+  type StoredRecord,
+} from './store.js'
 
 const MAX_THEMES = 50
 
@@ -60,9 +68,20 @@ async function readThemes(db: D1Database) {
   return [...builtIn, ...custom.reverse().map(toTheme)]
 }
 
+export const findBuiltInTheme = (id: string) => builtIn.find((theme) => theme.id === id)
+
+export const prepareThemeRecord = (db: D1Database, id: string) =>
+  db.prepare(`SELECT * FROM ${themeType.table} WHERE id = ?1 AND deleted_at IS NULL`).bind(id)
+
+export const resolveThemeRow = (row: Row | null | undefined) =>
+  row ? toTheme(parseRow(themeType, row)) : builtIn[0]!
+
 /** The theme with this id, or Fun if it has been deleted. */
 export async function resolveTheme(db: D1Database, id: string) {
-  return (await readThemes(db)).find((theme) => theme.id === id) ?? builtIn[0]!
+  const found = findBuiltInTheme(id)
+  if (found) return found
+  const row = await prepareThemeRecord(db, id).first<Row>()
+  return resolveThemeRow(row)
 }
 
 function checkContrast(theme: CustomTheme): CustomTheme {
