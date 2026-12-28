@@ -53,6 +53,14 @@ const watchActive = (notify: () => void) => {
   return () => void watchers.delete(notify)
 }
 
+function watchVisibility(notify: () => void) {
+  document.addEventListener('visibilitychange', notify)
+  return () => document.removeEventListener('visibilitychange', notify)
+}
+
+/** Whether the page is the one on show, not in a tab behind another. */
+const usePageShown = () => useSyncExternalStore(watchVisibility, () => !document.hidden)
+
 /** Whether somebody can see the element, and the dashboard around it is not being arranged. */
 function useInUse(element: HTMLElement | null): boolean {
   const [seen, setSeen] = useState(false)
@@ -98,7 +106,10 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
   const [drawn, setDrawn] = useState(false)
   const [speech, setSpeech] = useState('')
   const bubble = useRef<HTMLParagraphElement>(null)
-  const inUse = useInUse(holder)
+  const onShow = useInUse(holder)
+  const pageShown = usePageShown()
+  // Music goes on in a tab behind another, as it does anywhere else.
+  const inUse = onShow && (pageShown || sound)
   const current = useSyncExternalStore(watchActive, () => active)
   const paused = isPicture || (chosen ?? wantsStill) || (current !== null && current !== id)
   const doing = asked?.doing ?? settings.doing
