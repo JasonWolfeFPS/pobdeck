@@ -2034,6 +2034,11 @@ les clés de vos connexions n’y sont pas.
   'Show what your agent is doing': 'Montrer ce que fait votre agent',
   'Read the note': 'Lire le mot',
   'Things in the room': 'Dans la pièce',
+  'Say hello': 'Dire bonjour',
+  'Spin the globe': 'Faire tourner le globe',
+  'Wake the cat': 'Réveiller le chat',
+  'Arrow keys turn the room. Home puts it back.':
+    'Les flèches font tourner la pièce. Début la remet en place.',
   'Turn the lamp on': 'Allumer la lampe',
   'Turn the lamp off': 'Éteindre la lampe',
   'Open the curtains': 'Ouvrir les rideaux',

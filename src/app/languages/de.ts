@@ -2023,6 +2023,11 @@ addresses and keys of your connections for live data.
   'Show what your agent is doing': 'Zeigen, was dein Agent tut',
   'Read the note': 'Die Nachricht lesen',
   'Things in the room': 'Im Zimmer',
+  'Say hello': 'Hallo sagen',
+  'Spin the globe': 'Den Globus drehen',
+  'Wake the cat': 'Die Katze wecken',
+  'Arrow keys turn the room. Home puts it back.':
+    'Die Pfeiltasten drehen das Zimmer. Pos1 setzt es zurück.',
   'Turn the lamp on': 'Lampe einschalten',
   'Turn the lamp off': 'Lampe ausschalten',
   'Open the curtains': 'Vorhänge öffnen',

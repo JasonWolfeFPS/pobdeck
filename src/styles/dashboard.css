@@ -2916,6 +2916,27 @@
     width: 100%;
     height: 100%;
   }
+  .deck-room-view:focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: -2px;
+    border-radius: var(--pds-radius-card);
+  }
+  /* What the keys do, while the room has the keyboard. */
+  .deck-room-keys {
+    position: absolute;
+    top: var(--pds-space-2);
+    left: 50%;
+    translate: -50%;
+    width: max-content;
+    max-width: calc(100% - var(--pds-space-4));
+    padding: var(--pds-space-1) var(--pds-space-3);
+    background: var(--pds-surface-raised);
+    border-radius: var(--pds-radius-card);
+    pointer-events: none;
+  }
+  .deck-room-view:not(:focus-visible) + .deck-room-keys {
+    display: none;
+  }
   .deck-room-loading {
     position: absolute;
     inset: 0;
@@ -2991,7 +3012,7 @@
   .deck-room-tools > .deck-handle:hover {
     background: var(--pds-panel);
   }
-  .deck-room:not(:hover, :focus-within, [data-shown])
+  .deck-room:not(:hover, :has(:focus-visible), [data-shown])
     .deck-room-tools
     > .deck-handle:not([data-always]) {
     opacity: 0;

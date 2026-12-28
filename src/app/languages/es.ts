@@ -1997,6 +1997,11 @@ addresses and keys of your connections for live data.
   'Show what your agent is doing': 'Mostrar lo que hace tu agente',
   'Read the note': 'Leer la nota',
   'Things in the room': 'En la habitación',
+  'Say hello': 'Saludar',
+  'Spin the globe': 'Girar el globo terráqueo',
+  'Wake the cat': 'Despertar al gato',
+  'Arrow keys turn the room. Home puts it back.':
+    'Las flechas giran la habitación. Inicio la devuelve a su sitio.',
   'Turn the lamp on': 'Encender la lámpara',
   'Turn the lamp off': 'Apagar la lámpara',
   'Open the curtains': 'Abrir las cortinas',

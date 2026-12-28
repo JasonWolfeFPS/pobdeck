@@ -1,5 +1,5 @@
 import { Ellipsis, Pause, Play, ZoomIn, ZoomOut } from 'lucide-react'
-import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
 import type { Widget } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { t, type Message } from '../../app/language.js'
@@ -106,6 +106,7 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
   const [drawn, setDrawn] = useState(false)
   const [speech, setSpeech] = useState('')
   const bubble = useRef<HTMLParagraphElement>(null)
+  const keys = useId()
   const onShow = useInUse(holder)
   const pageShown = usePageShown()
   // Music goes on in a tab behind another, as it does anywhere else.
@@ -271,6 +272,16 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
       group: things,
       run: () => room?.touch('curtains'),
     },
+    // These move, which nothing does while it is paused.
+    ...(paused
+      ? []
+      : [
+          { label: t('Say hello'), group: things, run: () => room?.touch('character') },
+          { label: t('Spin the globe'), group: things, run: () => room?.touch('globe') },
+          ...(pet === 'cat'
+            ? [{ label: t('Wake the cat'), group: things, run: () => room?.touch('cat') }]
+            : []),
+        ]),
     ...(hasTasks
       ? [{ label: t('Open the noticeboard'), group: things, run: () => room?.touch('board') }]
       : []),
@@ -316,9 +327,14 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
       <div
         ref={setHolder}
         className="deck-room-view"
-        role="img"
         aria-label={t('A small room where {name} lives', { name })}
+        {...(isPicture
+          ? { role: 'img' }
+          : { role: 'application', tabIndex: 0, 'aria-describedby': keys })}
       />
+      <p id={keys} className="deck-room-keys pds-hint">
+        {t('Arrow keys turn the room. Home puts it back.')}
+      </p>
       {!drawn && (
         <p className="deck-room-loading pds-hint" role="status">
           {t('Loading…')}

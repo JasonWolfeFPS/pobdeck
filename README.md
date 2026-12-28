@@ -479,7 +479,8 @@ The **Room** widget is a small 3D room with a character living in it. Jolly live
 
 - **Pause** stops the drawing altogether. The room also stops by itself when it is off the screen, and starts paused if your device is set to reduce motion.
 - The other buttons appear when you point at the room, or tap it. They show a close-up, turn on music for dancing, and ask the character to work, sleep or dance. After a minute it goes back to what it was doing.
-- You can also click the lamp, curtains, globe and cat. The record player starts music and a dance. The **More** menu has the main ones too, for a keyboard.
+- You can also click the character, lamp, curtains, globe and cat. The record player starts music and a dance. The **More** menu has them too, for a keyboard. Those that move are in it only while the room is playing.
+- Drag to turn the room. On a keyboard, press Tab until the room is outlined, then use the arrow keys. Home puts it back.
 - On phones, tablets and slow computers the room draws less finely, to run smoothly and save the battery.
 - **Outside the window** are the season and the weather. The weather is from the first Weather widget on your deck. Without one, it suits the season.
 - **Your tasks** are on the noticeboard, which opens the Tasks page. The character celebrates when you finish one.
