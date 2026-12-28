@@ -601,6 +601,9 @@
     color: var(--pds-foreground);
   }
   @media (min-width: 48rem) {
+    html:has(.deck-edit-bar) {
+      scroll-padding-top: calc(var(--deck-edit-bar-height, var(--pds-space-16)) + var(--pds-space-4));
+    }
     .deck-edit-bar {
       margin-inline: calc(-1 * var(--pds-space-8));
       padding-inline: var(--pds-space-8);

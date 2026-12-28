@@ -1,9 +1,10 @@
 import { Check, Palette, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { DashboardData, DashboardInfo } from './api.js'
 import { DeleteDialog, NameDialog } from './dashboard-dialogs.js'
 import { Dashboard } from './dashboard.js'
 import { useDeck } from './deck.js'
+import { observeEditBarHeight } from './edit-bar-height.js'
 import { Empty } from './empty.js'
 import { ClearExamplesDialog } from './examples.js'
 import { t } from './language.js'
@@ -37,10 +38,21 @@ export function DashboardPage({
   const phone = useIsPhone()
   const [open, setOpen] = useState<'name' | 'delete' | 'examples' | null>(null)
   const close = () => setOpen(null)
+  const editBar = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!editing || !editBar.current) return
+    return observeEditBarHeight(
+      editBar.current,
+      document.documentElement.style,
+      typeof ResizeObserver !== 'undefined' ? ResizeObserver : undefined,
+    )
+  }, [editing])
+
   return (
     <>
       {editing ? (
-        <header className="deck-edit-bar">
+        <header ref={editBar} className="deck-edit-bar">
           <h1>{t('Editing {name}', { name: dashboard.name })}</h1>
           <div className="pds-toolbar">
             <button type="button" className="pds-button pds-button-primary" onClick={onAdd}>
