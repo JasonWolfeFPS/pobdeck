@@ -14,6 +14,7 @@ import { Dialog } from './dialog.js'
 import { Empty } from './empty.js'
 import { Segments } from './filter-group.js'
 import { describe, describeDay, formatClock, formatTime } from './format.js'
+import { DetailsButton } from './history-details-button.js'
 import { locale, plural, t, translate, translateSummary } from './language.js'
 import { withoutMarks } from '../shared/markdown.js'
 import { PageHeader } from './page-header.js'
@@ -186,16 +187,12 @@ function ActivityEntry({ entry }: { entry: Activity }) {
       <span className="pds-hint break-words deck-history-title">{title}</span>
       <span className="deck-history-actions">
         {entry.changes.length > 0 && (
-          <button
+          <DetailsButton
             ref={more}
-            type="button"
-            className="pds-button pds-button-sm"
-            aria-expanded={details !== null}
-            aria-label={t('Details: {change}', { change: `${summary}, ${title}` })}
+            expanded={details !== null}
+            change={`${summary}, ${title}`}
             onClick={toggleDetails}
-          >
-            {t(details ? 'Hide details' : 'Details')}
-          </button>
+          />
         )}
         {entry.canUndo && (
           <button

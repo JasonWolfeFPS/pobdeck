@@ -8,7 +8,7 @@ import {
   pickForm,
   withoutNote,
 } from '../src/shared/language.js'
-import { inSentence, setWords, translate, translateSummary } from '../src/app/language.js'
+import { inSentence, setWords, t, translate, translateSummary } from '../src/app/language.js'
 import de from '../src/app/languages/de.js'
 import es from '../src/app/languages/es.js'
 import fr from '../src/app/languages/fr.js'
@@ -179,5 +179,25 @@ describe('in other languages', () => {
     expect(inSentence('Écran')).toBe('écran')
     setWords('de', 'de-DE', de)
     expect(inSentence('Hintergrund')).toBe('Hintergrund')
+  })
+
+  it('prefixes Hide details: {change} with the visible Hide details label in every locale', () => {
+    const locales = [
+      ['en', 'en-GB', {}],
+      ['de', 'de-DE', de],
+      ['es', 'es-ES', es],
+      ['fr', 'fr-FR', fr],
+    ] as const
+    for (const [lang, dateLocale, words] of locales) {
+      if (lang !== 'en') {
+        expect(words['Hide details: {change}'], lang).toBeDefined()
+        expect(words['Hide details: {change}'], lang).toContain('{change}')
+      }
+      setWords(lang, dateLocale, words)
+      const visible = t('Hide details')
+      const accessible = t('Hide details: {change}', { change: 'Edited a note, Second' })
+      expect(accessible.startsWith(visible), `${lang}: "${accessible}" vs "${visible}"`).toBe(true)
+      expect(accessible, lang).toContain('Edited a note, Second')
+    }
   })
 })
