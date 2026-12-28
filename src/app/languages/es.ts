@@ -724,6 +724,7 @@ addresses and keys of your connections for live data.
   'Nothing has changed yet.': 'Todavía no ha cambiado nada.',
   'Undo: {change}': 'Deshacer: {change}',
   'Details: {change}': 'Detalles: {change}',
+  'Hide details: {change}': 'Ocultar detalles: {change}',
   yes: 'sí',
   no: 'no',
   '{action}: {title}': '{action}: {title}',

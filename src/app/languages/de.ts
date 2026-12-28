@@ -737,6 +737,7 @@ addresses and keys of your connections for live data.
   'Nothing has changed yet.': 'Es hat sich noch nichts geändert.',
   'Undo: {change}': 'Rückgängig machen: {change}',
   'Details: {change}': 'Details: {change}',
+  'Hide details: {change}': 'Details ausblenden: {change}',
   yes: 'ja',
   no: 'nein',
   '{action}: {title}': '{action}: {title}',

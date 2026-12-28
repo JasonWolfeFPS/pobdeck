@@ -1,4 +1,7 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { DetailsButton } from '../src/app/history-details-button.js'
 import { command, ok, refused, testEnv } from './helpers.js'
 
 interface Written {
@@ -190,6 +193,21 @@ describe('history', () => {
     expect(await ok('activity_list', { id: added.activityId })).toMatchObject({
       activity: [{ changes: [{ before: null }] }],
     })
+  })
+
+  it('aligns the details toggle aria-label with its visible text when expanded', () => {
+    const change = 'Edited a note, Second'
+    const collapsed = renderToStaticMarkup(
+      createElement(DetailsButton, { expanded: false, change }),
+    )
+    expect(collapsed).toContain('aria-expanded="false"')
+    expect(collapsed).toContain(`aria-label="Details: ${change}"`)
+    expect(collapsed).toContain('>Details</button>')
+
+    const expanded = renderToStaticMarkup(createElement(DetailsButton, { expanded: true, change }))
+    expect(expanded).toContain('aria-expanded="true"')
+    expect(expanded).toContain(`aria-label="Hide details: ${change}"`)
+    expect(expanded).toContain('>Hide details</button>')
   })
 })
 

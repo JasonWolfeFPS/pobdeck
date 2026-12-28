@@ -743,6 +743,7 @@ les clés de vos connexions n’y sont pas.
   'Nothing has changed yet.': 'Rien n’a encore changé.',
   'Undo: {change}': 'Annuler : {change}',
   'Details: {change}': 'Détails : {change}',
+  'Hide details: {change}': 'Masquer les détails : {change}',
   yes: 'oui',
   no: 'non',
   '{action}: {title}': '{action} : {title}',
