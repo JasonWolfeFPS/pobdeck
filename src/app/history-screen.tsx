@@ -13,7 +13,7 @@ import { useCommand, useDeck } from './deck.js'
 import { Dialog } from './dialog.js'
 import { Empty } from './empty.js'
 import { Segments } from './filter-group.js'
-import { describe, describeDay, formatClock, formatTime } from './format.js'
+import { dayOf, describe, describeDay, formatClock, formatTime } from './format.js'
 import { locale, plural, t, translate, translateSummary } from './language.js'
 import { withoutMarks } from '../shared/markdown.js'
 import { PageHeader } from './page-header.js'
@@ -76,8 +76,6 @@ export function HistoryScreen({ path }: { path: string }) {
     </>
   )
 }
-
-const dayOf = (iso: string) => new Date(iso).toLocaleDateString('sv')
 
 /** Some entries by day, then a button for older ones, which another of these shows. */
 function Entries({
