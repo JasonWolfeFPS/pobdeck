@@ -214,6 +214,18 @@ export const activityList = defineRead({
   },
 })
 
+/** The newest activity entry ids and each module's change marker. */
+export async function readActivityIds(db: D1Database): Promise<string[]> {
+  const [{ results }, ...markers] = await Promise.all([
+    db.prepare('SELECT id FROM activity ORDER BY seq DESC LIMIT 10').all<{ id: string }>(),
+    ...modules.map(async ({ name, changeMarker }) => {
+      const marker = await changeMarker?.(db)
+      return marker ? [`${name}: ${marker}`] : []
+    }),
+  ])
+  return [...results.map(({ id }) => id), ...markers.flat()]
+}
+
 /** Asked every few seconds by an open page, so it reads as little as it can. */
 export const activityNewest = definePageOnly({
   name: 'activity_newest',
@@ -223,14 +235,7 @@ export const activityNewest = definePageOnly({
   input: z.object({}),
   output: z.object({ ids: z.array(z.string()) }),
   async run(_input, { db }) {
-    const [{ results }, ...markers] = await Promise.all([
-      db.prepare('SELECT id FROM activity ORDER BY seq DESC LIMIT 10').all<{ id: string }>(),
-      ...modules.map(async ({ name, changeMarker }) => {
-        const marker = await changeMarker?.(db)
-        return marker ? [`${name}: ${marker}`] : []
-      }),
-    ])
-    return { ids: [...results.map(({ id }) => id), ...markers.flat()] }
+    return { ids: await readActivityIds(db) }
   },
 })
 

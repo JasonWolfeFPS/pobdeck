@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { version } from '../../../package.json'
 import { todayIn } from '../../shared/dates.js'
 import { modules } from '../registry.js'
-import { activityList, activityNewest, undo } from './activity.js'
+import { activityList, activityNewest, readActivityIds, undo } from './activity.js'
 import {
   commentEdit,
   commentsRead,
@@ -105,9 +105,13 @@ const pageOverview = definePageOnly({
   description:
     'Read what the browser page needs to render: dashboards with their widgets, waiting comments, settings, theme and whether examples are present.',
   input: z.object({}),
-  output: z.object(pageOutput),
+  output: z.object({
+    ...pageOutput,
+    activityIds: z.array(z.string()).describe('As activity_newest gives them.'),
+  }),
   async run(_input, { db }) {
-    const settings = await readSettings(db)
+    // Asked for first, so that they never include a change that the rest of the answer lacks.
+    const [activityIds, settings] = await Promise.all([readActivityIds(db), readSettings(db)])
     const off = new Set<string>(settings.modulesOff)
     const { dashboards, waitingComments, theme, examples } = await readPageCore(
       db,
@@ -115,7 +119,7 @@ const pageOverview = definePageOnly({
       off,
       false,
     )
-    return { dashboards, waitingComments, settings, theme, examples }
+    return { dashboards, waitingComments, settings, theme, examples, activityIds }
   },
 })
 
