@@ -348,7 +348,14 @@ export function SelectionButtons({
   }, [editor])
   if (!shown) return null
   return (
-    <Floating at={() => selectionBox(editor)} above label={t('Formatting for the selected words')}>
+    <Floating
+      at={() => selectionBox(editor)}
+      above
+      label={t('Formatting for the selected words')}
+      onLeave={() => setShown(false)}
+      restoreFocus={() => editor.commands.focus()}
+      closeOnFocusOut={false}
+    >
       <div className="flex gap-1" {...keepFocus}>
         <FormatButtons editor={editor} buttons={BUTTONS.slice(0, MARKS)} on={on} />
         <button
@@ -370,11 +377,9 @@ export function SelectionButtons({
 
 /** Chooses one of the deck's pictures, or adds one from this device. */
 export function PictureBox({
-  editor,
   onChoose,
   onDone,
 }: {
-  editor: Editor
   onChoose: (address: string) => void
   onDone: () => void
 }) {
@@ -382,15 +387,7 @@ export function PictureBox({
   const Picker = settingEditors.image
   if (!Picker) return null
   return (
-    <div
-      className="grid gap-2"
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return
-        event.stopPropagation()
-        editor.commands.focus()
-        onDone()
-      }}
-    >
+    <div className="grid gap-2">
       <label htmlFor={id} className="pds-label">
         {t('Picture')}
       </label>
@@ -450,14 +447,11 @@ export function LinkBox({ editor, onDone }: { editor: Editor; onDone: () => void
         value={address}
         onChange={(event) => setAddress(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key !== 'Enter' && event.key !== 'Escape') return
+          if (event.key !== 'Enter') return
           // This sits in the form that saves the note.
           event.preventDefault()
           event.stopPropagation()
-          if (event.key === 'Escape') {
-            editor.commands.focus()
-            onDone()
-          } else if (address.trim()) apply()
+          if (address.trim()) apply()
         }}
       />
       <button

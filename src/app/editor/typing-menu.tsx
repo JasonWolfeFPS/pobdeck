@@ -16,14 +16,18 @@ export function TypingMenu({
 }) {
   const id = useId()
   const list = useRef<HTMLUListElement>(null)
-  const [index, setIndex] = useState(0)
+  const [selection, setSelection] = useState({ query: menu.query, index: 0 })
   const { items } = menu
+  const index = selection.query === menu.query ? Math.min(selection.index, items.length - 1) : 0
+  const setIndex = (next: number) => setSelection({ query: menu.query, index: next })
   const choose = (item: MenuChoice | undefined) => item && menu.command(item)
 
   useEffect(() => {
     listener.handleKey = (event) => {
       const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
       if (step) setIndex((index + step + items.length) % items.length)
+      else if (event.key === 'PageDown') setIndex(Math.min(items.length - 1, index + 5))
+      else if (event.key === 'PageUp') setIndex(Math.max(0, index - 5))
       else if (event.key === 'Enter' || event.key === 'Tab') choose(items[index])
       else return false
       return true
@@ -41,16 +45,31 @@ export function TypingMenu({
     if (at) placeBeside(element, at)
   }, [menu])
 
-  // The keyboard stays in the text, so this says which choice is current.
+  // Expose combobox popup semantics on the editor while the suggestion listbox is open.
   useEffect(() => {
     const text = editor.view.dom
+    text.setAttribute('role', 'combobox')
+    text.removeAttribute('aria-multiline')
+    text.setAttribute('aria-haspopup', 'listbox')
+    text.setAttribute('aria-expanded', 'true')
+    text.setAttribute('aria-autocomplete', 'list')
     text.setAttribute('aria-controls', id)
-    text.setAttribute('aria-activedescendant', `${id}-${index}`)
-    document.getElementById(`${id}-${index}`)?.scrollIntoView({ block: 'nearest' })
     return () => {
+      text.setAttribute('role', 'textbox')
+      text.setAttribute('aria-multiline', 'true')
+      text.removeAttribute('aria-haspopup')
+      text.removeAttribute('aria-expanded')
+      text.removeAttribute('aria-autocomplete')
       text.removeAttribute('aria-controls')
       text.removeAttribute('aria-activedescendant')
     }
+  }, [editor, id])
+
+  // The keyboard stays in the text, so this says which choice is current.
+  useEffect(() => {
+    const text = editor.view.dom
+    text.setAttribute('aria-activedescendant', `${id}-${index}`)
+    document.getElementById(`${id}-${index}`)?.scrollIntoView({ block: 'nearest' })
   }, [editor, id, index])
 
   return (
@@ -59,8 +78,18 @@ export function TypingMenu({
       id={id}
       popover="manual"
       role="listbox"
+      tabIndex={0}
       aria-label={t('Add')}
       className="deck-slash"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        event.stopPropagation()
+        editor.commands.focus()
+        editor.view.dom.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        )
+      }}
     >
       {items.map((item, at) => (
         <Fragment key={`${item.group}:${item.label}:${at}`}>

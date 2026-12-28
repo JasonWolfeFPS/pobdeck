@@ -2177,6 +2177,10 @@
     max-height: min(20rem, 50vh);
     overflow-y: auto;
   }
+  .deck-slash:focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: -2px;
+  }
   .deck-slash-item {
     display: flex;
     align-items: center;
