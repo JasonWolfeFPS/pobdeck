@@ -1,8 +1,7 @@
 import { locale, t, translate, translateSetting } from './language.js'
 import { X } from 'lucide-react'
-import { Suspense, useEffect, useId, type ClipboardEvent } from 'react'
+import { useEffect, useId, type ClipboardEvent } from 'react'
 import type { FieldSchema } from './api.js'
-import { Boundary } from './boundary.js'
 import { MarkdownInput } from './markdown-input.js'
 import { useCommand } from './deck.js'
 import { Segments } from './filter-group.js'
@@ -176,17 +175,13 @@ function Field(props: FieldProps) {
           describedBy={common['aria-describedby']}
         />
       ) : Editor ? (
-        <Boundary>
-          <Suspense fallback={null}>
-            <Editor
-              id={id}
-              value={String(value)}
-              onChange={onChange}
-              required={required}
-              values={values}
-            />
-          </Suspense>
-        </Boundary>
+        <Editor
+          id={id}
+          value={String(value)}
+          onChange={onChange}
+          required={required}
+          values={values}
+        />
       ) : schema.optionsFrom ? (
         <OptionsField
           {...common}

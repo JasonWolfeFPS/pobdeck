@@ -358,11 +358,7 @@ function App() {
           <Palette destinations={destinations(deck)} openResult={openResult} onClose={close} />
         </LazyDialog>
       )}
-      {ResultDialog && (
-        <LazyDialog onClose={() => setResult(null)}>
-          <ResultDialog id={result.id} onClose={() => setResult(null)} />
-        </LazyDialog>
-      )}
+      {ResultDialog && <ResultDialog id={result.id} onClose={() => setResult(null)} />}
     </DeckContext>
   )
 }

@@ -1,4 +1,6 @@
+import { gallery } from './gallery.js'
 import { locale, plural, t } from '../../app/language.js'
+import { Flame } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
@@ -9,6 +11,7 @@ import { HabitDialog } from './habit-dialog.js'
 import { HabitToday } from './habit-items.js'
 import { useHabits, type Habit, type HabitFields } from './habits.js'
 import { Heatmap } from './heatmap.js'
+import { HabitsScreen } from './screen.js'
 
 function TodayWidget({ widget }: { widget: Widget<{ hideDone: boolean }> }) {
   const { data, error } = useHabits({ days: 1 })
@@ -98,10 +101,13 @@ function HabitResult({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 export default {
+  gallery,
   widgets: {
     habits_today: TodayWidget,
     habit_streak: StreakWidget,
     habit_heatmap: HeatmapWidget,
   },
-  dialogs: { habit: HabitResult },
+  more: { habits_today: () => '#/habits' },
+  screen: { name: 'habits', title: 'Habits', icon: Flame, component: HabitsScreen },
+  results: { habit: { label: 'Habit', dialog: HabitResult } },
 } satisfies ModuleUi

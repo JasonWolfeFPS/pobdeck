@@ -1,11 +1,23 @@
+import { gallery } from './gallery.js'
 import { t } from '../../app/language.js'
+import { Images } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
 import { useCommand, useDeck, type ModuleUi } from '../../app/deck.js'
+import { Empty } from '../../app/empty.js'
+import { PageHeader } from '../../app/page-header.js'
 import { LoadRecord } from '../../app/record.js'
 import { ImageDialog } from './image-dialog.js'
-import { addressOf, ImagePicker, useImages, type ImageFields } from './images.js'
+import {
+  addImage,
+  addressOf,
+  ImagePicker,
+  UploadButton,
+  useImages,
+  type Image,
+  type ImageFields,
+} from './images.js'
 
 interface ImageSettings {
   image: string
@@ -68,6 +80,45 @@ function RotationWidget({
   )
 }
 
+function ImagesScreen() {
+  const { data, error } = useImages()
+  const [opened, setOpened] = useState<Image | null>(null)
+  if (!data) return <ErrorMessage error={error} />
+  const { images, total } = data
+  return (
+    <>
+      <PageHeader title={t('Pictures')}>
+        <UploadButton label={t('Upload a picture')} primary />
+      </PageHeader>
+      <ErrorMessage error={error} />
+      {total === 0 && (
+        <Empty title={t('No pictures yet')}>
+          {t('Upload one here, or ask an agent to add one. Then show it with a picture widget.')}
+        </Empty>
+      )}
+      <ul className="deck-gallery">
+        {images.map((image) => (
+          <li key={image.id}>
+            <button type="button" className="deck-thumbnail" onClick={() => setOpened(image)}>
+              <img src={image.address} alt={image.alt} loading="lazy" />
+              <span>{image.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {total > images.length && (
+        <p className="pds-hint">
+          {t('Showing the newest {shown} of {total}. Search finds the others.', {
+            shown: images.length,
+            total,
+          })}
+        </p>
+      )}
+      {opened && <ImageDialog image={opened} onClose={() => setOpened(null)} />}
+    </>
+  )
+}
+
 function ImageResult({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <LoadRecord<ImageFields> type="image" id={id} onClose={onClose}>
@@ -77,7 +128,10 @@ function ImageResult({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 export default {
+  gallery,
   widgets: { image: ImageWidget, image_rotation: RotationWidget },
-  dialogs: { image: ImageResult },
+  screen: { name: 'images', title: 'Pictures', icon: Images, component: ImagesScreen },
+  results: { image: { label: 'Picture', dialog: ImageResult } },
   editors: { image: ImagePicker },
+  addPicture: async (file) => addressOf(await addImage(file)),
 } satisfies ModuleUi

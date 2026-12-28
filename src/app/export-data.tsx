@@ -4,7 +4,7 @@ import { ErrorMessage, useAction } from './action.js'
 import type { ExportedRecord } from './deck.js'
 import { readExported, readExportTypes } from './exported.js'
 import { t, type Message } from './language.js'
-import { loadExporters } from './modules.js'
+import { exporters } from './modules.js'
 import { saveFile } from './save-file.js'
 
 const ABOUT: Message = `This is everything saved on your deck when you downloaded it.
@@ -43,7 +43,6 @@ async function collect(onProgress: (text: string) => void): Promise<ZipFile[]> {
       else throw new Error(t('A picture could not be read, so nothing was saved. Try again.'))
     }
   }
-  const exporters = await loadExporters()
   for (const { path, text } of exporters.flatMap((write) => write(records, pictures))) {
     files.push({ name: path, bytes: encode(text) })
   }

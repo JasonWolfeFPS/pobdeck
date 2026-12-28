@@ -1,7 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { runCommand, type Activity, type ChangeDetail } from '../../app/api.js'
 import { useCommand, useDeck } from '../../app/deck.js'
-import { LazyDialog } from '../../app/lazy.js'
 import { isModuleOff, moduleOfRecord, resultTypes } from '../../app/modules.js'
 import { useRemembered } from '../../app/remembered.js'
 import type { Room } from './muse-room/scene/room.js'
@@ -133,9 +132,5 @@ function Agent({ id, room, readNote, onNote }: Props & NoteProps) {
   }
 
   const Dialog = open && resultTypes[open.type]?.dialog
-  return Dialog ? (
-    <LazyDialog onClose={() => setOpen(null)}>
-      <Dialog id={open.item} onClose={() => setOpen(null)} />
-    </LazyDialog>
-  ) : null
+  return Dialog ? <Dialog id={open.item} onClose={() => setOpen(null)} /> : null
 }

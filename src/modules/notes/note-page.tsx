@@ -1,6 +1,6 @@
 import { t, type Message } from '../../app/language.js'
 import { ChevronLeft, Ellipsis, Maximize2, Minimize2, PanelRight, Presentation } from 'lucide-react'
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { Comments } from '../../app/comments.js'
@@ -413,14 +413,12 @@ function Details({
         {Cover && (
           <Field label={t('Cover')}>
             {(field) => (
-              <Suspense fallback={null}>
-                <Cover
-                  id={field}
-                  value={mine.cover ?? ''}
-                  onChange={(cover) => session.change({ cover: cover || null })}
-                  required={false}
-                />
-              </Suspense>
+              <Cover
+                id={field}
+                value={mine.cover ?? ''}
+                onChange={(cover) => session.change({ cover: cover || null })}
+                required={false}
+              />
             )}
           </Field>
         )}
