@@ -2539,19 +2539,46 @@
     flex: none;
     margin-inline-end: auto;
   }
-  .deck-heatmap rect {
+  .deck-heatmap rect[data-level] {
+    stroke: var(--pds-input-border);
+  }
+  .deck-heatmap rect[data-level='0'] {
     fill: var(--pds-disabled);
-    stroke: var(--pds-border);
   }
   .deck-heatmap rect[data-off] {
+    stroke-dasharray: 2 2;
+  }
+  .deck-heatmap rect[data-level='0'][data-off] {
     fill: transparent;
   }
   .deck-heatmap rect[data-level='1'] {
-    fill: color-mix(in srgb, var(--deck-colour) 45%, var(--pds-surface));
+    stroke: var(--deck-colour);
   }
   .deck-heatmap rect[data-level='2'] {
     fill: var(--deck-colour);
     stroke: var(--deck-colour);
+  }
+  .deck-heatmap rect[data-level]:focus-visible {
+    outline: 2px solid var(--pds-ring);
+    outline-offset: 1px;
+  }
+  .deck-heatmap-pattern-bg {
+    fill: var(--pds-surface);
+  }
+  .deck-heatmap-pattern-stripe {
+    stroke: var(--deck-colour);
+    stroke-width: 1.5;
+  }
+  .deck-heatmap-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--pds-space-1) var(--pds-space-3);
+  }
+  .deck-heatmap-readout {
+    color: var(--pds-foreground);
+    font-variant-numeric: tabular-nums;
   }
 
   /* A list with one of its things open at the side. */
