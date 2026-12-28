@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import type { Widget } from './api.js'
 import { Boundary } from './boundary.js'
 import { useCutOff } from './cut-off.js'
@@ -40,7 +40,9 @@ export function WidgetContent({ widget, fallback }: { widget: Widget; fallback?:
             </p>
           ) : Component ? (
             <Boundary {...(fallback !== undefined && { fallback })}>
-              <Component widget={widget} />
+              <Suspense fallback={null}>
+                <Component widget={widget} />
+              </Suspense>
             </Boundary>
           ) : (
             <p className="pds-hint">{t('This widget’s module is no longer part of the deck.')}</p>

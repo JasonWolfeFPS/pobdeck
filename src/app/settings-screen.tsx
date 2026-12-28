@@ -8,7 +8,7 @@ import {
   Palette as PaletteIcon,
   Settings2,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { arrangeDashboards, SWITCHES, type ModuleName, type PageName } from '../shared/pages.js'
 import {
   isUnfinished,
@@ -21,6 +21,7 @@ import { ErrorMessage, useAction } from './action.js'
 import { AgentMessages } from './agent-messages.js'
 import { runCommand, type Settings } from './api.js'
 import { CHOICES, saveAppearance } from './appearance.js'
+import { Boundary } from './boundary.js'
 import { Connect } from './connect.js'
 import { useDeck, type SettingsSection } from './deck.js'
 import { ExportData } from './export-data.js'
@@ -84,7 +85,11 @@ export function SettingsScreen({ path }: { path: string }) {
           </ul>
         </nav>
         <div className="deck-settings-section">
-          <Section />
+          <Boundary key={current}>
+            <Suspense fallback={<p className="pds-hint">{t('Loading…')}</p>}>
+              <Section />
+            </Suspense>
+          </Boundary>
         </div>
       </div>
     </>

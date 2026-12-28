@@ -148,44 +148,85 @@ export interface GalleryEntry {
   noPreview?: Message
 }
 
-/** What a module's `ui.tsx` exports: a component for each of its widget types. */
-export interface ModuleUi {
+export interface ModuleScreenMeta {
+  name: PageName
+  title: Message
+  icon: LucideIcon
+  /** Loads the full-page screen component on demand. */
+  load: () => Promise<{ default: ComponentType<{ path: string }> }>
+  /** How many things there need the owner, for the side bar. */
+  useBadge?: () => Badge | null
+  /** True if it fills the window with panes that scroll by themselves. */
+  fills?: boolean
+}
+
+export interface SettingsSectionMeta {
+  name: string
+  title: Message
+  icon: LucideIcon
+  /** Loads the Settings section component on demand. */
+  load: () => Promise<{ default: ComponentType }>
+}
+
+export interface ResultMeta {
+  label: Message
+  /** True when `ui.tsx` provides a dialog component for this record type. */
+  hasDialog?: boolean
+  /** In place of a dialog: the address of the record's own page. */
+  address?: (id: string) => string
+}
+
+/**
+ * Lightweight module metadata loaded eagerly on startup so navigation, badges, widget ownership,
+ * search metadata, and stable hooks work without downloading full screens, widgets, or exporters.
+ */
+export interface ModuleMeta {
   /** What the owner knows it as, if it has no page and no part of Settings. */
   title?: Message
-  // Each component knows the settings of its own type, which the Worker has checked.
-  widgets?: Record<string, ComponentType<{ widget: Widget<any> }>>
-  /** How each of its widget types looks where the owner chooses one. */
-  gallery?: Record<string, GalleryEntry>
+  /** Widget types owned by this module (rendered lazily from `ui.tsx`). */
+  widgets?: string[]
   /** For widget types with an `overflow` setting, the address of the page that has everything. */
   more?: Record<string, (settings: any) => string>
   /** Widget types that draw their own title, or none. */
   ownTitle?: string[]
-  /** Its part of the Settings page. */
-  settings?: SettingsSection
+  /** Its part of the Settings page, loaded on demand. */
+  settings?: SettingsSectionMeta
   /** Shows values from other services by the names given to them, for custom HTML. */
   useNamedValues?: (wanted: NamedValue[]) => Record<string, unknown>
   /** The weather where the owner is, for pictures. Null if it is not known or not wanted. */
   useSky?: (wanted: boolean) => Sky | null
-  /** A page of its own at `#/name`, linked beside the dashboards. */
-  screen?: ModuleScreen
+  /** A page of its own at `#/name`, linked beside the dashboards and loaded on demand. */
+  screen?: ModuleScreenMeta
   /** How the search palette opens each of its record types, by name. */
-  results?: Record<string, ResultType>
+  results?: Record<string, ResultMeta>
   /** What the search palette can add from the text typed there. */
   quickAdd?: QuickAdd[]
-  /** Inputs that its widget settings name with `editor`. */
-  editors?: Record<string, SettingEditor>
+  /** Setting editor keys provided lazily by `ui.tsx`. */
+  editors?: string[]
   /** Its things that text can link to, for the editor. */
   linkTargets?: LinkTargets
   /** Keeps a picture that is put in some text, and says where it is. */
   addPicture?: (file: File) => Promise<string>
   /** Makes a task of some words in a text, and says where it is. */
   makeTask?: (title: string, notes: string) => Promise<string>
-  /** What it has for a date, shown beside the calendar. Nothing when there is nothing. */
-  dayItems?: ComponentType<{ date: string }>
+  /** True when `ui.tsx` provides a `dayItems` component shown beside the calendar. */
+  hasDayItems?: boolean
   /** Its page for a date, linked from the calendar. */
   dayPage?: { label: Message; address: (date: string) => string }
-  /** Files for the download of everything, in a form that other apps can use. */
-  exportFiles?: ExportFiles
+  /** Loads the module's export handler on demand during data download. */
+  loadExportFiles?: () => Promise<ExportFiles>
+}
+
+/** What a module's lazy `ui.tsx` exports: widget components, record dialogs, setting editors, and day items. */
+export interface ModuleUi {
+  // Each component knows the settings of its own type, which the Worker has checked.
+  widgets?: Record<string, ComponentType<{ widget: Widget<any> }>>
+  /** Record dialogs for the search palette and room notes, by record type name. */
+  dialogs?: Record<string, ComponentType<{ id: string; onClose: () => void }>>
+  /** Inputs that its widget settings name with `editor`. */
+  editors?: Record<string, SettingEditor>
+  /** What it has for a date, shown beside the calendar. Nothing when there is nothing. */
+  dayItems?: ComponentType<{ date: string }>
 }
 
 export interface Sky {

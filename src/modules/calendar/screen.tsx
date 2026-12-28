@@ -8,11 +8,10 @@ import { useHasPanel } from '../../app/detail-panel.js'
 import { ViewSegments } from '../../app/filter-group.js'
 import { PageHeader } from '../../app/page-header.js'
 import { dayPages } from '../../app/modules.js'
-import { LoadRecord } from '../../app/record.js'
 import { datePart } from '../../app/times.js'
 import { addDays, startOfWeek } from '../../shared/dates.js'
-import { EventDialog, FeedEventDialog, newEvent, type EventFields } from './event-dialog.js'
-import { toItem, useCalendar, type Feed, type Shown } from './events.js'
+import { EventDialog, newEvent, useEventDialog } from './event-dialog.js'
+import { toItem, useCalendar } from './events.js'
 import { FeedsDialog } from './feeds-dialog.js'
 import { Month, monthRange } from './month.js'
 import { CalendarChoices, DaySide, useHiddenCalendars } from './side.js'
@@ -54,53 +53,6 @@ function nameOf(view: View, day: string) {
     end: datePart(to, { ...short, year: 'numeric' }),
   })
 }
-
-/** Opens an event from any list of them. */
-export function useEventDialog(feeds: Feed[]) {
-  const [opened, setOpened] = useState<Shown | null>(null)
-  const close = () => setOpened(null)
-  const dialog =
-    opened &&
-    (opened.id === null ? (
-      <FeedEventDialog
-        event={opened}
-        feed={feeds.find(({ id }) => id === opened.calendar)}
-        onClose={close}
-      />
-    ) : (
-      <OwnEvent id={opened.id} occurrence={opened.date} onClose={close} />
-    ))
-  return { open: setOpened, dialog }
-}
-
-export function OwnEvent({
-  id,
-  occurrence,
-  onClose,
-}: {
-  id: string
-  occurrence?: string
-  onClose: () => void
-}) {
-  return (
-    <LoadRecord<EventFields> type="event" id={id} onClose={onClose}>
-      {({ id, version, updatedAt: _at, updatedBy: _by, ...event }) => (
-        <EventDialog
-          start={fieldsOf(event)}
-          event={{ id, version }}
-          {...(occurrence && { occurrence })}
-          onClose={onClose}
-        />
-      )}
-    </LoadRecord>
-  )
-}
-
-/** Only the event's own fields, because a record has others that the command refuses. */
-const fieldsOf = (event: EventFields): EventFields =>
-  Object.fromEntries(
-    Object.keys(newEvent('')).map((name) => [name, event[name as keyof EventFields]]),
-  ) as unknown as EventFields
 
 export function CalendarScreen({ path }: { path: string }) {
   const { today } = useDeck()

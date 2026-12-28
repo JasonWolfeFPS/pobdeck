@@ -1,5 +1,7 @@
 import { Plus } from 'lucide-react'
+import { Suspense } from 'react'
 import { AgendaEvent } from '../../app/agenda.js'
+import { Boundary } from '../../app/boundary.js'
 import { t } from '../../app/language.js'
 import { dayItems, dayPages } from '../../app/modules.js'
 import { useRemembered } from '../../app/remembered.js'
@@ -86,7 +88,11 @@ export function DaySide({
         </ul>
       )}
       {dayItems().map((Items, index) => (
-        <Items key={index} date={day} />
+        <Boundary key={index} fallback={null}>
+          <Suspense fallback={null}>
+            <Items date={day} />
+          </Suspense>
+        </Boundary>
       ))}
       {dayPages().map(({ label, address }) => (
         <a key={label} className="deck-link justify-self-start" href={address(day)}>

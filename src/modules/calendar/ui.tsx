@@ -1,15 +1,13 @@
-import { gallery } from './gallery.js'
 import { t } from '../../app/language.js'
-import { CalendarDays } from 'lucide-react'
 import { ErrorMessage } from '../../app/action.js'
 import { Agenda } from '../../app/agenda.js'
 import type { Widget } from '../../app/api.js'
 import { useDeck, type ModuleUi } from '../../app/deck.js'
 import { datePart } from '../../app/times.js'
 import { addDays } from '../../shared/dates.js'
+import { OwnEvent, useEventDialog } from './event-dialog.js'
 import { isOver, toItem, useCalendar, useClock } from './events.js'
 import { Month, monthRange } from './month.js'
-import { CalendarScreen, OwnEvent, useEventDialog } from './screen.js'
 
 /** What is on from today, for some number of days. */
 function Coming({ days, count, empty }: { days: number; count: number; empty: string }) {
@@ -57,12 +55,10 @@ function MonthWidget({ widget }: { widget: Widget }) {
 }
 
 export default {
-  gallery,
   widgets: {
     calendar_today: TodayWidget,
     calendar_next: NextWidget,
     calendar_month: MonthWidget,
   },
-  screen: { name: 'calendar', title: 'Calendar', icon: CalendarDays, component: CalendarScreen },
-  results: { event: { label: 'Event', dialog: OwnEvent } },
+  dialogs: { event: OwnEvent },
 } satisfies ModuleUi

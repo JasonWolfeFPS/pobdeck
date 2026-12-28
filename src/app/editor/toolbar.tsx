@@ -14,7 +14,7 @@ import {
   Strikethrough,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useId, useState, type PointerEvent } from 'react'
+import { Suspense, useEffect, useId, useState, type PointerEvent } from 'react'
 import { CALLOUTS } from '../../shared/callouts.js'
 import { pictureAddress } from '../../shared/pictures.js'
 import { Menu } from '../menu.js'
@@ -393,15 +393,17 @@ export function PictureBox({
       <label htmlFor={id} className="pds-label">
         {t('Picture')}
       </label>
-      <Picker
-        id={id}
-        value=""
-        required={false}
-        onChange={(picture) => {
-          if (picture) onChoose(pictureAddress(picture))
-          onDone()
-        }}
-      />
+      <Suspense fallback={null}>
+        <Picker
+          id={id}
+          value=""
+          required={false}
+          onChange={(picture) => {
+            if (picture) onChoose(pictureAddress(picture))
+            onDone()
+          }}
+        />
+      </Suspense>
     </div>
   )
 }

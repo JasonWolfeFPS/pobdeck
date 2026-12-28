@@ -1,6 +1,4 @@
-import { gallery } from './gallery.js'
 import { plural, t } from '../../app/language.js'
-import { Radar } from 'lucide-react'
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
 import type { ModuleUi } from '../../app/deck.js'
@@ -9,8 +7,7 @@ import { LoadRecord } from '../../app/record.js'
 import { FilterWidget, useFilter } from './filter.js'
 import { ItemDialog } from './item-dialog.js'
 import { groupItems, ItemList, useItemDialog } from './item-list.js'
-import { groupLook, MAX_OPEN, saveItem, useTracker, type ItemFields } from './items.js'
-import { TrackerScreen } from './screen.js'
+import { groupLook, MAX_OPEN, useTracker, type ItemFields } from './items.js'
 
 const NAMED = 2
 
@@ -104,25 +101,11 @@ function ItemResult({ id, onClose }: { id: string; onClose: () => void }) {
   )
 }
 
-function useBadge() {
-  const { data } = useTracker({ limit: 1 })
-  if (!data) return null
-  const count = data.counts.needs_you
-  return { count, label: plural(count, '{count} needs you', '{count} need you') }
-}
-
 export default {
-  gallery,
   widgets: {
     tracker_attention: AttentionWidget,
     tracker_items: ItemsWidget,
     tracker_filter: FilterWidget,
   },
-  more: {
-    tracker_items: ({ status }) => (status === 'open' ? '#/tracker' : `#/tracker/${status}`),
-  },
-  ownTitle: ['tracker_attention', 'tracker_items', 'tracker_filter'],
-  screen: { name: 'tracker', title: 'Tracker', icon: Radar, component: TrackerScreen, useBadge },
-  results: { 'tracked item': { label: 'Tracked item', dialog: ItemResult } },
-  quickAdd: [{ label: 'Track', order: 3, maxLength: 100, add: (title) => saveItem({ title }) }],
+  dialogs: { 'tracked item': ItemResult },
 } satisfies ModuleUi

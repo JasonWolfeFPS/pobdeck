@@ -1,16 +1,13 @@
-import { gallery } from './gallery.js'
-import { ListChecks } from 'lucide-react'
 import { ErrorMessage } from '../../app/action.js'
-import { runCommand, type Widget } from '../../app/api.js'
+import type { Widget } from '../../app/api.js'
 import { useDeck, type ModuleUi } from '../../app/deck.js'
 import { locale, plural, t, type PluralMessage } from '../../app/language.js'
 import { Stat } from '../../app/stat.js'
 import { addDays } from '../../shared/dates.js'
-import { TasksScreen } from './screen.js'
 import { AddTask, columnName, TaskItems, useTaskEditor } from './task-items.js'
 import { TaskResult } from './task-result.js'
 import { MAX_OPEN } from './limits.js'
-import { addressOf, useTasks, type NewTask, type Task, type TaskList } from './tasks.js'
+import { useTasks, type NewTask, type TaskList } from './tasks.js'
 
 const SHOWN = 50
 
@@ -142,31 +139,8 @@ function CountWidget({ widget }: { widget: Widget<{ count: keyof typeof COUNTS }
   )
 }
 
-/** What is due today or late. */
-function useBadge() {
-  const { data } = useTasks({ limit: 1 })
-  if (!data) return null
-  const count = data.counts.today + data.counts.overdue
-  return { count, label: plural(count, '{count} due', '{count} due') }
-}
-
 export default {
   dayItems: DueOn,
-  gallery,
   widgets: { tasks_due: DueWidget, tasks_column: ColumnWidget, tasks_count: CountWidget },
-  screen: { name: 'tasks', title: 'Tasks', icon: ListChecks, component: TasksScreen, useBadge },
-  results: { task: { label: 'Task', dialog: TaskResult } },
-  async makeTask(title, notes) {
-    const input = { tasks: [{ title, notes }] }
-    const { tasks } = await runCommand<{ tasks: Task[] }>('tasks_add', input)
-    return addressOf(tasks[0]!.id)
-  },
-  quickAdd: [
-    {
-      label: 'Add task',
-      order: 1,
-      maxLength: 200,
-      add: (title) => runCommand('tasks_add', { tasks: [{ title }] }),
-    },
-  ],
+  dialogs: { task: TaskResult },
 } satisfies ModuleUi
