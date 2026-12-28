@@ -32,7 +32,7 @@ const CONTRAST: [ColourName, ColourName[], number][] = [
   ['text', ['background', 'surface', 'panel'], 4.5],
   ['secondaryText', ['background', 'surface', 'panel'], 4.5],
   ['primaryText', ['primary'], 4.5],
-  ['primary', ['background', 'surface'], 3],
+  ['primary', ['background', 'surface', 'panel'], 4.5],
 ]
 
 function luminance(hex: string): number {
