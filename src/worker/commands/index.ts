@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { version } from '../../../package.json'
 import { modules } from '../registry.js'
-import { activityList, activityNewest, undo } from './activity.js'
+import { activityList, activityNewest, readActivityIds, undo } from './activity.js'
 import {
   commentEdit,
   commentsRead,
@@ -57,8 +57,9 @@ const deckOverview = defineRead({
         'here if the deck still has made-up examples, with ids that start with example-. They are not about the owner. waiting if a new deck will get them when the owner first opens it.',
       ),
     release: z.string().describe('The version of BotDeck that is running.'),
+    activityIds: z.array(z.string()).optional(),
   }),
-  forAgents: (deck) => ({
+  forAgents: ({ activityIds: _activityIds, ...deck }) => ({
     ...deck,
     dashboards: deck.dashboards.map((dashboard) => ({
       ...dashboard,
@@ -67,7 +68,11 @@ const deckOverview = defineRead({
   }),
   async run(_input, context) {
     const { db } = context
-    const settings = await readSettings(db)
+    // Read activity IDs at the start so seen.current never records a write the overview missed.
+    const [activityIds, settings] = await Promise.all([
+      context.byOwner ? readActivityIds(db) : undefined,
+      readSettings(db),
+    ])
     const off = new Set<string>(settings.modulesOff)
     const [dashboards, summaries, waitingComments, trashCounts, theme, examples] =
       await Promise.all([
@@ -93,6 +98,7 @@ const deckOverview = defineRead({
       theme,
       examples,
       release: version,
+      ...(activityIds !== undefined && { activityIds }),
     }
   },
 })

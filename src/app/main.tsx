@@ -15,7 +15,6 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
-import { todayIn } from '../shared/dates.js'
 import { ErrorMessage } from './action.js'
 import {
   runCommand,
@@ -31,7 +30,8 @@ import { Boundary } from './boundary.js'
 import { isOwn, isQuiet, onAsked } from './changes.js'
 import { NameDialog } from './dashboard-dialogs.js'
 import { DashboardPage } from './dashboard-page.js'
-import { DeckContext } from './deck.js'
+import { DeckLoader } from './deck-loader.js'
+import { DeckContext, type ModuleSummaries } from './deck.js'
 import { Empty } from './empty.js'
 import { HistoryScreen } from './history-screen.js'
 import { fillNewDeck } from './examples.js'
@@ -62,14 +62,17 @@ const CORE_SCREENS: {
 const allScreens = [...screens, ...CORE_SCREENS]
 
 const NONE: DashboardData[] = []
+const NONE_MODULES: ModuleSummaries = {}
 const NONE_WAITING: WaitingComment[] = []
 
 interface Overview {
   examples: 'waiting' | 'here' | 'none'
   dashboards: DashboardData[]
+  modules: ModuleSummaries
   waitingComments: WaitingComment[]
   settings: Settings
   theme: Theme
+  activityIds?: string[]
 }
 
 /** In place of the page of a module that is off, for old links and bookmarks. */
@@ -97,90 +100,62 @@ function App() {
   const [open, setOpen] = useState<'add' | 'dashboard' | 'theme' | 'palette' | null>(null)
   const [result, setResult] = useState<Result | null>(null)
   const [target, setTarget] = useState<string | null>(null)
-  const settings = useRef<Settings | null>(null)
-  /** The newest changes when the deck was last read. Null before the first time. */
-  const seen = useRef<Set<string> | null>(null)
-  /** Something typed here has been saved since. */
-  const behind = useRef(false)
-  const loading = useRef<Promise<void>>(Promise.resolve())
-  const waiting = useRef(0)
-  const failed = useRef(false)
-  /** When somebody last used the page, or something on the deck changed. */
-  const busyAt = useRef(Date.now())
-  const askedAt = useRef(0)
-
-  const load = useCallback(async () => {
-    askedAt.current = Date.now()
-    try {
-      // Every change is logged, so if there are no new entries then nothing has changed.
-      const { ids } = await runCommand<{ ids: string[] }>('activity_newest')
-      const fresh = ids.filter((id) => !seen.current?.has(id))
-      if (fresh.some(isOwn)) behind.current = true
-      if (!seen.current || !fresh.every(isOwn) || (behind.current && isQuiet())) {
-        let overview = await runCommand<Overview>('deck_overview')
-        if (overview.examples === 'waiting') {
-          await applyLanguage(overview.settings.language)
-          if (await fillNewDeck()) overview = await runCommand<Overview>('deck_overview')
-        }
-        // More often follows, such as while an agent builds a dashboard.
-        busyAt.current = Date.now()
-        seen.current = new Set(ids)
-        behind.current = false
-        settings.current = overview.settings
+  const loaderRef = useRef<DeckLoader<Overview> | null>(null)
+  if (!loaderRef.current) {
+    loaderRef.current = new DeckLoader<Overview>({
+      runCommand: (name) => runCommand(name),
+      applyLanguage,
+      fillNewDeck,
+      applyOverview: async (overview) => {
         applyLook({ appearance: overview.settings.appearance, theme: overview.theme })
         await applyLanguage(overview.settings.language)
         setModulesOff(overview.settings.modulesOff)
         setDeck(overview)
-        setRevision((value) => value + 1)
-      } else if (failed.current) {
-        // What each part of the page asked for meanwhile failed too.
-        setRevision((value) => value + 1)
-      }
-      failed.current = false
-      // A new day changes what is due, though nobody has changed anything.
-      if (settings.current) setToday(todayIn(settings.current, new Date()))
-      setLoadError(null)
-      setSignedOut(false)
-    } catch (error) {
-      failed.current = true
-      setSignedOut(error instanceof SignedOutError)
-      setLoadError((error as Error).message)
-    }
-  }, [])
-
-  // One load at a time, so an older answer cannot replace a newer one.
-  const refresh = useCallback(() => {
-    waiting.current++
-    loading.current = loading.current.then(load).finally(() => waiting.current--)
-    return loading.current
-  }, [load])
+      },
+      bumpRevision: () => setRevision((value) => value + 1),
+      onToday: setToday,
+      onSuccess: () => {
+        setLoadError(null)
+        setSignedOut(false)
+      },
+      onError: (error) => {
+        setSignedOut(error instanceof SignedOutError)
+        setLoadError((error as Error).message)
+      },
+      isOwn,
+      isQuiet,
+    })
+  }
+  const loader = loaderRef.current
+  const refresh = loader.refresh
 
   useEffect(() => {
-    void refresh()
-    const stopListening = onAsked(() => void refresh())
-    const refreshIfShown = () => {
-      if (!document.hidden && waiting.current === 0) void refresh()
+    if (loader.seen === null && loader.waiting === 0) void loader.refresh()
+    const stopListening = onAsked(() => void loader.refresh())
+    const checkIfShown = () => {
+      if (!document.hidden && loader.waiting === 0) void loader.check()
     }
-    const refreshIfDue = () => {
+    const checkIfDue = () => {
       const now = Date.now()
       // Timers are not exact, so one that is due in a moment counts as due.
-      const due = askedAt.current + paceAfter(now - busyAt.current) - TICK_MS / 2
-      if (now >= due) refreshIfShown()
+      const due = loader.askedAt + paceAfter(now - loader.busyAt) - TICK_MS / 2
+      if (now >= due) checkIfShown()
     }
-    const stopWatching = onUse(() => (busyAt.current = Date.now()))
-    const timer = setInterval(refreshIfDue, TICK_MS)
+    const stopWatching = onUse(loader.markBusy)
+    const timer = setInterval(checkIfDue, TICK_MS)
     // An installed app is often opened from the background, so do not wait for the timer.
-    document.addEventListener('visibilitychange', refreshIfShown)
+    document.addEventListener('visibilitychange', checkIfShown)
     return () => {
       stopListening()
       stopWatching()
       clearInterval(timer)
-      document.removeEventListener('visibilitychange', refreshIfShown)
+      document.removeEventListener('visibilitychange', checkIfShown)
     }
-  }, [refresh])
+  }, [loader])
 
   const saved = deck?.settings ?? null
   const dashboards = deck?.dashboards ?? NONE
+  const modules = deck?.modules ?? NONE_MODULES
   const waitingComments = deck?.waitingComments ?? NONE_WAITING
   const context = useMemo(
     () => ({
@@ -189,10 +164,11 @@ function App() {
       refresh,
       settings: saved,
       dashboards,
+      modules,
       waitingComments,
       search: () => setOpen('palette'),
     }),
-    [revision, today, refresh, saved, dashboards, waitingComments],
+    [revision, today, refresh, saved, dashboards, modules, waitingComments],
   )
   const close = () => setOpen(null)
   const targetShown = useCallback(() => setTarget(null), [])

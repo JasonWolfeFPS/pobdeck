@@ -1,11 +1,13 @@
+import { useContext } from 'react'
 import { gallery } from './gallery.js'
 import { ListChecks } from 'lucide-react'
 import { ErrorMessage } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
-import { useDeck, type ModuleUi } from '../../app/deck.js'
+import { SampleContext, useDeck, type ModuleUi } from '../../app/deck.js'
 import { locale, plural, t, type PluralMessage } from '../../app/language.js'
 import { Stat } from '../../app/stat.js'
 import { addDays } from '../../shared/dates.js'
+import { taskCountsFrom, tasksBadgeFrom } from './counts.js'
 import { TasksScreen } from './screen.js'
 import { AddTask, columnName, TaskItems, useTaskEditor } from './task-items.js'
 import { TaskResult } from './task-result.js'
@@ -133,21 +135,20 @@ const COUNTS: Record<keyof TaskList['counts'], [one: string, other: PluralMessag
 
 function CountWidget({ widget }: { widget: Widget<{ count: keyof typeof COUNTS }> }) {
   const { count } = widget.settings
-  const { data, error } = useTasks({ limit: 1 })
-  if (!data) return <ErrorMessage error={error} />
+  const { modules } = useDeck()
+  const sample = useContext(SampleContext)?.tasks_list
+  const counts = sample ? (sample({ limit: 1 }) as TaskList).counts : taskCountsFrom(modules)
+  if (!counts) return null
   return (
-    <Stat href="#/tasks" label={plural(data.counts[count], ...COUNTS[count])}>
-      {data.counts[count].toLocaleString(locale())}
+    <Stat href="#/tasks" label={plural(counts[count], ...COUNTS[count])}>
+      {counts[count].toLocaleString(locale())}
     </Stat>
   )
 }
 
 /** What is due today or late. */
 function useBadge() {
-  const { data } = useTasks({ limit: 1 })
-  if (!data) return null
-  const count = data.counts.today + data.counts.overdue
-  return { count, label: plural(count, '{count} due', '{count} due') }
+  return tasksBadgeFrom(useDeck().modules)
 }
 
 export default {

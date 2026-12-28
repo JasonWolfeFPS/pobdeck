@@ -3,9 +3,10 @@ import { plural, t } from '../../app/language.js'
 import { Radar } from 'lucide-react'
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
-import type { ModuleUi } from '../../app/deck.js'
+import { useDeck, type ModuleUi } from '../../app/deck.js'
 import { Heading, Icon } from '../../app/icons.js'
 import { LoadRecord } from '../../app/record.js'
+import { trackerBadgeFrom } from './counts.js'
 import { FilterWidget, useFilter } from './filter.js'
 import { ItemDialog } from './item-dialog.js'
 import { groupItems, ItemList, useItemDialog } from './item-list.js'
@@ -105,10 +106,7 @@ function ItemResult({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 function useBadge() {
-  const { data } = useTracker({ limit: 1 })
-  if (!data) return null
-  const count = data.counts.needs_you
-  return { count, label: plural(count, '{count} needs you', '{count} need you') }
+  return trackerBadgeFrom(useDeck().modules)
 }
 
 export default {

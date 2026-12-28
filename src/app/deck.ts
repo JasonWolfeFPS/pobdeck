@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { PageName } from '../shared/pages.js'
 import type { IconName } from '../shared/icons.js'
 import type { Message } from './language.js'
+import { commandCache } from './command-cache.js'
 import {
   CommandFailure,
   runCommand,
@@ -11,6 +12,8 @@ import {
   type WaitingComment,
   type Widget,
 } from './api.js'
+
+export type ModuleSummaries = Record<string, Record<string, unknown>>
 
 interface DeckState {
   /** Changes whenever anything in the deck does. */
@@ -22,6 +25,8 @@ interface DeckState {
   /** Null until the deck has loaded. */
   settings: Settings | null
   dashboards: DashboardData[]
+  /** Summary from each enabled module, from deck_overview. */
+  modules: ModuleSummaries
   /** None while comments are off. */
   waitingComments: WaitingComment[]
   /** Opens search. */
@@ -34,6 +39,7 @@ export const DeckContext = createContext<DeckState>({
   refresh: async () => {},
   settings: null,
   dashboards: [],
+  modules: {},
   waitingComments: [],
   search: () => {},
 })
@@ -57,22 +63,24 @@ export function useCommand<Result>(name: string, input: object = {}) {
     if (sample) return
     let current = true
     let timer: ReturnType<typeof setTimeout> | undefined
-    runCommand<Result>(name, JSON.parse(body)).then(
-      (result) => {
-        if (!current) return
-        setData(result)
-        setError(null)
-      },
-      (failure: Error) => {
-        if (!current) return
-        setError(failure)
-        const code = failure instanceof CommandFailure ? failure.code : 'other'
-        // Others would only be refused again.
-        if (code === 'offline' || code === 'other') {
-          timer = setTimeout(() => setTries((count) => count + 1), RETRY_MS)
-        }
-      },
-    )
+    commandCache
+      .get(revision, today, name, body, () => runCommand<Result>(name, JSON.parse(body)))
+      .then(
+        (result) => {
+          if (!current) return
+          setData(result)
+          setError(null)
+        },
+        (failure: Error) => {
+          if (!current) return
+          setError(failure)
+          const code = failure instanceof CommandFailure ? failure.code : 'other'
+          // Others would only be refused again.
+          if (code === 'offline' || code === 'other') {
+            timer = setTimeout(() => setTries((count) => count + 1), RETRY_MS)
+          }
+        },
+      )
     return () => {
       current = false
       clearTimeout(timer)
