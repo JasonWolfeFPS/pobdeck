@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { Comments } from '../../app/comments.js'
@@ -9,6 +9,7 @@ import { MarkdownInput } from '../../app/markdown-input.js'
 import { Field } from '../../app/fields.js'
 import { t } from '../../app/language.js'
 import { RepeatFields } from '../../app/repeat-fields.js'
+import { fieldValidationProps, taskValidation } from './validation.js'
 import {
   PRIORITIES,
   updateTask,
@@ -127,6 +128,9 @@ function TaskFields({
   done,
   step,
   setStep,
+  titleInvalid,
+  invalidSteps,
+  errorId,
 }: {
   form: Values
   set: (changed: Partial<Values>) => void
@@ -135,6 +139,9 @@ function TaskFields({
   done: boolean
   step: string
   setStep: (step: string) => void
+  titleInvalid?: boolean
+  invalidSteps?: boolean[]
+  errorId?: string
 }) {
   return (
     <>
@@ -145,6 +152,7 @@ function TaskFields({
             className="pds-input"
             required
             maxLength={200}
+            {...fieldValidationProps(titleInvalid, errorId)}
             value={form.title}
             onChange={(event) => set({ title: event.target.value })}
           />
@@ -234,6 +242,8 @@ function TaskFields({
         onChange={(subtasks) => set({ subtasks })}
         text={step}
         setText={setStep}
+        invalidSteps={invalidSteps}
+        errorId={errorId}
       />
     </>
   )
@@ -256,8 +266,10 @@ export function TaskPanel({
 }) {
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
+  const statusId = useId()
   const [form, setForm] = useState<Values>(() => values(task))
   const [step, setStep] = useState('')
+  const validation = taskValidation(form)
   /** What the deck has, as far as this panel knows, and what is in the boxes. */
   const now = useRef({ version: task.version, saved: form, form, step })
   const queue = useRef(Promise.resolve())
@@ -270,8 +282,7 @@ export function TaskPanel({
   const save = useCallback(() => {
     queue.current = queue.current.then(async () => {
       const { version, saved, form } = now.current
-      const isWhole = form.title.trim() && form.subtasks.every(({ text }) => text.trim())
-      if (!isWhole || same(form, saved)) return
+      if (!taskValidation(form).isWhole || same(form, saved)) return
       await run(async () => {
         const { tasks } = (await updateTask({ id, version }, changes(saved, form))) as {
           tasks: Task[]
@@ -340,11 +351,19 @@ export function TaskPanel({
           done={task.done}
           step={step}
           setStep={setStep}
+          titleInvalid={validation.titleInvalid}
+          invalidSteps={validation.invalidSteps}
+          errorId={statusId}
         />
       </form>
       <ErrorMessage error={error} />
-      <p className="pds-hint">
-        {t(form.title.trim() ? 'Changes save by themselves.' : 'A task needs a title.')}
+      <p
+        id={statusId}
+        className={validation.isWhole ? 'pds-hint' : 'pds-alert pds-tone-destructive'}
+        role="status"
+        aria-live="polite"
+      >
+        {t(validation.statusMessage)}
       </p>
       <div className="flex flex-wrap gap-2">
         <button
@@ -381,11 +400,15 @@ function Subtasks({
   onChange,
   text,
   setText,
+  invalidSteps,
+  errorId,
 }: {
   subtasks: Subtask[]
   onChange: (subtasks: Subtask[]) => void
   text: string
   setText: (text: string) => void
+  invalidSteps?: boolean[]
+  errorId?: string
 }) {
   const add = () => {
     onChange(withStep(subtasks, text))
@@ -395,37 +418,41 @@ function Subtasks({
   return (
     <fieldset className="grid gap-2">
       <legend className="pds-label mb-2">{t('Steps')}</legend>
-      {subtasks.map((subtask, index) => (
-        <div key={index} className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            className="deck-checkbox"
-            aria-label={t('Done: {title}', { title: subtask.text })}
-            checked={subtask.done}
-            onChange={(event) =>
-              onChange(subtasks.with(index, { ...subtask, done: event.target.checked }))
-            }
-          />
-          <input
-            className="pds-input"
-            aria-label={t('Step {number}', { number: index + 1 })}
-            required
-            maxLength={200}
-            value={subtask.text}
-            onChange={(event) =>
-              onChange(subtasks.with(index, { ...subtask, text: event.target.value }))
-            }
-          />
-          <button
-            type="button"
-            className="pds-button pds-button-sm"
-            aria-label={t('Remove step {number}', { number: index + 1 })}
-            onClick={() => onChange(subtasks.toSpliced(index, 1))}
-          >
-            {t('Remove')}
-          </button>
-        </div>
-      ))}
+      {subtasks.map((subtask, index) => {
+        const stepInvalid = Boolean(invalidSteps?.[index])
+        return (
+          <div key={index} className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              className="deck-checkbox"
+              aria-label={t('Done: {title}', { title: subtask.text })}
+              checked={subtask.done}
+              onChange={(event) =>
+                onChange(subtasks.with(index, { ...subtask, done: event.target.checked }))
+              }
+            />
+            <input
+              className="pds-input"
+              aria-label={t('Step {number}', { number: index + 1 })}
+              required
+              maxLength={200}
+              {...fieldValidationProps(stepInvalid, errorId)}
+              value={subtask.text}
+              onChange={(event) =>
+                onChange(subtasks.with(index, { ...subtask, text: event.target.value }))
+              }
+            />
+            <button
+              type="button"
+              className="pds-button pds-button-sm"
+              aria-label={t('Remove step {number}', { number: index + 1 })}
+              onClick={() => onChange(subtasks.toSpliced(index, 1))}
+            >
+              {t('Remove')}
+            </button>
+          </div>
+        )
+      })}
       <div className="flex gap-2">
         <input
           className="pds-input"

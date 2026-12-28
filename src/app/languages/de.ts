@@ -239,6 +239,9 @@ addresses and keys of your connections for live data.
   // Tasks
   'Not done after all': 'Doch nicht erledigt',
   'A task needs a title.': 'Eine Aufgabe braucht einen Titel.',
+  'Every step needs text.': 'Jeder Schritt braucht einen Text.',
+  'A task needs a title, and every step needs text.':
+    'Eine Aufgabe braucht einen Titel und jeder Schritt braucht einen Text.',
   'Changes save by themselves.': 'Änderungen werden automatisch gespeichert.',
   '{count} overdue': '{count} überfällig',
   '{count} open': '{count} offen',
