@@ -236,6 +236,9 @@ addresses and keys of your connections for live data.
   // Tasks
   'Not done after all': 'Marcar como no hecha',
   'A task needs a title.': 'Una tarea necesita un título.',
+  'Every step needs text.': 'Cada paso necesita un texto.',
+  'A task needs a title, and every step needs text.':
+    'Una tarea necesita un título y cada paso necesita un texto.',
   'Changes save by themselves.': 'Los cambios se guardan solos.',
   '{count} overdue': '{count} con retraso',
   '{count} open': '{count} sin terminar',

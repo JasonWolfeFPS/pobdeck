@@ -247,6 +247,9 @@ les clés de vos connexions n’y sont pas.
   // Tasks
   'Not done after all': 'Remettre à faire',
   'A task needs a title.': 'Une tâche a besoin d’un titre.',
+  'Every step needs text.': 'Chaque étape a besoin d’un texte.',
+  'A task needs a title, and every step needs text.':
+    'Une tâche a besoin d’un titre et chaque étape a besoin d’un texte.',
   'Changes save by themselves.': 'Les modifications s’enregistrent toutes seules.',
   '{count} overdue': '{count} en retard',
   '{count} open': '{count} en cours',
