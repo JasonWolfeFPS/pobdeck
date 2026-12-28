@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { useDeck } from '../../app/deck.js'
 import { t } from '../../app/language.js'
+import { Menu, type MenuItem } from '../../app/menu.js'
 import { AddTask, TaskItem } from './task-items.js'
 import { updateTask, type Category, type Column, type NewTask, type Task } from './tasks.js'
 
@@ -14,8 +15,7 @@ interface Place {
 }
 
 /**
- * Drag a task with a mouse, or move it with the arrow keys from its handle. On a touch screen,
- * open the task and choose its column.
+ * Drag a task with a mouse, open the move menu from its handle, or move it with the arrow keys.
  */
 export function Board({
   columns,
@@ -36,6 +36,7 @@ export function Board({
   const [target, setTarget] = useState<Place | null>(null)
   /** The id of the column that a task is being added to. */
   const [adding, setAdding] = useState<string | null>(null)
+  const [status, setStatus] = useState('')
   const board = useRef<HTMLDivElement>(null)
   // A task that changes column is drawn afresh, which would lose keyboard focus.
   const moved = useRef<Task | null>(null)
@@ -44,16 +45,35 @@ export function Board({
     const before = moved.current
     const after = tasks.find(({ id }) => id === before?.id)
     if (!before || !after || after.version === before.version) return
-    board.current?.querySelector<HTMLElement>(`[data-handle="${after.id}"]`)?.focus()
+    board.current?.querySelector<HTMLElement>(`[data-handle="${CSS.escape(after.id)}"]`)?.focus()
+    const column = columns.find(({ id }) => id === after.column)
+    const items = tasks.filter(({ column: id }) => id === after.column)
+    const position = items.findIndex(({ id }) => id === after.id) + 1
+    if (column && position > 0) {
+      setStatus(
+        t('Moved {title} to {column}, position {position} of {total}.', {
+          title: after.title,
+          column: column.name,
+          position,
+          total: items.length,
+        }),
+      )
+    }
     moved.current = null
-  }, [tasks])
+  }, [tasks, columns])
 
   const inColumn = (id: string) => tasks.filter(({ column }) => column === id)
 
-  const move = (task: Task, { column, before }: Place) =>
+  const move = (task: Task, { column, before }: Place, trackFocus = false) =>
     run(async () => {
-      await updateTask(task, { column, before })
-      await refresh()
+      if (trackFocus) moved.current = task
+      try {
+        await updateTask(task, { column, before })
+        await refresh()
+      } catch (err) {
+        if (trackFocus) moved.current = null
+        throw err
+      }
     })
 
   function onKeyDown(event: KeyboardEvent, task: Task) {
@@ -61,8 +81,7 @@ export function Board({
     if (!event.key.startsWith('Arrow')) return
     event.preventDefault()
     if (!place || busy) return
-    moved.current = task
-    void move(task, place)
+    void move(task, place, true)
   }
 
   function keyboardPlace(key: string, task: Task): Place | null {
@@ -82,6 +101,51 @@ export function Board({
       return { column: task.column, before: others[index + 2]?.id ?? null }
     }
     return null
+  }
+
+  function moveItems(task: Task): MenuItem[] {
+    const others = inColumn(task.column)
+    const index = others.findIndex(({ id }) => id === task.id)
+    const act = (place: Place) => () => {
+      if (!busy) void move(task, place, true)
+    }
+    const items: MenuItem[] = []
+    // Done tasks stay in the order they were done.
+    if (!task.done) {
+      if (index > 0) {
+        items.push({
+          label: t('Move up'),
+          run: act({ column: task.column, before: others[index - 1]!.id }),
+        })
+      }
+      if (index < others.length - 1) {
+        items.push({
+          label: t('Move down'),
+          run: act({ column: task.column, before: others[index + 2]?.id ?? null }),
+        })
+      }
+      if (index > 0) {
+        items.push({
+          label: t('Move to top'),
+          run: act({ column: task.column, before: others[0]!.id }),
+        })
+      }
+      if (index < others.length - 1) {
+        items.push({
+          label: t('Move to bottom'),
+          run: act({ column: task.column, before: null }),
+        })
+      }
+    }
+    for (const column of columns) {
+      if (column.id === task.column) continue
+      items.push({
+        group: t('Move to column'),
+        label: column.name,
+        run: act({ column: column.id, before: null }),
+      })
+    }
+    return items
   }
 
   function onDragOver(event: DragEvent, place: Place) {
@@ -104,6 +168,9 @@ export function Board({
   return (
     <div className="grid gap-4">
       <ErrorMessage error={error} />
+      <p className="sr-only" role="status">
+        {status}
+      </p>
       <div ref={board} className="deck-board">
         {columns.map((column) => {
           const items = inColumn(column.id)
@@ -146,15 +213,17 @@ export function Board({
                     }
                   >
                     <TaskItem task={task} categories={categories} edit={edit}>
-                      <button
-                        type="button"
+                      <Menu
+                        label={t('Move {title}', { title: task.title })}
                         className="deck-handle deck-board-handle"
-                        data-handle={task.id}
-                        aria-label={t('Move {title} with the arrow keys', { title: task.title })}
-                        onKeyDown={(event) => onKeyDown(event, task)}
+                        items={moveItems(task)}
+                        buttonProps={{
+                          'data-handle': task.id,
+                          onKeyDown: (event) => onKeyDown(event, task),
+                        }}
                       >
                         <GripVertical aria-hidden="true" className="deck-button-icon" />
-                      </button>
+                      </Menu>
                     </TaskItem>
                   </li>
                 ))}

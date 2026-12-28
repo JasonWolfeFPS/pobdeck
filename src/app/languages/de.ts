@@ -261,7 +261,12 @@ addresses and keys of your connections for live data.
   'Overdue: {date}': 'Überfällig: {date}',
   'Coming up': 'Demnächst',
   'No date': 'Ohne Datum',
-  'Move {title} with the arrow keys': '{title} mit den Pfeiltasten verschieben',
+  'Move {title}': '{title} verschieben',
+  'Move to top': 'Ganz nach oben',
+  'Move to bottom': 'Ganz nach unten',
+  'Move to column': 'In Spalte verschieben',
+  'Moved {title} to {column}, position {position} of {total}.':
+    '{title} nach {column} verschoben, Position {position} von {total}.',
   'Add to {column}': 'Zu {column} hinzufügen',
   'Done: {title}': 'Erledigt: {title}',
   '{done} of {count} steps': {
@@ -398,6 +403,14 @@ addresses and keys of your connections for live data.
   'Column {column}, row {row}, {width} wide, {height} high. Press Enter to save or Escape to cancel.':
     'Spalte {column}, Zeile {row}, {width} breit, {height} hoch. Drücke die Eingabetaste zum Speichern oder Escape zum Abbrechen.',
   Resize: 'Größe ändern',
+  'Resize {name}': 'Größe von {name} ändern',
+  'Move {name}': '{name} verschieben',
+  'Move left': 'Nach links',
+  'Move right': 'Nach rechts',
+  Narrower: 'Schmaler',
+  Wider: 'Breiter',
+  Shorter: 'Kürzer',
+  Taller: 'Höher',
   'Resize {name}. Use the arrow keys.': 'Größe von {name} ändern. Verwende die Pfeiltasten.',
   'Move {name}. Use the arrow keys.': '{name} verschieben. Verwende die Pfeiltasten.',
   'Change {name}': '{name} ändern',
@@ -416,7 +429,7 @@ addresses and keys of your connections for live data.
   'Coloured box': 'Farbiger Kasten',
   'No box': 'Ohne Kasten',
   'Fit the content': 'An den Inhalt angepasst',
-  'Set by dragging its corner': 'Durch Ziehen an der Ecke festgelegt',
+  'Fixed height': 'Feste Höhe',
   'Fill the page': 'Die Seite füllen',
   'Takes the free space beside it, and down to the bottom of the window.':
     'Nimmt den freien Platz daneben ein, und nach unten bis zum Rand des Fensters.',
