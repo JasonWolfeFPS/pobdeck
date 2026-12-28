@@ -2,7 +2,10 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { DetailsButton } from '../src/app/history-details-button.js'
-import { command, ok, refused, testEnv } from './helpers.js'
+import { THEME_COLOURS } from '../src/shared/theme.js'
+import { Draft } from '../src/worker/commands/store.js'
+import { recordTypes } from '../src/worker/commands/types.js'
+import { command, configuredEnv, ok, refused, send, signToken, testEnv } from './helpers.js'
 
 interface Written {
   activityId: string
@@ -243,3 +246,260 @@ describe('the activity list', () => {
     expect(await ids({ limit: 1, before: activity[1]!.id })).toEqual([activity[2]!.id])
   })
 })
+
+describe('stored change titles', () => {
+  it('stores shortened titles on writes, sitting replacements, and undos', async () => {
+    const longText = `  ${'A'.repeat(95)}  `
+    const added = await add(longText)
+    const stored = await testEnv.DB.prepare('SELECT title FROM changes WHERE activity_id = ?1')
+      .bind(added.activityId)
+      .first<{ title: string | null }>()
+    expect(stored?.title).toBe(`${'A'.repeat(79)}…`)
+
+    // Sitting replacement updates the stored title to the latest version.
+    const sittingStart = await ok<Written>('notes_add', { text: 'Initial sitting', autosave: true })
+    const sittingEnd = await ok<Written>('notes_update', {
+      id: sittingStart.note.id,
+      version: sittingStart.note.version,
+      text: 'Updated sitting title',
+      autosave: true,
+    })
+    const sittingRow = await testEnv.DB.prepare('SELECT title FROM changes WHERE activity_id = ?1')
+      .bind(sittingEnd.activityId)
+      .first<{ title: string | null }>()
+    expect(sittingRow?.title).toBe('Updated sitting title')
+
+    // Undo stores the restored state's title.
+    const edited = await edit(added, 'Shorter title')
+    const undone = await undo(edited)
+    const undoRow = await testEnv.DB.prepare('SELECT title FROM changes WHERE activity_id = ?1')
+      .bind(undone.activityId)
+      .first<{ title: string | null }>()
+    expect(undoRow?.title).toBe(`${'A'.repeat(79)}…`)
+  })
+
+  it('returns after = NULL in list mode for stored titles and falls back when title is NULL', async () => {
+    const fresh = await add(`Fresh note\n\n${'x'.repeat(5000)}`)
+    const legacy = await add('Legacy note before migration')
+    await testEnv.DB.prepare('UPDATE changes SET title = NULL WHERE activity_id = ?1')
+      .bind(legacy.activityId)
+      .run()
+
+    const captured: {
+      activity_id: string
+      before: string | null
+      after: string | null
+      title: string | null
+    }[] = []
+    const wrap = (sql: string, statement: any): any =>
+      new Proxy(statement, {
+        get(target, key) {
+          if (key === 'bind') return (...values: unknown[]) => wrap(sql, target.bind(...values))
+          if (key === 'all' && sql.includes('FROM changes AS c')) {
+            return async (...values: unknown[]) => {
+              const res = await target.all(...values)
+              captured.push(...res.results)
+              return res
+            }
+          }
+          return typeof target[key] === 'function' ? target[key].bind(target) : target[key]
+        },
+      })
+    const DB = new Proxy(testEnv.DB, {
+      get(target: any, key) {
+        if (key === 'prepare') return (sql: string) => wrap(sql, target.prepare(sql))
+        return typeof target[key] === 'function' ? target[key].bind(target) : target[key]
+      },
+    }) as D1Database
+
+    const response = await send(
+      '/api/commands/activity_list',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Cf-Access-Jwt-Assertion': await signToken(),
+        },
+        body: JSON.stringify({}),
+      },
+      { env: { ...configuredEnv, DB } },
+    )
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as {
+      activity: { id: string; changes: { title: string }[] }[]
+    }
+
+    const freshRow = captured.find((row) => row.activity_id === fresh.activityId)
+    const legacyRow = captured.find((row) => row.activity_id === legacy.activityId)
+    expect(freshRow).toMatchObject({ title: expect.any(String), before: null, after: null })
+    expect(legacyRow).toMatchObject({ title: null, before: null, after: expect.any(String) })
+
+    expect(body.activity.find((e) => e.id === fresh.activityId)?.changes[0]?.title).toBe(
+      `${'Fresh note ' + 'x'.repeat(68)}…`,
+    )
+    expect(body.activity.find((e) => e.id === legacy.activityId)?.changes[0]?.title).toBe(
+      'Legacy note before migration',
+    )
+
+    // Empty-string stored title is returned as-is without falling back to record_type.
+    await testEnv.DB.prepare("UPDATE changes SET title = '' WHERE activity_id = ?1")
+      .bind(fresh.activityId)
+      .run()
+    const withEmpty = await ok<{ activity: { id: string; changes: { title: string }[] }[] }>(
+      'activity_list',
+      {},
+    )
+    expect(withEmpty.activity.find((e) => e.id === fresh.activityId)?.changes[0]?.title).toBe('')
+
+    // Detail mode still returns full before/after snapshots.
+    const detail = await ok<{
+      activity: { changes: { before: unknown; after: { data: { text: string } } }[] }[]
+    }>('activity_list', { id: fresh.activityId })
+    expect(detail.activity[0]?.changes[0]?.before).toBeNull()
+    expect(detail.activity[0]?.changes[0]?.after.data.text).toHaveLength(
+      'Fresh note\n\n'.length + 5000,
+    )
+  })
+
+  it('matches legacy title computation for every registered record type', async () => {
+    const actor = { subject: 'owner-id', name: 'owner', via: 'ui' as const, client: null }
+    const now = '2026-12-28T10:00:00.000Z'
+    const samples: Record<string, object> = {
+      settings: {
+        name: 'My Deck',
+        appearance: 'system',
+        theme: 'fun',
+        timezone: 'Europe/London',
+        dayStartsAt: 0,
+        language: 'system',
+        comments: true,
+        modulesOff: [],
+        sidebar: [],
+        phoneBar: [],
+      },
+      agent_email: {
+        name: 'Muse',
+        from: 'me@example.com',
+        to: 'agent@example.com',
+        on: true,
+      },
+      dashboard: { name: 'Work', icon: '' },
+      widget: {
+        dashboard: 'home',
+        type: 'room',
+        title: '',
+        settings: { character: { name: 'Pip' } },
+        position: { x: 0, y: 0, w: 4, h: 4 },
+      },
+      theme: {
+        name: 'Ocean',
+        corners: 'round',
+        light: Object.fromEntries(Object.keys(THEME_COLOURS).map((k) => [k, '#112233'])),
+        dark: Object.fromEntries(Object.keys(THEME_COLOURS).map((k) => [k, '#112233'])),
+      },
+      comment: {
+        type: 'note',
+        item: 'n-1',
+        text: 'Please check this note carefully',
+        waiting: true,
+      },
+      event: {
+        title: 'Dentist',
+        date: '2026-12-30',
+        endDate: '',
+        time: '',
+        endTime: '',
+        place: '',
+        note: '',
+        colour: 'blue',
+        repeat: null,
+        skip: [],
+      },
+      calendar_feed: { name: 'Work Calendar', colour: 'blue' },
+      habit: {
+        name: 'Read 20 pages',
+        colour: 'blue',
+        every: 'day',
+        weekdays: [],
+        target: 1,
+        order: 0,
+        established: null,
+        followedFrom: null,
+      },
+      'check-in': { habit: 'h-1', name: 'Read 20 pages', date: '2026-12-28', count: 1 },
+      'tracked item': {
+        title: 'Boiler service',
+        group: 'Home',
+        status: 'watching',
+        headline: '',
+        details: '',
+        source: '',
+        url: '',
+        date: null,
+        request: '',
+        doneAt: null,
+      },
+      task: {
+        title: 'Buy flour',
+        notes: '',
+        column: 'todo',
+        category: null,
+        due: null,
+        priority: 'none',
+        subtasks: [],
+        repeat: null,
+        order: 0,
+        completedAt: null,
+        completedOn: null,
+        repeated: null,
+      },
+      'task column': { name: 'Blocked', order: 3 },
+      'task category': { name: 'Errands', colour: 'blue' },
+      image: { name: 'sunset.png', alt: 'Sunset', type: 'image/png', bytes: 1024 },
+      connection: { name: 'Home Assistant', shared: false, minutes: 10, readings: [] },
+      note: { title: '', text: '# **Heading** with _Markdown_ and [a link](https://example.com)' },
+      'note tag': { name: 'clients', colour: 'blue', parent: null },
+      'note order': { notes: ['n-1'] },
+    }
+
+    const covered = new Set<string>()
+    for (const type of recordTypes) {
+      const raw = samples[type.name]
+      expect(raw, `missing sample data for record type: ${type.name}`).toBeDefined()
+      const parsed = type.schema.parse(raw)
+      const draft = new Draft(actor, now)
+      draft.create(type, parsed, `sample-${type.name.replaceAll(' ', '-')}`)
+      await draft.commit(testEnv.DB, null, {
+        command: `test_${type.name}`,
+        summary: `Added ${type.name}`,
+      })
+      covered.add(type.name)
+    }
+    expect(covered.size).toBe(recordTypes.length)
+
+    const { results: storedRows } = await testEnv.DB.prepare(
+      'SELECT record_type, title FROM changes',
+    ).all<{ record_type: string; title: string | null }>()
+    expect(storedRows.every((row) => row.title !== null)).toBe(true)
+
+    const withStoredTitles = await ok<{
+      activity: { id: string; changes: { type: string; id: string; title: string }[] }[]
+    }>('activity_list', { limit: 100 })
+
+    // Verify widget custom label function and untitled Markdown note title specifically.
+    const allChanges = withStoredTitles.activity.flatMap((entry) => entry.changes)
+    expect(allChanges.find((c) => c.type === 'widget')?.title).toBe('Jolly’s room')
+    expect(allChanges.find((c) => c.type === 'note')?.title).toBe(
+      'Heading with Markdown and a link',
+    )
+    expect(allChanges.find((c) => c.type === 'check-in')?.title).toBe(
+      'Read 20 pages, 2026-12-28: 1',
+    )
+
+    // Clear all stored titles to force legacy `after` fallback and verify exact parity.
+    await testEnv.DB.prepare('UPDATE changes SET title = NULL').run()
+    const withLegacyFallback = await ok<typeof withStoredTitles>('activity_list', { limit: 100 })
+    expect(withStoredTitles).toEqual(withLegacyFallback)
+  })
+})
+
