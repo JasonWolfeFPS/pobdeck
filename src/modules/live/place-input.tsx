@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { runCommand } from '../../app/api.js'
 import type { SettingEditor } from '../../app/deck.js'
 import { currentLanguage, t } from '../../app/language.js'
@@ -9,16 +9,25 @@ type Found = { places: string[] } | { error: string } | null
 
 /** Finds a place by its name. What is chosen has its position too, which the owner need not see. */
 export const PlaceInput: SettingEditor = ({ id, value, onChange }) => {
+  const listId = useId()
   const chosen = readPlace(value)?.name ?? ''
   const [text, setText] = useState(chosen)
   const [found, setFound] = useState<Found>(null)
+  const [active, setActive] = useState<string | null>(null)
+  const [dismissed, setDismissed] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const name = text.trim()
   const isChosen = chosen !== '' && name === chosen
-  const places = found && 'places' in found ? found.places : []
+  const allPlaces = found && 'places' in found ? found.places : []
+  const places = dismissed ? [] : allPlaces
+  const index = places.length > 0 ? Math.max(places.indexOf(active ?? ''), 0) : -1
+  const current = index >= 0 ? places[index] : undefined
+  const optionId = (at: number) => `${listId}-${at}`
 
   useEffect(() => {
     setFound(null)
+    setActive(null)
+    setDismissed(false)
     if (isChosen || name.length < 2) return
     let current = true
     const timer = setTimeout(() => {
@@ -41,10 +50,37 @@ export const PlaceInput: SettingEditor = ({ id, value, onChange }) => {
     input.current?.setCustomValidity(isChosen ? '' : t('Choose a place from the list.'))
   }, [isChosen])
 
+  useEffect(() => {
+    if (index >= 0) document.getElementById(`${listId}-${index}`)?.scrollIntoView({ block: 'nearest' })
+  }, [listId, index])
+
   function choose(place: string) {
     setText(readPlace(place)!.name)
+    setActive(null)
+    setDismissed(false)
     onChange(place)
     input.current?.focus()
+  }
+
+  function handleKey(event: KeyboardEvent) {
+    if (event.nativeEvent.isComposing) return
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+    if (step && places.length > 0) {
+      event.preventDefault()
+      setActive(places[(index + step + places.length) % places.length]!)
+    } else if (event.key === 'ArrowDown' && dismissed && allPlaces.length > 0) {
+      event.preventDefault()
+      setDismissed(false)
+      setActive(allPlaces[0]!)
+    } else if (event.key === 'Escape' && places.length > 0) {
+      event.preventDefault()
+      event.stopPropagation()
+      setDismissed(true)
+      setActive(null)
+    } else if (event.key === 'Enter' && !isChosen) {
+      event.preventDefault()
+      if (current) choose(current)
+    }
   }
 
   return (
@@ -54,30 +90,45 @@ export const PlaceInput: SettingEditor = ({ id, value, onChange }) => {
         id={id}
         className="pds-input"
         type="search"
+        role="combobox"
+        aria-expanded={places.length > 0}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={current ? optionId(index) : undefined}
         maxLength={100}
         autoComplete="off"
         placeholder={t('Search for a town')}
         value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter' || isChosen || event.nativeEvent.isComposing) return
-          event.preventDefault()
-          if (places[0]) choose(places[0])
+        onChange={(event) => {
+          setText(event.target.value)
+          setActive(null)
+          setDismissed(false)
         }}
+        onKeyDown={handleKey}
       />
-      {places.length > 0 && (
-        <ul className="deck-places">
-          {places.map((place) => (
-            <li key={place}>
-              <button type="button" onClick={() => choose(place)}>
-                {readPlace(place)!.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul
+        id={listId}
+        role="listbox"
+        aria-label={t('Results')}
+        className="deck-places"
+        hidden={places.length === 0}
+      >
+        {places.map((place, at) => (
+          <li
+            key={place}
+            id={optionId(at)}
+            role="option"
+            aria-selected={at === index}
+            // Keeps the keyboard in the search box.
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => choose(place)}
+          >
+            {readPlace(place)!.name}
+          </li>
+        ))}
+      </ul>
       <p className="pds-hint empty:hidden" role="status">
-        {!isChosen && name.length >= 2
+        {!isChosen && !dismissed && name.length >= 2
           ? !found
             ? t('Searching…')
             : 'error' in found

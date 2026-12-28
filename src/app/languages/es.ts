@@ -986,9 +986,11 @@ addresses and keys of your connections for live data.
     'Descripción de la imagen, para quien no pueda verla',
   'Describe this picture': 'Describir esta imagen',
   'Formatting for the selected words': 'Formato de las palabras seleccionadas',
+  'Edit link': 'Editar enlace',
   'Change link': 'Cambiar enlace',
   'Add link': 'Añadir enlace',
   'Remove link': 'Quitar enlace',
+  Selected: 'Seleccionado',
   'This is {count} characters too long to save.': {
     one: 'Sobra {count} carácter para poder guardar.',
     other: 'Sobran {count} caracteres para poder guardar.',

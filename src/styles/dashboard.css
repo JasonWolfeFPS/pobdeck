@@ -1,7 +1,7 @@
 /* The dashboard grid, its editing controls and dialogs. Values come from tokens only. */
 @layer components {
   /* The same as a chosen tab in the design system. */
-  .deck-toggle:is([aria-pressed='true'], [aria-current='page']) {
+  .deck-toggle:is([aria-pressed='true'], [aria-current='page'], [data-active]) {
     --pds-button-hover: var(--pds-selected);
     background: var(--pds-selected);
     border-color: currentColor;
@@ -3035,22 +3035,20 @@
   .deck-places li + li {
     border-top: 1px solid var(--pds-border);
   }
-  .deck-places button {
-    width: 100%;
+  .deck-places [role='option'] {
     padding: var(--pds-space-2) var(--pds-space-3);
     text-align: start;
     overflow-wrap: anywhere;
     cursor: pointer;
   }
-  .deck-places button:hover {
+  .deck-places [role='option']:hover {
     background: var(--pds-hover);
+  }
+  .deck-places [role='option'][aria-selected='true'] {
+    background: var(--pds-selected);
   }
   .deck-credit:focus-visible {
     outline: 2px solid var(--pds-ring);
-  }
-  .deck-places button:focus-visible {
-    outline: 2px solid var(--pds-ring);
-    outline-offset: -2px;
   }
   /* What a service said, to choose a value from. */
   .deck-json-box {
@@ -3628,7 +3626,8 @@
 @layer components {
   @media (forced-colors: active) {
     :is(.deck-toggle, .deck-page-link, .deck-choice):is([aria-pressed='true'], [aria-current]),
-    :is(.deck-slash-item, .deck-option)[aria-selected='true'],
+    .deck-toggle[data-active],
+    :is(.deck-slash-item, .deck-option, .deck-places [role='option'])[aria-selected='true'],
     .deck-menu-item[aria-checked='true'],
     .deck-icon-choice:has(:checked),
     .pds-filter:is([aria-pressed='true'], [aria-current]) {
