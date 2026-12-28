@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { runCommand } from '../../app/api.js'
 import type { SettingEditor } from '../../app/deck.js'
-import { currentLanguage, t } from '../../app/language.js'
+import { currentLanguage, plural, t } from '../../app/language.js'
+import { LiveStatus } from '../../app/live-status.js'
 import { readPlace } from './places.js'
 
 const PAUSE_MS = 350
@@ -47,6 +48,22 @@ export const PlaceInput: SettingEditor = ({ id, value, onChange }) => {
     input.current?.focus()
   }
 
+  const searching = !isChosen && name.length >= 2
+  const visibleStatus = searching
+    ? !found
+      ? t('Searching…')
+      : 'error' in found
+        ? found.error
+        : places.length === 0
+          ? t('No place with that name was found.')
+          : ''
+    : ''
+  const status =
+    visibleStatus ||
+    (searching && places.length > 0
+      ? plural(places.length, '{count} place found', '{count} places found')
+      : '')
+
   return (
     <div className="grid gap-2">
       <input
@@ -76,17 +93,9 @@ export const PlaceInput: SettingEditor = ({ id, value, onChange }) => {
           ))}
         </ul>
       )}
-      <p className="pds-hint empty:hidden" role="status">
-        {!isChosen && name.length >= 2
-          ? !found
-            ? t('Searching…')
-            : 'error' in found
-              ? found.error
-              : places.length === 0
-                ? t('No place with that name was found.')
-                : ''
-          : ''}
-      </p>
+      <LiveStatus visible={visibleStatus !== ''} className="pds-hint">
+        {status}
+      </LiveStatus>
     </div>
   )
 }

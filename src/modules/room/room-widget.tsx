@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } 
 import type { Widget } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { t, type Message } from '../../app/language.js'
+import { LiveStatus } from '../../app/live-status.js'
 import { Menu, type MenuItem } from '../../app/menu.js'
 import { isModuleOff, useSky } from '../../app/modules.js'
 import { useRemembered } from '../../app/remembered.js'
@@ -95,6 +96,7 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
   const [problem, setProblem] = useState(false)
   const [tries, setTries] = useState(0)
   const [drawn, setDrawn] = useState(false)
+  const [speech, setSpeech] = useState('')
   const bubble = useRef<HTMLParagraphElement>(null)
   const inUse = useInUse(holder)
   const current = useSyncExternalStore(watchActive, () => active)
@@ -151,7 +153,11 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
           made = makeRoom(holder, {
             clock: () => clock.current(),
             bubble: bubble.current!,
-            words: (what) => t(SAYINGS[what][said++ % SAYINGS[what].length]!),
+            words: (what) => {
+              const line = t(SAYINGS[what][said++ % SAYINGS[what].length]!)
+              setSpeech(line)
+              return line
+            },
             view: isPicture ? null : view,
             viewed: setView,
             drawn: () => setDrawn(true),
@@ -174,9 +180,20 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
       gone = true
       setRoom(null)
       setDrawn(false)
+      setSpeech('')
       made?.dispose()
     }
   }, [holder, tries])
+
+  useEffect(() => {
+    const node = bubble.current
+    if (!node) return
+    const observer = new MutationObserver(() => {
+      if (node.hidden) setSpeech('')
+    })
+    observer.observe(node, { attributes: true, attributeFilter: ['hidden'] })
+    return () => observer.disconnect()
+  }, [trouble])
 
   useEffect(() => {
     if (isPicture) return
@@ -296,7 +313,8 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
           {t('Loading…')}
         </p>
       )}
-      <p ref={bubble} className="deck-room-bubble" role="status" hidden />
+      <p ref={bubble} className="deck-room-bubble" aria-hidden="true" hidden />
+      <LiveStatus>{speech}</LiveStatus>
       {problem && (
         <p className="deck-room-problem pds-hint" role="status">
           {t('The character file could not be drawn, so the one before it is still here.')}

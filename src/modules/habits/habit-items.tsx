@@ -1,6 +1,7 @@
 import { t } from '../../app/language.js'
+import { LiveStatus } from '../../app/live-status.js'
 import { Minus, Plus } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { useDeck } from '../../app/deck.js'
 import {
@@ -85,6 +86,36 @@ export function HabitToday({ habit, today }: { habit: Habit; today: string }) {
 /** Counts up and down for today, for something done several times a day. */
 export function HabitCounter({ habit, today }: { habit: Habit; today: string }) {
   const { busy, error, set } = useCheckIn(habit)
+  const [announced, setAnnounced] = useState('')
+  const userChanged = useRef(false)
+  const previous = useRef(habit.today)
+
+  useEffect(() => {
+    if (error) userChanged.current = false
+  }, [error])
+
+  useEffect(() => {
+    if (habit.today === previous.current) return
+    previous.current = habit.today
+    if (!userChanged.current) {
+      setAnnounced('')
+      return
+    }
+    userChanged.current = false
+    setAnnounced(
+      t('{name}: {done} of {target}', {
+        name: habit.name,
+        done: habit.today,
+        target: habit.target,
+      }),
+    )
+  }, [habit.name, habit.today, habit.target])
+
+  function change(next: number) {
+    userChanged.current = true
+    set(today, next)
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-1">
       <button
@@ -92,7 +123,7 @@ export function HabitCounter({ habit, today }: { habit: Habit; today: string }) 
         className="pds-button pds-button-sm pds-button-outline pds-icon-button"
         aria-label={t('One fewer: {name}', { name: habit.name })}
         disabled={busy || habit.today === 0}
-        onClick={() => set(today, habit.today - 1)}
+        onClick={() => change(habit.today - 1)}
       >
         <Minus aria-hidden="true" />
       </button>
@@ -101,10 +132,11 @@ export function HabitCounter({ habit, today }: { habit: Habit; today: string }) 
         className="pds-button pds-button-sm pds-button-outline pds-icon-button"
         aria-label={t('One more: {name}', { name: habit.name })}
         disabled={busy}
-        onClick={() => set(today, habit.today + 1)}
+        onClick={() => change(habit.today + 1)}
       >
         <Plus aria-hidden="true" />
       </button>
+      <LiveStatus>{announced}</LiveStatus>
       <ErrorMessage error={error} />
     </div>
   )
