@@ -375,12 +375,12 @@ export default function RichText({
           at={() => selectionBox(editor)}
           label={t(box === 'link' ? 'Link' : 'Picture')}
           onLeave={() => setBox(null)}
+          restoreFocus={() => editor.commands.focus()}
         >
           {box === 'link' ? (
             <LinkBox editor={editor} onDone={() => setBox(null)} />
           ) : (
             <PictureBox
-              editor={editor}
               onChoose={(address) => insertPicture(address, editor.state.selection.from)}
               onDone={() => setBox(null)}
             />
@@ -388,7 +388,7 @@ export default function RichText({
         </Floating>
       )}
       {menu && menu.items.length > 0 && (
-        <TypingMenu key={menu.query} menu={menu} listener={listener.current} editor={editor} />
+        <TypingMenu menu={menu} listener={listener.current} editor={editor} />
       )}
       <p className="pds-hint" role="status" hidden={adding === 0}>
         {adding > 0 && plural(adding, 'Adding a picture…', 'Adding {count} pictures…')}
