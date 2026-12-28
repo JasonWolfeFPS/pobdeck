@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { embedAddress } from '../src/shared/embed.js'
 import { ok, refused, send, signToken } from './helpers.js'
 
-const add = async (type: string, settings: object) =>
-  (await ok<{ widgets: { id: string }[] }>('widgets_add', { widgets: [{ type, settings }] }))
-    .widgets[0]!.id
+const add = async (type: string, settings: object, title?: string) =>
+  (
+    await ok<{ widgets: { id: string }[] }>('widgets_add', {
+      widgets: [{ type, settings, ...(title !== undefined ? { title } : {}) }],
+    })
+  ).widgets[0]!.id
 const open = async (path: string) =>
   send(`/frames/${path}`, { headers: { 'Cf-Access-Jwt-Assertion': await signToken() } })
 
@@ -60,6 +63,43 @@ describe('custom HTML', () => {
     const html = await add('html', { html: 'x' })
     await ok('widget_delete', { id: html, version: 1 })
     for (const id of [text, html, 'nope']) expect((await open(id)).status).toBe(404)
+  })
+
+  it('propagates widget title and valid language to outer and inner documents', async () => {
+    const id = await add('html', { html: '<p>Bonjour</p>' }, 'Weather Summary')
+    const page = await (await open(`${id}?lang=fr`)).text()
+    expect(page).toContain('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Weather Summary</title>')
+    expect(page).toContain('<iframe title="Weather Summary" sandbox="allow-scripts" srcdoc="')
+    const [, inner] = page.split('srcdoc="')
+    expect(inner).toContain('<!doctype html><html lang=&quot;fr&quot;><head><meta charset=&quot;utf-8&quot;><title>Weather Summary</title>')
+    expect(inner).toContain('</head><body><p>Bonjour</p></body></html>')
+  })
+
+  it('escapes special HTML characters in the widget title without breaking out of srcdoc', async () => {
+    const title = 'A & B </title><script>"x"</script>'
+    const id = await add('html', { html: '<p>ok</p>' }, title)
+    const page = await (await open(id)).text()
+    expect(page).toContain('<title>A &amp; B &lt;/title&gt;&lt;script&gt;"x"&lt;/script&gt;</title>')
+    expect(page).toContain(
+      '<iframe title="A &amp; B </title><script>&quot;x&quot;</script>" sandbox="allow-scripts" srcdoc="',
+    )
+    const [, inner] = page.split('srcdoc="')
+    expect(inner).toContain(
+      '<title>A &amp;amp; B &amp;lt;/title&amp;gt;&amp;lt;script&amp;gt;&quot;x&quot;&amp;lt;/script&amp;gt;</title>',
+    )
+    const outer = inner!.slice(inner!.indexOf('"'))
+    expect(outer).toMatch(/^"><\/iframe><script>\(\(\)=>\{[^<]*<\/script><\/html>$/)
+  })
+
+  it('falls back to Custom HTML for blank titles and en for missing or invalid lang', async () => {
+    const id = await add('html', { html: '<p>Hi</p>' }, '   ')
+    for (const query of ['', '?lang=xx', '?lang=" onclick="alert(1)']) {
+      const page = await (await open(`${id}${query}`)).text()
+      expect(page).toContain('<!doctype html><html lang="en"><meta charset="utf-8"><title>Custom HTML</title>')
+      expect(page).toContain('<iframe title="Custom HTML" sandbox="allow-scripts" srcdoc="')
+      const [, inner] = page.split('srcdoc="')
+      expect(inner).toContain('<html lang=&quot;en&quot;><head><meta charset=&quot;utf-8&quot;><title>Custom HTML</title>')
+    }
   })
 })
 
