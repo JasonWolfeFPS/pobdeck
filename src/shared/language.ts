@@ -63,8 +63,21 @@ export const fillMessage = (
  */
 export type PluralForms = { other: string } & Partial<Record<Intl.LDMLPluralRule, string>>
 
+const MAX_PLURAL_RULES = 64
+const pluralRules = new Map<string, Intl.PluralRules>()
+
+function rulesFor(language: string): Intl.PluralRules {
+  let found = pluralRules.get(language)
+  if (!found) {
+    if (pluralRules.size >= MAX_PLURAL_RULES) pluralRules.clear()
+    found = new Intl.PluralRules(language)
+    pluralRules.set(language, found)
+  }
+  return found
+}
+
 export const pickForm = (language: string, count: number, forms: PluralForms): string =>
-  forms[new Intl.PluralRules(language).select(count)] ?? forms.other
+  forms[rulesFor(language).select(count)] ?? forms.other
 
 /** English that needs more than one translation has a note after a bar, as in `None|priority`. */
 export const withoutNote = (message: string) => message.replace(/\|[^|]*$/, '')
