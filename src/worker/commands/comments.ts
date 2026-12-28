@@ -10,8 +10,12 @@ import {
   findRecord,
   findRecords,
   listRecords,
+  parseRows,
+  prepareFindExisting,
+  prepareListRecords,
   readActor,
   type RecordType,
+  type Row,
   type StoredRecord,
 } from './store.js'
 import { counted, shorten } from './text.js'
@@ -129,30 +133,50 @@ export const waitingSchema = commentSchema.extend({
   title: z.string().describe('What the item is called.'),
 })
 
-/** For `deck_overview`: what still has to be dealt with, oldest first, with the start of each. */
-export async function readWaiting(db: D1Database, off: ReadonlySet<string>) {
-  const records = await listRecords(db, commentType, 'live', MAX_WAITING, {
+export const prepareWaiting = (db: D1Database) =>
+  prepareListRecords(db, commentType, 'live', MAX_WAITING, {
     where: `data ->> 'waiting' AND (${isThere})`,
     orderBy: 'seq',
   })
+
+export async function finishWaiting(
+  db: D1Database,
+  rows: readonly Row[],
+  off: ReadonlySet<string>,
+) {
+  const records = parseRows(commentType, rows)
   const wanted = records.filter(({ data }) => !off.has(moduleOfRecord(data.type) ?? ''))
   const titles = new Map<string, string>()
-  await Promise.all(
-    [...Map.groupBy(wanted, ({ data }) => data.type)].map(async ([name, group]) => {
-      const type = typeOf(name)
-      const items = await findExisting(
-        db,
-        type,
-        group.map(({ data }) => data.item),
-      )
-      for (const { id, data } of items.values()) titles.set(id, shorten(type.title(data)))
-    }),
-  )
+  const groups = [...Map.groupBy(wanted, ({ data }) => data.type)]
+  if (groups.length > 0) {
+    const types = groups.map(([name]) => typeOf(name))
+    const batches = await db.batch<Row>(
+      groups.map(([, group], index) =>
+        prepareFindExisting(
+          db,
+          types[index]!,
+          group.map(({ data }) => data.item),
+        ),
+      ),
+    )
+    for (const [index, batch] of batches.entries()) {
+      const type = types[index]!
+      for (const { id, data } of parseRows(type, batch.results)) {
+        titles.set(id, shorten(type.title(data)))
+      }
+    }
+  }
   return wanted.map((record) => ({
     ...toComment(record),
     text: shorten(record.data.text, MAX_START),
     title: titles.get(record.data.item) ?? '',
   }))
+}
+
+/** For `deck_overview`: what still has to be dealt with, oldest first, with the start of each. */
+export async function readWaiting(db: D1Database, off: ReadonlySet<string>) {
+  const { results } = await prepareWaiting(db).all<Row>()
+  return finishWaiting(db, results, off)
 }
 
 /**

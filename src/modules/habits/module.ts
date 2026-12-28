@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { readToday } from '../../worker/commands/settings.js'
 import { anyRecord, defineModule, overflow } from '../../worker/modules.js'
 import { examples } from './examples.js'
 import {
@@ -58,9 +57,10 @@ export default defineModule({
       label: () => 'Habit heatmap',
     },
   ],
-  async overview({ db, now }) {
-    const [habits, today] = await Promise.all([readHabits(db), readToday(db, now)])
-    const measured = (await readHistory(db, habits, today)).map((entry) => measure(entry, today))
+  async overview({ db, today }) {
+    const habits = await readHabits(db)
+    const measured =
+      habits.length > 0 ? (await readHistory(db, habits, today)).map((entry) => measure(entry, today)) : []
     return {
       today,
       dueToday: measured

@@ -1,15 +1,17 @@
 import { z } from 'zod'
 import { dayOf } from './daily.js'
 import { MAX_DEPTH, MAX_NOTES } from './limits.js'
-import { readTags, type Tags } from './tags.js'
+import { prepareTags, readTags, tagsFromRows, type Tags } from './tags.js'
 import { withoutMarks } from '../../shared/markdown.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import {
   checkRoom,
   findRecord,
-  listRecords,
+  parseRows,
+  prepareListRecords,
   recordFields,
   type RecordType,
+  type Row,
   type StoredRecord,
 } from '../../worker/commands/store.js'
 
@@ -96,12 +98,12 @@ interface PageRow extends Omit<Page, 'tags' | 'favourite' | 'archived' | 'day'> 
   archived: number
 }
 
-/** Every page without its text, in the owner's order, then by title. */
-export async function readPages(db: D1Database, tags: Tags): Promise<Page[]> {
-  const [{ results }, orders] = await Promise.all([
-    readRows(db),
-    listRecords(db, ORDER, 'live', MAX_PAGES),
-  ])
+function pagesFromRows(
+  results: readonly PageRow[],
+  orderRows: readonly Row[],
+  tags: Tags,
+): Page[] {
+  const orders = parseRows(ORDER, orderRows)
   const live = new Map(results.map((row) => [row.id, row]))
   const places = new Map(
     orders.flatMap(({ id, data }) => data.notes.map((note, index) => [`${id} ${note}`, index])),
@@ -151,7 +153,26 @@ export async function readPages(db: D1Database, tags: Tags): Promise<Page[]> {
     .map(({ page }) => page)
 }
 
-const readRows = (db: D1Database) =>
+/** Every page without its text, in the owner's order, then by title. */
+export async function readPages(db: D1Database, tags: Tags): Promise<Page[]> {
+  const [rows, orders] = await db.batch([
+    preparePageRows(db),
+    prepareListRecords(db, ORDER, 'live', MAX_PAGES),
+  ])
+  return pagesFromRows(rows!.results as PageRow[], orders!.results as Row[], tags)
+}
+
+export async function readTagsAndPages(db: D1Database): Promise<{ tags: Tags; pages: Page[] }> {
+  const [tagRows, pageRows, orderRows] = await db.batch([
+    prepareTags(db),
+    preparePageRows(db),
+    prepareListRecords(db, ORDER, 'live', MAX_PAGES),
+  ])
+  const tags = tagsFromRows(tagRows!.results as Row[])
+  return { tags, pages: pagesFromRows(pageRows!.results as PageRow[], orderRows!.results as Row[], tags) }
+}
+
+const preparePageRows = (db: D1Database) =>
   db
     .prepare(
       `SELECT id, version, created_at AS createdAt, updated_at AS updatedAt, substr(data ->> 'text', 1, 300) AS text,
@@ -163,7 +184,6 @@ const readRows = (db: D1Database) =>
        FROM notes WHERE deleted_at IS NULL ORDER BY seq DESC LIMIT ?1`,
     )
     .bind(MAX_PAGES)
-    .all<PageRow>()
 
 /** Refuses to put a page in one that is missing, inside itself, or too deep. */
 export async function checkParent(db: D1Database, parent: string, child?: string) {

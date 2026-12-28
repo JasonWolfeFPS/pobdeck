@@ -1,7 +1,15 @@
 import { z } from 'zod'
 import { arrangeDashboards } from '../../shared/pages.js'
 import { savedIcon } from './icons.js'
-import { checkOthers, checkRoom, listRecords, type RecordType, type StoredRecord } from './store.js'
+import {
+  checkOthers,
+  checkRoom,
+  parseRows,
+  prepareListRecords,
+  type RecordType,
+  type Row,
+  type StoredRecord,
+} from './store.js'
 
 const MAX_DASHBOARDS = 20
 
@@ -38,9 +46,14 @@ export const toDashboard = ({ id, version, data }: StoredRecord<DashboardData>) 
   ...data,
 })
 
+export const prepareDashboards = (db: D1Database) =>
+  prepareListRecords(db, dashboardType, 'live', MAX_DASHBOARDS)
+
+export const dashboardsFromRows = (rows: readonly Row[], order: readonly string[]) =>
+  arrangeDashboards(parseRows(dashboardType, rows).reverse().map(toDashboard), order)
+
 /** In the owner's order. Any they have not placed follow, oldest first. */
-export const readDashboards = async (db: D1Database, order: readonly string[]) =>
-  arrangeDashboards(
-    (await listRecords(db, dashboardType, 'live', MAX_DASHBOARDS)).reverse().map(toDashboard),
-    order,
-  )
+export const readDashboards = async (db: D1Database, order: readonly string[]) => {
+  const { results } = await prepareDashboards(db).all<Row>()
+  return dashboardsFromRows(results, order)
+}
