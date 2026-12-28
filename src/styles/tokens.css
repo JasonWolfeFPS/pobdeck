@@ -165,6 +165,7 @@
     --pds-hover: var(--pds-ref-slate-100);
     --pds-active: var(--pds-ref-slate-200);
     --pds-selected: var(--pds-ref-blue-50);
+    --pds-selected-border: var(--pds-ref-navy-700);
     --pds-disabled: var(--pds-ref-slate-100);
     --pds-disabled-foreground: var(--pds-ref-slate-600);
     --pds-overlay: var(--pds-ref-scrim-light);
@@ -221,6 +222,7 @@
     --pds-hover: var(--pds-ref-slate-800);
     --pds-active: var(--pds-ref-slate-700);
     --pds-selected: var(--pds-ref-blue-950);
+    --pds-selected-border: var(--pds-ref-navy-300);
     --pds-disabled: var(--pds-ref-slate-800);
     --pds-disabled-foreground: var(--pds-ref-slate-300);
     --pds-overlay: var(--pds-ref-scrim-dark);
@@ -261,6 +263,7 @@
     --pds-secondary-foreground: var(--pds-ref-navy-850);
     --pds-ring: var(--pds-ref-navy-vivid);
     --pds-selected: var(--pds-ref-navy-100);
+    --pds-selected-border: var(--pds-ref-navy-vivid);
     --pds-navigation-selected: var(--pds-ref-navy-700);
     --pds-navigation-accent: var(--pds-ref-brass-gold);
     --pds-panel: var(--pds-ref-navy-100);
@@ -276,7 +279,8 @@
     --pds-primary-hover: var(--pds-ref-navy-200);
     --pds-primary-active: var(--pds-ref-navy-400);
     --pds-ring: var(--pds-ref-navy-bright);
-    --pds-selected: var(--pds-ref-navy-800);
+    --pds-selected: var(--pds-ref-navy-700);
+    --pds-selected-border: var(--pds-ref-navy-bright);
     --pds-panel: var(--pds-ref-navy-700);
     --pds-panel-emphasis: var(--pds-ref-navy-750);
     --pds-panel-attention: var(--pds-ref-brass-950);
