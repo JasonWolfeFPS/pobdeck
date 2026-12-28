@@ -21,12 +21,13 @@ const isDataRoute = (path: string) =>
 export function createApp({ authenticate, contentSecurityPolicy }: AppOptions) {
   async function route(request: Request, env: DeckEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
+    // Built scripts and styles are public code and hold no owner data. The setup guide needs them.
+    if (url.pathname.startsWith('/assets/')) return serveAsset(request, env)
+
     const auth = await authenticate(request, env)
 
     // Says what is wrong with the setup, and holds nothing else, so it needs no sign-in.
     if (url.pathname === '/setup/status') return json(describeSetup(request, env, auth))
-    // Built scripts and styles are public code and hold no owner data. The setup guide needs them.
-    if (url.pathname.startsWith('/assets/')) return serveAsset(request, env)
 
     if (auth.status === 'unconfigured') {
       if (isDataRoute(url.pathname)) {
