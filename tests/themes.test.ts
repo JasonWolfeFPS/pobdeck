@@ -87,6 +87,65 @@ describe('themes', () => {
     )
   })
 
+  it('requires 4.5:1 contrast for primary on background, surface and panel', async () => {
+    // Between 3:1 and 4.5:1 against all three light surfaces (would pass 3:1, must fail 4.5:1).
+    await refused(
+      'theme_edit',
+      {
+        action: 'add',
+        ...forest,
+        light: { ...light, primary: '#3d8b58', primaryText: '#000000' },
+      },
+      400,
+      /light: primary on background .* needs 4\.5\..*light: primary on surface .* needs 4\.5\..*light: primary on panel .* needs 4\.5\./,
+    )
+
+    // Passes 4.5:1 on light background and surface, but fails on light panel (~3.99:1).
+    await refused(
+      'theme_edit',
+      {
+        action: 'add',
+        ...forest,
+        light: { ...light, primary: '#2d7f4b', primaryText: '#ffffff' },
+      },
+      400,
+      /light: primary on panel .* needs 4\.5\./,
+    )
+
+    // Between 3:1 and 4.5:1 against dark background, surface and panel.
+    await refused(
+      'theme_edit',
+      {
+        action: 'add',
+        ...forest,
+        dark: { ...dark, primary: '#3e8256', primaryText: '#ffffff' },
+      },
+      400,
+      /dark: primary on background .* needs 4\.5\..*dark: primary on surface .* needs 4\.5\..*dark: primary on panel .* needs 4\.5\./,
+    )
+
+    // Passes 4.5:1 on dark background and surface, but fails on dark panel (~3.93:1).
+    await refused(
+      'theme_edit',
+      {
+        action: 'add',
+        ...forest,
+        dark: { ...dark, primary: '#56a070', primaryText: '#0c1810' },
+      },
+      400,
+      /dark: primary on panel .* needs 4\.5\./,
+    )
+
+    // Compliant primary colours (>= 4.5:1 on background, surface and panel) are accepted.
+    const compliant = await ok<{ theme: Theme }>('theme_edit', {
+      action: 'add',
+      ...forest,
+      light: { ...light, primary: '#237341', primaryText: '#ffffff' },
+      dark: { ...dark, primary: '#65b07f', primaryText: '#0c1810' },
+    })
+    expect(compliant.theme.light.primary).toBe('#237341')
+  })
+
   it.each(['red', '#fff', 'url(https://evil.example)', '#00000000'])(
     'refuse %s as a colour',
     async (border) => {

@@ -100,7 +100,7 @@ export const themeEdit = defineWrite({
   name: 'theme_edit',
   title: 'Add, change or delete a theme',
   description:
-    'Change the deck’s custom themes, which have colours for light and dark. To add one, give its name and every colour. To update one, read it with themes_list and send only what should change. Refused if text or buttons would be hard to see: text and secondaryText need a contrast of 4.5 on background, surface and panel, primaryText needs 4.5 on primary, and primary needs 3 on background and surface. Deleting moves it to the trash, and is refused while the deck uses it. A new theme is not used until you pass its id to settings_update.',
+    'Change the deck’s custom themes, which have colours for light and dark. To add one, give its name and every colour. To update one, read it with themes_list and send only what should change. Refused if text or buttons would be hard to see: text and secondaryText need a contrast of 4.5 on background, surface and panel, primaryText needs 4.5 on primary, and primary needs 4.5 on background, surface and panel. Deleting moves it to the trash, and is refused while the deck uses it. A new theme is not used until you pass its id to settings_update.',
   input: z.object({
     ...editTarget('themes_list'),
     name: name.optional().describe('Needed for add.'),
