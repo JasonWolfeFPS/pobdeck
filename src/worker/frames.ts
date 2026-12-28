@@ -1,3 +1,4 @@
+import { isLanguage } from '../shared/language.js'
 import { findRecord } from './commands/store.js'
 import { CommandError } from './commands/errors.js'
 import { widgetType } from './commands/widgets.js'
@@ -90,6 +91,8 @@ parent.postMessage('deck-ready', '*')
 })()</script>`
 
 const escapeAttribute = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
+const escapeHtml = (text: string) =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
 /** GET /frames/:id shows one custom HTML widget. The caller has already checked the sign-in. */
 export async function handleFrame(request: Request, env: DeckEnv): Promise<Response> {
@@ -99,10 +102,13 @@ export async function handleFrame(request: Request, env: DeckEnv): Promise<Respo
   const widget = id ? await findWidget(env.DB, id) : null
   if (!widget) return errorResponse(404, 'not_found', 'No such widget.')
 
-  const html = `<!doctype html><meta charset="utf-8">${NO_WEBRTC}${LIVE_VALUES}${themeStyle(url.searchParams)}${widget}`
-  const page = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Custom HTML</title>
+  const langParam = url.searchParams.get('lang')
+  const lang = isLanguage(langParam) ? langParam : 'en'
+  const frameTitle = widget.title.trim() || 'Custom HTML'
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${escapeHtml(frameTitle)}</title>${NO_WEBRTC}${LIVE_VALUES}${themeStyle(url.searchParams)}</head><body>${widget.html}</body></html>`
+  const page = `<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>${escapeHtml(frameTitle)}</title>
 <style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style>
-<iframe title="Custom HTML" sandbox="allow-scripts" srcdoc="${escapeAttribute(html)}"></iframe>${RELAY}</html>`
+<iframe title="${escapeAttribute(frameTitle)}" sandbox="allow-scripts" srcdoc="${escapeAttribute(html)}"></iframe>${RELAY}</html>`
   return new Response(page, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
@@ -114,11 +120,16 @@ export async function handleFrame(request: Request, env: DeckEnv): Promise<Respo
   })
 }
 
-async function findWidget(db: D1Database, id: string): Promise<string | null> {
+async function findWidget(
+  db: D1Database,
+  id: string,
+): Promise<{ html: string; title: string } | null> {
   try {
     const { data, deletedAt } = await findRecord(db, widgetType, id)
     const { html } = data.settings
-    return data.type === 'html' && deletedAt === null && typeof html === 'string' ? html : null
+    return data.type === 'html' && deletedAt === null && typeof html === 'string'
+      ? { html, title: data.title }
+      : null
   } catch (error) {
     if (error instanceof CommandError) return null
     throw error

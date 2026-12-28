@@ -56,19 +56,22 @@ interface ChangeRow {
   record_id: string
   version: number
   before: string | null
-  after: string
+  after: string | null
+  title: string | null
   is_latest: number
 }
 
-/** `before` can be long, and lists have no use for it. */
+/** `before` and `after` can be long, and lists only need `after` for older rows without a title. */
 async function changesOf(
   db: D1Database,
   activityIds: string[],
-  before: 'c.before' | 'NULL' = 'c.before',
+  withSnapshots = true,
 ): Promise<ChangeRow[]> {
+  const before = withSnapshots ? 'c.before' : 'NULL'
+  const after = withSnapshots ? 'c.after' : 'CASE WHEN c.title IS NULL THEN c.after ELSE NULL END'
   const { results } = await db
     .prepare(
-      `SELECT c.activity_id, c.record_type, c.record_id, c.version, ${before} AS before, c.after, NOT EXISTS (
+      `SELECT c.activity_id, c.record_type, c.record_id, c.version, ${before} AS before, ${after} AS after, c.title, NOT EXISTS (
          SELECT 1 FROM changes AS later
          WHERE later.record_type = c.record_type AND later.record_id = c.record_id
            AND later.version > c.version
@@ -101,7 +104,9 @@ function describe(row: ActivityRow, changes: ChangeRow[]): z.infer<typeof activi
 }
 
 /** The module that owns a record may have been removed since, so fall back to its type. */
-function titleOf({ record_type, after }: ChangeRow): string {
+function titleOf({ record_type, title, after }: ChangeRow): string {
+  if (title !== null) return title
+  if (after === null) return record_type
   const type = recordTypes.find((candidate) => candidate.name === record_type)
   // An old state may lack what was added to the schema since, so it is read like a stored record.
   const state = type?.schema.safeParse(parseState(after).data)
@@ -132,7 +137,7 @@ async function showActivity(db: D1Database, id: string) {
     ...activity,
     changes: activity.changes.map((change, index) => {
       const { before, after } = rows[index]!
-      return { ...change, before: before === null ? null : toState(before), after: toState(after) }
+      return { ...change, before: before === null ? null : toState(before), after: toState(after!) }
     }),
   }
 }
@@ -201,13 +206,25 @@ export const activityList = defineRead({
       await changesOf(
         db,
         rows.map((row) => row.id),
-        'NULL',
+        false,
       ),
       (change) => change.activity_id,
     )
     return { activity: rows.map((row) => describe(row, changes.get(row.id) ?? [])) }
   },
 })
+
+/** The newest activity entry ids and each module's change marker. */
+export async function readActivityIds(db: D1Database): Promise<string[]> {
+  const [{ results }, ...markers] = await Promise.all([
+    db.prepare('SELECT id FROM activity ORDER BY seq DESC LIMIT 10').all<{ id: string }>(),
+    ...modules.map(async ({ name, changeMarker }) => {
+      const marker = await changeMarker?.(db)
+      return marker ? [`${name}: ${marker}`] : []
+    }),
+  ])
+  return [...results.map(({ id }) => id), ...markers.flat()]
+}
 
 /** Asked every few seconds by an open page, so it reads as little as it can. */
 export const activityNewest = definePageOnly({
@@ -218,14 +235,7 @@ export const activityNewest = definePageOnly({
   input: z.object({}),
   output: z.object({ ids: z.array(z.string()) }),
   async run(_input, { db }) {
-    const [{ results }, ...markers] = await Promise.all([
-      db.prepare('SELECT id FROM activity ORDER BY seq DESC LIMIT 10').all<{ id: string }>(),
-      ...modules.map(async ({ name, changeMarker }) => {
-        const marker = await changeMarker?.(db)
-        return marker ? [`${name}: ${marker}`] : []
-      }),
-    ])
-    return { ids: [...results.map(({ id }) => id), ...markers.flat()] }
+    return { ids: await readActivityIds(db) }
   },
 })
 

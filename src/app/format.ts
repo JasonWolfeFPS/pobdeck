@@ -1,6 +1,18 @@
 import { daysBetween } from '../shared/dates.js'
-import type { Actor } from './api.js'
 import { locale, t } from './language.js'
+import { datePart, dateTimeFormat } from './times.js'
+
+export interface Actor {
+  name: string
+  via: 'ui' | 'mcp'
+  client: string | null
+}
+
+const MEDIUM_DATE_SHORT_TIME: Intl.DateTimeFormatOptions = {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+}
+const SHORT_TIME: Intl.DateTimeFormatOptions = { timeStyle: 'short' }
 
 export const describe = (actor: Actor) =>
   actor.via === 'mcp'
@@ -8,14 +20,15 @@ export const describe = (actor: Actor) =>
     : actor.name
 
 export const formatTime = (iso: string) =>
-  new Date(iso).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' })
+  dateTimeFormat(locale(), MEDIUM_DATE_SHORT_TIME).format(new Date(iso))
 
 export const formatClock = (iso: string) =>
-  new Date(iso).toLocaleTimeString(locale(), { timeStyle: 'short' })
+  dateTimeFormat(locale(), SHORT_TIME).format(new Date(iso))
+
+export const dayOf = (iso: string) => dateTimeFormat('sv').format(new Date(iso))
 
 const NEAR_DAYS = 6
-const format = (date: string, options: Intl.DateTimeFormatOptions) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), { ...options, timeZone: 'UTC' })
+const format = (date: string, options: Intl.DateTimeFormatOptions) => datePart(date, options)
 
 const capital = (text: string) => text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1)
 
@@ -44,7 +57,7 @@ export function describeDay(date: string, today: string): string {
 
 /** When something changed, in as few words as say it: a time today, then a day, then a date. */
 export function describeWhen(iso: string, today: string): string {
-  const date = new Date(iso).toLocaleDateString('sv')
+  const date = dayOf(iso)
   const days = daysBetween(date, today)
   if (days <= 0) return formatClock(iso)
   if (days === 1) return t('Yesterday')

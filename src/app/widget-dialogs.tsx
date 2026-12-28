@@ -206,7 +206,7 @@ const STYLE_NAMES: Record<Style, Message> = {
 }
 const HEIGHT_NAMES: Record<Height, Message> = {
   fit: 'Fit the content',
-  fixed: 'Set by dragging its corner',
+  fixed: 'Fixed height',
   page: 'Fill the page',
 }
 const optionsOf = <Value extends string>(names: Record<Value, Message>) =>

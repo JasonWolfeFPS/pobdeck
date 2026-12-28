@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Actor } from './define.js'
 import { CommandError } from './errors.js'
+import { shorten } from './text.js'
 
 export const actorSchema = z.object({
   name: z.string(),
@@ -89,7 +90,7 @@ interface Change {
   after: StoredRecord
 }
 
-interface Row {
+export interface Row {
   id: string
   data: string
   version: number
@@ -100,7 +101,10 @@ interface Row {
   deleted_at: string | null
 }
 
-function fromRow<Data extends object>(type: RecordType<Data>, row: Row): StoredRecord<Data> {
+export function parseRow<Data extends object>(
+  type: RecordType<Data>,
+  row: Row,
+): StoredRecord<Data> {
   return {
     id: row.id,
     data: type.schema.parse(JSON.parse(row.data)),
@@ -113,6 +117,13 @@ function fromRow<Data extends object>(type: RecordType<Data>, row: Row): StoredR
   }
 }
 
+export const parseRows = <Data extends object>(
+  type: RecordType<Data>,
+  rows: readonly Row[],
+): StoredRecord<Data>[] => rows.map((row) => parseRow(type, row))
+
+const fromRow = parseRow
+
 export async function findRecord<Data extends object>(
   db: D1Database,
   type: RecordType<Data>,
@@ -124,16 +135,24 @@ export async function findRecord<Data extends object>(
   return fromRow(type, row)
 }
 
+export function prepareFindExisting(
+  db: D1Database,
+  type: { table: string },
+  ids: readonly string[],
+): D1PreparedStatement {
+  return db
+    .prepare(`SELECT * FROM ${type.table} WHERE id IN (SELECT value FROM json_each(?1))`)
+    .bind(JSON.stringify(ids))
+}
+
 /** The records that exist, by id, found with one query because D1 limits how many a request makes. */
 export async function findExisting<Data extends object>(
   db: D1Database,
   type: RecordType<Data>,
   ids: string[],
 ): Promise<Map<string, StoredRecord<Data>>> {
-  const { results } = await db
-    .prepare(`SELECT * FROM ${type.table} WHERE id IN (SELECT value FROM json_each(?1))`)
-    .bind(JSON.stringify(ids))
-    .all<Row>()
+  if (ids.length === 0) return new Map()
+  const { results } = await prepareFindExisting(db, type, ids).all<Row>()
   return new Map(results.map((row) => [row.id, fromRow(type, row)]))
 }
 
@@ -222,6 +241,29 @@ function wordTests<Data extends object>(type: RecordType<Data>, words: string[],
  * `only` narrows live records and orders them. It is written into SQL, so it must be a constant,
  * with `bind` for its values from ?2.
  */
+export function prepareListRecords(
+  db: D1Database,
+  type: { table: string },
+  from: 'live' | 'trash',
+  limit: number,
+  only: { where: string; orderBy: string; bind?: string[] } = {
+    where: 'TRUE',
+    orderBy: 'seq DESC',
+  },
+): D1PreparedStatement {
+  const rest =
+    from === 'live'
+      ? `deleted_at IS NULL AND ${only.where} ORDER BY ${only.orderBy}`
+      : 'deleted_at IS NOT NULL ORDER BY deleted_at DESC, seq DESC'
+  return db
+    .prepare(`SELECT * FROM ${type.table} WHERE ${rest} LIMIT ?1`)
+    .bind(limit, ...(from === 'live' ? (only.bind ?? []) : []))
+}
+
+/**
+ * `only` narrows live records and orders them. It is written into SQL, so it must be a constant,
+ * with `bind` for its values from ?2.
+ */
 export async function listRecords<Data extends object>(
   db: D1Database,
   type: RecordType<Data>,
@@ -232,15 +274,8 @@ export async function listRecords<Data extends object>(
     orderBy: 'seq DESC',
   },
 ): Promise<StoredRecord<Data>[]> {
-  const rest =
-    from === 'live'
-      ? `deleted_at IS NULL AND ${only.where} ORDER BY ${only.orderBy}`
-      : 'deleted_at IS NOT NULL ORDER BY deleted_at DESC, seq DESC'
-  const { results } = await db
-    .prepare(`SELECT * FROM ${type.table} WHERE ${rest} LIMIT ?1`)
-    .bind(limit, ...(from === 'live' ? (only.bind ?? []) : []))
-    .all<Row>()
-  return results.map((row) => fromRow(type, row))
+  const { results } = await prepareListRecords(db, type, from, limit, only).all<Row>()
+  return parseRows(type, results)
 }
 
 const EXPORT_PAGE = 50
@@ -628,10 +663,18 @@ function writeHistory(
     : '?6'
   return db
     .prepare(
-      `INSERT INTO changes (record_type, record_id, version, activity_id, before, after)
-       VALUES (?1, ?2, ?3, ?4, ?5, ${state})`,
+      `INSERT INTO changes (record_type, record_id, version, activity_id, before, after, title)
+       VALUES (?1, ?2, ?3, ?4, ?5, ${state}, ?7)`,
     )
-    .bind(type.name, after.id, after.version, activityId, earlier, snapshot(after))
+    .bind(
+      type.name,
+      after.id,
+      after.version,
+      activityId,
+      earlier,
+      snapshot(after),
+      shorten(type.title(after.data)),
+    )
 }
 
 function writeRecord(db: D1Database, { type, before, after }: Change): D1PreparedStatement {

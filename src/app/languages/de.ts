@@ -239,6 +239,9 @@ addresses and keys of your connections for live data.
   // Tasks
   'Not done after all': 'Doch nicht erledigt',
   'A task needs a title.': 'Eine Aufgabe braucht einen Titel.',
+  'Every step needs text.': 'Jeder Schritt braucht einen Text.',
+  'A task needs a title, and every step needs text.':
+    'Eine Aufgabe braucht einen Titel und jeder Schritt braucht einen Text.',
   'Changes save by themselves.': 'Änderungen werden automatisch gespeichert.',
   '{count} overdue': '{count} überfällig',
   '{count} open': '{count} offen',
@@ -258,7 +261,12 @@ addresses and keys of your connections for live data.
   'Overdue: {date}': 'Überfällig: {date}',
   'Coming up': 'Demnächst',
   'No date': 'Ohne Datum',
-  'Move {title} with the arrow keys': '{title} mit den Pfeiltasten verschieben',
+  'Move {title}': '{title} verschieben',
+  'Move to top': 'Ganz nach oben',
+  'Move to bottom': 'Ganz nach unten',
+  'Move to column': 'In Spalte verschieben',
+  'Moved {title} to {column}, position {position} of {total}.':
+    '{title} nach {column} verschoben, Position {position} von {total}.',
   'Add to {column}': 'Zu {column} hinzufügen',
   'Done: {title}': 'Erledigt: {title}',
   '{done} of {count} steps': {
@@ -395,6 +403,14 @@ addresses and keys of your connections for live data.
   'Column {column}, row {row}, {width} wide, {height} high. Press Enter to save or Escape to cancel.':
     'Spalte {column}, Zeile {row}, {width} breit, {height} hoch. Drücke die Eingabetaste zum Speichern oder Escape zum Abbrechen.',
   Resize: 'Größe ändern',
+  'Resize {name}': 'Größe von {name} ändern',
+  'Move {name}': '{name} verschieben',
+  'Move left': 'Nach links',
+  'Move right': 'Nach rechts',
+  Narrower: 'Schmaler',
+  Wider: 'Breiter',
+  Shorter: 'Kürzer',
+  Taller: 'Höher',
   'Resize {name}. Use the arrow keys.': 'Größe von {name} ändern. Verwende die Pfeiltasten.',
   'Move {name}. Use the arrow keys.': '{name} verschieben. Verwende die Pfeiltasten.',
   'Change {name}': '{name} ändern',
@@ -413,7 +429,7 @@ addresses and keys of your connections for live data.
   'Coloured box': 'Farbiger Kasten',
   'No box': 'Ohne Kasten',
   'Fit the content': 'An den Inhalt angepasst',
-  'Set by dragging its corner': 'Durch Ziehen an der Ecke festgelegt',
+  'Fixed height': 'Feste Höhe',
   'Fill the page': 'Die Seite füllen',
   'Takes the free space beside it, and down to the bottom of the window.':
     'Nimmt den freien Platz daneben ein, und nach unten bis zum Rand des Fensters.',
@@ -737,6 +753,7 @@ addresses and keys of your connections for live data.
   'Nothing has changed yet.': 'Es hat sich noch nichts geändert.',
   'Undo: {change}': 'Rückgängig machen: {change}',
   'Details: {change}': 'Details: {change}',
+  'Hide details: {change}': 'Details ausblenden: {change}',
   yes: 'ja',
   no: 'nein',
   '{action}: {title}': '{action}: {title}',
@@ -1002,6 +1019,7 @@ addresses and keys of your connections for live data.
   'Change link': 'Link ändern',
   'Add link': 'Link hinzufügen',
   'Remove link': 'Link entfernen',
+  Selected: 'Ausgewählt',
   'This is {count} characters too long to save.': {
     one: 'Das ist {count} Zeichen zu lang zum Speichern.',
     other: 'Das ist {count} Zeichen zu lang zum Speichern.',
@@ -1236,6 +1254,7 @@ addresses and keys of your connections for live data.
   'Established · next check {date}': 'Gefestigt · nächste Prüfung {date}',
   'Established {date}': 'Gefestigt seit: {date}',
   '{done} of {target}': '{done} von {target}',
+  '{name}: {done} of {target}': '{name}: {done} von {target}',
   '{done} of {target} this week': '{done} von {target} diese Woche',
   'Done today: {name}': 'Heute erledigt: {name}',
   'One fewer: {name}': 'Einmal weniger: {name}',
@@ -1931,6 +1950,7 @@ addresses and keys of your connections for live data.
   'Searching…': 'Suche läuft…',
   'Choose a place from the list.': 'Wähle einen Ort aus der Liste.',
   'No place with that name was found.': 'Es wurde kein Ort mit diesem Namen gefunden.',
+  '{count} places found': { one: '{count} Ort gefunden', other: '{count} Orte gefunden' },
   'Choose a place with its position, such as York (53.96, -1.08).':
     'Wähle einen Ort mit seiner Position, etwa York (53.96, -1.08).',
   'The weather service answered with status {count}. Try again later.':

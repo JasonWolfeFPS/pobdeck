@@ -9,7 +9,10 @@ import {
   Draft,
   findRecord,
   listRecords,
+  parseRows,
+  prepareListRecords,
   type RecordType,
+  type Row,
 } from '../../worker/commands/store.js'
 import { fetchPublic } from '../../worker/fetch.js'
 import { anyRecord } from '../../worker/modules.js'
@@ -59,21 +62,21 @@ export const feedSchema = z.object({
 })
 
 export async function readFeeds(db: D1Database, withEvents = true) {
-  const [feeds, { results }] = await Promise.all([
-    listRecords(db, FEED, 'live', MAX_FEEDS),
-    db
-      .prepare(
-        `SELECT record_id, checked_at, changed_at, error, ${withEvents ? 'events' : "'[]' AS events"}
-         FROM calendar_sources`,
-      )
-      .all<{
-        record_id: string
-        checked_at: string
-        changed_at: string
-        error: string | null
-        events: string
-      }>(),
+  const [feedRows, sourceRows] = await db.batch([
+    prepareListRecords(db, FEED, 'live', MAX_FEEDS),
+    db.prepare(
+      `SELECT record_id, checked_at, changed_at, error, ${withEvents ? 'events' : "'[]' AS events"}
+       FROM calendar_sources`,
+    ),
   ])
+  const feeds = parseRows(FEED, feedRows!.results as Row[])
+  const results = sourceRows!.results as {
+    record_id: string
+    checked_at: string
+    changed_at: string
+    error: string | null
+    events: string
+  }[]
   return feeds.reverse().flatMap(({ id, version, data }) => {
     const source = results.find(({ record_id }) => record_id === id)
     if (!source) return []

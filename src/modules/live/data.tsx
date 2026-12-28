@@ -39,7 +39,10 @@ class Reading {
     this.#listeners.add(listener)
     return () => {
       this.#listeners.delete(listener)
-      if (this.#listeners.size === 0) clearTimeout(this.#timer)
+      if (this.#listeners.size === 0) {
+        clearTimeout(this.#timer)
+        document.removeEventListener('visibilitychange', this.#wake)
+      }
     }
   }
 
@@ -48,6 +51,7 @@ class Reading {
     if (this.#loading) return void (this.#again = true)
     this.#loading = true
     clearTimeout(this.#timer)
+    document.removeEventListener('visibilitychange', this.#wake)
     let wait = RETRY_SECONDS
     try {
       const have = this.reply.readAt
@@ -89,6 +93,7 @@ class Reading {
 
   /** Nobody is looking at a hidden page, so it waits until somebody is. */
   #wake = () => {
+    if (this.#listeners.size === 0) return
     if (!document.hidden) return void this.load()
     document.addEventListener('visibilitychange', this.#wake, { once: true })
   }

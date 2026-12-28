@@ -7,13 +7,20 @@ import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { orNull } from '../../worker/commands/nullable.js'
 import { readToday } from '../../worker/commands/settings.js'
-import { findExisting, findRecords, type Draft } from '../../worker/commands/store.js'
+import { findExisting, findRecords, type Draft, type Row } from '../../worker/commands/store.js'
 import {
+  categoriesFromRows,
   categorySchema,
   columnOf,
   columnSchema,
+  columnsFromRows,
   countDoneOn,
   firstColumn,
+  openTasksFromRows,
+  prepareCategories,
+  prepareColumns,
+  prepareCountDoneOn,
+  prepareOpenTasks,
   PRIORITIES,
   readBoard,
   readDoneTasks,
@@ -479,18 +486,30 @@ export const tasksDelete = defineWrite({
 })
 
 /** For deck_overview: what matters today. */
-export async function tasksOverview(db: D1Database, now: string) {
-  const [board, today, open] = await Promise.all([
-    readBoard(db),
-    readToday(db, now),
-    readOpenTasks(db),
+export async function tasksOverview(db: D1Database, today: string) {
+  const [columns, categories, openRows, done] = await db.batch([
+    prepareColumns(db),
+    prepareCategories(db),
+    prepareOpenTasks(db),
+    prepareCountDoneOn(db, today),
   ])
+  const board: Board = {
+    columns: columnsFromRows(columns!.results as Row[]),
+    categories: categoriesFromRows(categories!.results as Row[]),
+  }
+  const open = openTasksFromRows(openRows!.results as Row[])
+  const doneToday = (done!.results[0] as { total: number } | undefined)?.total ?? 0
   const due = open
     .filter(({ data }) => data.due !== null && data.due <= addDays(today, 7))
     .sort((a, b) => a.data.due!.localeCompare(b.data.due!))
   return {
     today,
-    counts: await countTasks(db, open, today),
+    counts: {
+      open: open.length,
+      overdue: open.filter(({ data }) => data.due !== null && data.due < today).length,
+      today: open.filter(({ data }) => data.due === today).length,
+      doneToday,
+    },
     dueWithinAWeek: due.slice(0, 20).map((task) => {
       const { id, version, title, due, priority, column } = toTask(board, task)
       return { id, version, title, due, priority, column }

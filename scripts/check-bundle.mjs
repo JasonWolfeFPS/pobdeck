@@ -47,7 +47,7 @@ export function checkBundle(distDir = 'dist') {
     throw new Error('No client index entry chunk was found in dist/client/index.html.')
   }
   const initialTexts = initialAssets.map((file) => ({ file, text: readFileSync(file, 'utf8') }))
-  if (!initialTexts.some(({ text }) => text.includes('deck_overview'))) {
+  if (!initialTexts.some(({ text }) => text.includes('page_overview'))) {
     throw new Error('The client entry chunk did not contain expected app code.')
   }
 

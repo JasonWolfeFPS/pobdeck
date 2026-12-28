@@ -247,6 +247,9 @@ les clés de vos connexions n’y sont pas.
   // Tasks
   'Not done after all': 'Remettre à faire',
   'A task needs a title.': 'Une tâche a besoin d’un titre.',
+  'Every step needs text.': 'Chaque étape a besoin d’un texte.',
+  'A task needs a title, and every step needs text.':
+    'Une tâche a besoin d’un titre et chaque étape a besoin d’un texte.',
   'Changes save by themselves.': 'Les modifications s’enregistrent toutes seules.',
   '{count} overdue': '{count} en retard',
   '{count} open': '{count} en cours',
@@ -266,7 +269,12 @@ les clés de vos connexions n’y sont pas.
   'Overdue: {date}': 'En retard : {date}',
   'Coming up': 'À venir',
   'No date': 'Sans date',
-  'Move {title} with the arrow keys': 'Déplacer {title} avec les touches fléchées',
+  'Move {title}': 'Déplacer {title}',
+  'Move to top': 'Déplacer en haut',
+  'Move to bottom': 'Déplacer en bas',
+  'Move to column': 'Déplacer vers la colonne',
+  'Moved {title} to {column}, position {position} of {total}.':
+    '{title} déplacée vers {column}, position {position} sur {total}.',
   'Add to {column}': 'Ajouter à {column}',
   'Done: {title}': 'Terminé : {title}',
   '{done} of {count} steps': {
@@ -402,6 +410,14 @@ les clés de vos connexions n’y sont pas.
   'Column {column}, row {row}, {width} wide, {height} high. Press Enter to save or Escape to cancel.':
     'Colonne {column}, ligne {row}, largeur {width}, hauteur {height}. Appuyez sur Entrée pour enregistrer ou sur Échap pour annuler.',
   Resize: 'Redimensionner',
+  'Resize {name}': 'Redimensionner {name}',
+  'Move {name}': 'Déplacer {name}',
+  'Move left': 'Déplacer à gauche',
+  'Move right': 'Déplacer à droite',
+  Narrower: 'Plus étroit',
+  Wider: 'Plus large',
+  Shorter: 'Moins haut',
+  Taller: 'Plus haut',
   'Resize {name}. Use the arrow keys.': 'Redimensionner {name}. Utilisez les touches fléchées.',
   'Move {name}. Use the arrow keys.': 'Déplacer {name}. Utilisez les touches fléchées.',
   'Change {name}': 'Changer {name}',
@@ -420,7 +436,7 @@ les clés de vos connexions n’y sont pas.
   'Coloured box': 'Encadré coloré',
   'No box': 'Sans cadre',
   'Fit the content': 'Adaptée au contenu',
-  'Set by dragging its corner': 'Réglée en tirant sur le coin',
+  'Fixed height': 'Hauteur fixe',
   'Fill the page': 'Remplir la page',
   'Takes the free space beside it, and down to the bottom of the window.':
     'Prend l’espace libre à côté de lui, et jusqu’en bas de la fenêtre.',
@@ -743,6 +759,7 @@ les clés de vos connexions n’y sont pas.
   'Nothing has changed yet.': 'Rien n’a encore changé.',
   'Undo: {change}': 'Annuler : {change}',
   'Details: {change}': 'Détails : {change}',
+  'Hide details: {change}': 'Masquer les détails : {change}',
   yes: 'oui',
   no: 'non',
   '{action}: {title}': '{action} : {title}',
@@ -1009,6 +1026,7 @@ les clés de vos connexions n’y sont pas.
   'Change link': 'Modifier le lien',
   'Add link': 'Ajouter le lien',
   'Remove link': 'Retirer le lien',
+  Selected: 'Sélectionné',
   'This is {count} characters too long to save.': {
     one: 'Il y a {count} caractère de trop pour enregistrer.',
     other: 'Il y a {count} caractères de trop pour enregistrer.',
@@ -1237,6 +1255,7 @@ les clés de vos connexions n’y sont pas.
   'Established · next check {date}': 'Acquise · prochaine vérification {date}',
   'Established {date}': 'Acquise depuis : {date}',
   '{done} of {target}': '{done} sur {target}',
+  '{name}: {done} of {target}': '{name}\u00a0: {done} sur {target}',
   '{done} of {target} this week': '{done} sur {target} cette semaine',
   'Done today: {name}': 'Fait aujourd’hui : {name}',
   'One fewer: {name}': 'Une fois de moins : {name}',
@@ -1941,6 +1960,7 @@ les clés de vos connexions n’y sont pas.
   'Searching…': 'Recherche…',
   'Choose a place from the list.': 'Choisissez un lieu dans la liste.',
   'No place with that name was found.': 'Aucun lieu de ce nom n’a été trouvé.',
+  '{count} places found': { one: '{count} lieu trouvé', other: '{count} lieux trouvés' },
   'Choose a place with its position, such as York (53.96, -1.08).':
     'Choisissez un lieu avec sa position, par exemple York (53.96, -1.08).',
   'The weather service answered with status {count}. Try again later.':

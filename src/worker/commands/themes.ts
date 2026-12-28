@@ -10,7 +10,15 @@ import { defineRead, defineWrite } from './define.js'
 import { editTarget, needTarget } from './edit.js'
 import { CommandError } from './errors.js'
 import { readSettings } from './settings.js'
-import { checkRoom, findRecord, listRecords, type RecordType, type StoredRecord } from './store.js'
+import {
+  checkRoom,
+  findRecord,
+  listRecords,
+  parseRow,
+  type RecordType,
+  type Row,
+  type StoredRecord,
+} from './store.js'
 
 const MAX_THEMES = 50
 
@@ -60,17 +68,34 @@ async function readThemes(db: D1Database) {
   return [...builtIn, ...custom.reverse().map(toTheme)]
 }
 
+export const findBuiltInTheme = (id: string) => builtIn.find((theme) => theme.id === id)
+
+export const prepareThemeRecord = (db: D1Database, id: string) =>
+  db.prepare(`SELECT * FROM ${themeType.table} WHERE id = ?1 AND deleted_at IS NULL`).bind(id)
+
+export const resolveThemeRow = (row: Row | null | undefined) =>
+  row ? toTheme(parseRow(themeType, row)) : builtIn[0]!
+
 /** The theme with this id, or Fun if it has been deleted. */
 export async function resolveTheme(db: D1Database, id: string) {
-  return (await readThemes(db)).find((theme) => theme.id === id) ?? builtIn[0]!
+  const found = findBuiltInTheme(id)
+  if (found) return found
+  const row = await prepareThemeRecord(db, id).first<Row>()
+  return resolveThemeRow(row)
 }
 
-function checkContrast(theme: CustomTheme): CustomTheme {
+/** `before` is the theme that is being changed. What was already hard to see in it may stay. */
+function checkContrast(theme: CustomTheme, before?: CustomTheme): CustomTheme {
   const problems = (['light', 'dark'] as const).flatMap((mode) =>
-    contrastProblems(theme[mode]).map(
-      ({ front, back, ratio, needed }) =>
-        `${mode}: ${front} on ${back} is ${ratio}, and needs ${needed}.`,
-    ),
+    contrastProblems(theme[mode])
+      .filter(
+        ({ front, back }) =>
+          theme[mode][front] !== before?.[mode][front] || theme[mode][back] !== before[mode][back],
+      )
+      .map(
+        ({ front, back, ratio, needed }) =>
+          `${mode}: ${front} on ${back} is ${ratio}, and needs ${needed}.`,
+      ),
   )
   if (problems.length === 0) return theme
   throw new CommandError(
@@ -100,7 +125,7 @@ export const themeEdit = defineWrite({
   name: 'theme_edit',
   title: 'Add, change or delete a theme',
   description:
-    'Change the deck’s custom themes, which have colours for light and dark. To add one, give its name and every colour. To update one, read it with themes_list and send only what should change. Refused if text or buttons would be hard to see: text and secondaryText need a contrast of 4.5 on background, surface and panel, primaryText needs 4.5 on primary, and primary needs 3 on background and surface. Deleting moves it to the trash, and is refused while the deck uses it. A new theme is not used until you pass its id to settings_update.',
+    'Change the deck’s custom themes, which have colours for light and dark. To add one, give its name and every colour. To update one, read it with themes_list and send only what should change. Refused if text or buttons would be hard to see: text and secondaryText need a contrast of 4.5 on background, surface and panel, primaryText needs 4.5 on primary, and primary needs 4.5 on background, surface and panel. Deleting moves it to the trash, and is refused while the deck uses it. A new theme is not used until you pass its id to settings_update.',
   input: z.object({
     ...editTarget('themes_list'),
     name: name.optional().describe('Needed for add.'),
@@ -138,6 +163,7 @@ export const themeEdit = defineWrite({
         light: { ...before.data.light, ...changes.light },
         dark: { ...before.data.dark, ...changes.dark },
       }),
+      before.data,
     )
     const theme = toTheme(draft.update(themeType, before, target.version, data))
     return { summary: 'Edited a theme', result: { theme } }

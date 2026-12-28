@@ -1,4 +1,4 @@
-import { t } from '../../app/language.js'
+import { currentLanguage, t } from '../../app/language.js'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { Widget } from '../../app/api.js'
 import type { NamedValue } from '../../app/deck.js'
@@ -53,12 +53,15 @@ function readTheme(): string {
     ]),
   )
   if (root.classList.contains('dark')) params.set('dark', '1')
+  params.set('lang', currentLanguage())
   return params.toString()
 }
 
 function onThemeChange(notify: () => void) {
   const observer = new MutationObserver(notify)
-  observer.observe(document.documentElement, { attributeFilter: ['class', 'style', 'data-theme'] })
+  observer.observe(document.documentElement, {
+    attributeFilter: ['class', 'style', 'data-theme', 'lang'],
+  })
   return () => observer.disconnect()
 }
 

@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { PageName } from '../shared/pages.js'
 import type { IconName } from '../shared/icons.js'
 import type { Message } from './language.js'
+import { SharedRequests } from './shared-requests.js'
 import {
   CommandFailure,
   runCommand,
@@ -40,6 +41,7 @@ export const DeckContext = createContext<DeckState>({
 export const useDeck = () => useContext(DeckContext)
 
 const RETRY_MS = 10_000
+const shared = new SharedRequests()
 
 /** Made-up answers to commands, for showing widgets that have nothing of the owner's to show. */
 export const SampleContext = createContext<Record<string, (input: any) => unknown> | null>(null)
@@ -57,22 +59,24 @@ export function useCommand<Result>(name: string, input: object = {}) {
     if (sample) return
     let current = true
     let timer: ReturnType<typeof setTimeout> | undefined
-    runCommand<Result>(name, JSON.parse(body)).then(
-      (result) => {
-        if (!current) return
-        setData(result)
-        setError(null)
-      },
-      (failure: Error) => {
-        if (!current) return
-        setError(failure)
-        const code = failure instanceof CommandFailure ? failure.code : 'other'
-        // Others would only be refused again.
-        if (code === 'offline' || code === 'other') {
-          timer = setTimeout(() => setTries((count) => count + 1), RETRY_MS)
-        }
-      },
-    )
+    shared
+      .get(`${revision} ${today} ${name} ${body}`, () => runCommand<Result>(name, JSON.parse(body)))
+      .then(
+        (result) => {
+          if (!current) return
+          setData(result)
+          setError(null)
+        },
+        (failure: Error) => {
+          if (!current) return
+          setError(failure)
+          const code = failure instanceof CommandFailure ? failure.code : 'other'
+          // Others would only be refused again.
+          if (code === 'offline' || code === 'other') {
+            timer = setTimeout(() => setTries((count) => count + 1), RETRY_MS)
+          }
+        },
+      )
     return () => {
       current = false
       clearTimeout(timer)

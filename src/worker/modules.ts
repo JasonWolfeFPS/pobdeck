@@ -36,6 +36,11 @@ export interface Example {
   data: object
 }
 
+export interface OverviewContext extends CommandContext {
+  /** Today's date for the owner, from the settings already read by `deck_overview`. */
+  today: string
+}
+
 /** What a folder in `src/modules` provides. See docs/modules.md. */
 export interface DeckModule {
   name: string
@@ -51,7 +56,7 @@ export interface DeckModule {
    */
   changeMarker?(db: D1Database): Promise<string>
   /** A small summary for `deck_overview`. */
-  overview?(context: CommandContext): Promise<Record<string, unknown>>
+  overview?(context: OverviewContext): Promise<Record<string, unknown>>
   /** Records that show a new deck off, with the words from `src/shared/examples.ts`. */
   examples?(context: { say: Say; today: string }): Example[]
 }

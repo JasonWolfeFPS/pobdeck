@@ -1,0 +1,211 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DeckLoader, type LoaderOverview, type LoaderSettings } from '../src/app/deck-loader.js'
+import { SharedRequests } from '../src/app/shared-requests.js'
+import { ok } from './helpers.js'
+
+const SETTINGS: LoaderSettings = {
+  language: 'en',
+  timeZone: 'UTC',
+  dayStart: 0,
+}
+
+function makeOverview(overrides: Partial<LoaderOverview> = {}): LoaderOverview {
+  return {
+    examples: 'none',
+    settings: SETTINGS,
+    activityIds: ['act-1'],
+    ...overrides,
+  }
+}
+
+describe('page_overview', () => {
+  it('says which changes it includes, and agents are not given it', async () => {
+    await ok('notes_add', { text: 'Hello' })
+    const newest = await ok<{ ids: string[] }>('activity_newest', {})
+    expect(newest.ids.length).toBeGreaterThan(0)
+    const page = await ok<{ activityIds: string[] }>('page_overview', {})
+    expect(page.activityIds).toEqual(newest.ids)
+    expect(await ok('deck_overview', {})).not.toHaveProperty('activityIds')
+  })
+})
+
+describe('DeckLoader boot, refresh, and background checks', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('cold boot fetches page_overview first with no activity_newest preflight and seeds seen for unchanged polls', async () => {
+    const calls: string[] = []
+    let revisions = 0
+    const todays: string[] = []
+    const loader = new DeckLoader<LoaderOverview>({
+      runCommand: async <Result>(name: string) => {
+        calls.push(name)
+        if (name === 'page_overview') return makeOverview({ activityIds: ['a1', 'a2'] }) as Result
+        if (name === 'activity_newest') return { ids: ['a1', 'a2'] } as Result
+        throw new Error(`unexpected command ${name}`)
+      },
+      applyLanguage: async () => {},
+      fillNewDeck: async () => false,
+      applyOverview: async () => {},
+      bumpRevision: () => {
+        revisions++
+      },
+      onToday: (day) => todays.push(day),
+      onSuccess: () => {},
+      onError: () => {},
+      isOwn: () => false,
+      isQuiet: () => false,
+      now: () => Date.UTC(2026, 5, 15, 12, 0, 0),
+    })
+
+    // Cold boot via refresh()
+    await loader.refresh()
+    expect(calls).toEqual(['page_overview'])
+    expect(revisions).toBe(1)
+    expect(todays).toEqual(['2026-06-15'])
+
+    // Subsequent unchanged background check calls activity_newest and skips page_overview
+    await loader.check()
+    expect(calls).toEqual(['page_overview', 'activity_newest'])
+    expect(revisions).toBe(1)
+  })
+
+  it('forced refresh() after a write calls page_overview directly without activity_newest', async () => {
+    const calls: string[] = []
+    let revisions = 0
+    let step = 1
+    const loader = new DeckLoader<LoaderOverview>({
+      runCommand: async <Result>(name: string) => {
+        calls.push(name)
+        if (name === 'page_overview')
+          return makeOverview({ activityIds: [`act-${step}`] }) as Result
+        if (name === 'activity_newest') return { ids: [`act-${step}`] } as Result
+        throw new Error(`unexpected command ${name}`)
+      },
+      applyLanguage: async () => {},
+      fillNewDeck: async () => false,
+      applyOverview: async () => {},
+      bumpRevision: () => {
+        revisions++
+      },
+      onToday: () => {},
+      onSuccess: () => {},
+      onError: () => {},
+      isOwn: () => false,
+      isQuiet: () => false,
+    })
+
+    await loader.refresh()
+    step = 2
+    await loader.refresh()
+    expect(calls).toEqual(['page_overview', 'page_overview'])
+    expect(revisions).toBe(2)
+
+    // Next unchanged poll sees act-2 already in seen
+    await loader.check()
+    expect(calls).toEqual(['page_overview', 'page_overview', 'activity_newest'])
+    expect(revisions).toBe(2)
+  })
+
+  it('preserves examples seeding, isOwn quiet-window suppression, error recovery, and today rollover', async () => {
+    const calls: string[] = []
+    let revisions = 0
+    let currentTime = Date.UTC(2026, 5, 15, 23, 59, 0)
+    let quiet = false
+    let failNext = false
+    let overviewCalls = 0
+    let currentIds = ['seed-1']
+    const ownIds = new Set(['own-1'])
+    const todays: string[] = []
+    const errors: unknown[] = []
+
+    const loader = new DeckLoader<LoaderOverview>({
+      runCommand: async <Result>(name: string) => {
+        calls.push(name)
+        if (failNext) {
+          failNext = false
+          throw new Error('offline')
+        }
+        if (name === 'page_overview') {
+          overviewCalls++
+          if (overviewCalls === 1) {
+            return makeOverview({ examples: 'waiting', activityIds: [] }) as Result
+          }
+          return makeOverview({ examples: 'here', activityIds: [...currentIds] }) as Result
+        }
+        if (name === 'activity_newest') {
+          return { ids: [...currentIds] } as Result
+        }
+        throw new Error(`unexpected command ${name}`)
+      },
+      applyLanguage: async () => {},
+      fillNewDeck: async () => true,
+      applyOverview: async () => {},
+      bumpRevision: () => {
+        revisions++
+      },
+      onToday: (day) => todays.push(day),
+      onSuccess: () => {},
+      onError: (err) => errors.push(err),
+      isOwn: (id) => ownIds.has(id),
+      isQuiet: () => quiet,
+      now: () => currentTime,
+    })
+
+    // Cold boot with examples === 'waiting' seeds examples and refetches page_overview
+    await loader.refresh()
+    expect(calls).toEqual(['page_overview', 'page_overview'])
+    expect(revisions).toBe(1)
+
+    // Own quiet save does not refetch page_overview while not quiet
+    currentIds = ['own-1', 'seed-1']
+    await loader.check()
+    expect(calls).toEqual(['page_overview', 'page_overview', 'activity_newest'])
+    expect(revisions).toBe(1)
+
+    // Once quiet, background check catches up with page_overview
+    quiet = true
+    await loader.check()
+    expect(calls).toEqual([
+      'page_overview',
+      'page_overview',
+      'activity_newest',
+      'activity_newest',
+      'page_overview',
+    ])
+    expect(revisions).toBe(2)
+
+    // Transient error sets failed; next unchanged check recovers and bumps revision
+    failNext = true
+    await loader.check()
+    expect(errors).toHaveLength(1)
+    expect(revisions).toBe(2)
+
+    // Next day rollover + recovery on unchanged check
+    currentTime = Date.UTC(2026, 5, 16, 0, 1, 0)
+    await loader.check()
+    expect(revisions).toBe(3)
+    expect(todays.at(-1)).toBe('2026-06-16')
+  })
+})
+
+describe('SharedRequests', () => {
+  it('shares a request that is on its way, and keeps nothing once it has arrived', async () => {
+    const requests = new SharedRequests()
+    let calls = 0
+    const load = async () => ++calls
+    const [first, second] = [requests.get('notes', load), requests.get('notes', load)]
+    expect(await requests.get('tasks', load)).toBe(2)
+    expect([await first, await second]).toEqual([1, 1])
+    // A note saved while typing changes what this would say, without a new revision.
+    expect(await requests.get('notes', load)).toBe(3)
+  })
+
+  it('asks again after a failure', async () => {
+    const requests = new SharedRequests()
+    const failed = requests.get('notes', () => Promise.reject(new Error('Offline')))
+    await expect(failed).rejects.toThrow('Offline')
+    expect(await requests.get('notes', async () => 'here')).toBe('here')
+  })
+})

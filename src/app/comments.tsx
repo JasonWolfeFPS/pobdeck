@@ -7,6 +7,7 @@ import { useCommand, useDeck } from './deck.js'
 import { describe, formatTime } from './format.js'
 import { Pill } from './icons.js'
 import { plural, t } from './language.js'
+import { LiveStatus } from './live-status.js'
 import { Menu } from './menu.js'
 
 interface Comment {
@@ -197,23 +198,28 @@ function AskAgent({
           if (text.trim() && !busy) add()
         }}
       />
-      {seen !== request && request !== '' && (
-        <p className="pds-hint flex flex-wrap items-center gap-2" role="status">
-          {t('An agent has suggested a different message.')}
-          <button
-            type="button"
-            className="pds-button pds-button-sm pds-button-outline"
-            onClick={() => {
-              drafts.delete(draft)
-              setSeen(request)
-              setText(request)
-              setDone('')
-            }}
-          >
-            {t('Show it')}
-          </button>
-        </p>
-      )}
+      <LiveStatus
+        visible={seen !== request && request !== ''}
+        className="pds-hint flex flex-wrap items-center gap-2"
+      >
+        {seen !== request && request !== '' && (
+          <>
+            {t('An agent has suggested a different message.')}
+            <button
+              type="button"
+              className="pds-button pds-button-sm pds-button-outline"
+              onClick={() => {
+                drafts.delete(draft)
+                setSeen(request)
+                setText(request)
+                setDone('')
+              }}
+            >
+              {t('Show it')}
+            </button>
+          </>
+        )}
+      </LiveStatus>
       <ErrorMessage error={adding.error ?? sending.error ?? copying.error} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {canComment && (

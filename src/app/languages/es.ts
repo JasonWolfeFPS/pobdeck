@@ -236,6 +236,9 @@ addresses and keys of your connections for live data.
   // Tasks
   'Not done after all': 'Marcar como no hecha',
   'A task needs a title.': 'Una tarea necesita un título.',
+  'Every step needs text.': 'Cada paso necesita un texto.',
+  'A task needs a title, and every step needs text.':
+    'Una tarea necesita un título y cada paso necesita un texto.',
   'Changes save by themselves.': 'Los cambios se guardan solos.',
   '{count} overdue': '{count} con retraso',
   '{count} open': '{count} sin terminar',
@@ -255,7 +258,12 @@ addresses and keys of your connections for live data.
   'Overdue: {date}': 'Con retraso: {date}',
   'Coming up': 'Próximamente',
   'No date': 'Sin fecha',
-  'Move {title} with the arrow keys': 'Mover {title} con las teclas de flecha',
+  'Move {title}': 'Mover {title}',
+  'Move to top': 'Mover arriba del todo',
+  'Move to bottom': 'Mover abajo del todo',
+  'Move to column': 'Mover a la columna',
+  'Moved {title} to {column}, position {position} of {total}.':
+    'Se movió {title} a {column}, posición {position} de {total}.',
   'Add to {column}': 'Añadir a {column}',
   'Done: {title}': 'Hecho: {title}',
   '{done} of {count} steps': { one: '{done} de {count} paso', other: '{done} de {count} pasos' },
@@ -386,6 +394,14 @@ addresses and keys of your connections for live data.
   'Column {column}, row {row}, {width} wide, {height} high. Press Enter to save or Escape to cancel.':
     'Columna {column}, fila {row}, {width} de ancho, {height} de alto. Pulsa Intro para guardar o Escape para cancelar.',
   Resize: 'Cambiar tamaño',
+  'Resize {name}': 'Cambiar el tamaño de {name}',
+  'Move {name}': 'Mover {name}',
+  'Move left': 'Mover a la izquierda',
+  'Move right': 'Mover a la derecha',
+  Narrower: 'Más estrecho',
+  Wider: 'Más ancho',
+  Shorter: 'Más bajo',
+  Taller: 'Más alto',
   'Resize {name}. Use the arrow keys.': 'Cambiar el tamaño de {name}. Usa las teclas de flecha.',
   'Move {name}. Use the arrow keys.': 'Mover {name}. Usa las teclas de flecha.',
   'Change {name}': 'Cambiar {name}',
@@ -404,7 +420,7 @@ addresses and keys of your connections for live data.
   'Coloured box': 'Recuadro de color',
   'No box': 'Sin recuadro',
   'Fit the content': 'Ajustada al contenido',
-  'Set by dragging its corner': 'Fijada al arrastrar la esquina',
+  'Fixed height': 'Altura fija',
   'Fill the page': 'Llenar la página',
   'Takes the free space beside it, and down to the bottom of the window.':
     'Ocupa el espacio libre a su lado y hasta el final de la ventana.',
@@ -724,6 +740,7 @@ addresses and keys of your connections for live data.
   'Nothing has changed yet.': 'Todavía no ha cambiado nada.',
   'Undo: {change}': 'Deshacer: {change}',
   'Details: {change}': 'Detalles: {change}',
+  'Hide details: {change}': 'Ocultar detalles: {change}',
   yes: 'sí',
   no: 'no',
   '{action}: {title}': '{action}: {title}',
@@ -989,6 +1006,7 @@ addresses and keys of your connections for live data.
   'Change link': 'Cambiar enlace',
   'Add link': 'Añadir enlace',
   'Remove link': 'Quitar enlace',
+  Selected: 'Seleccionado',
   'This is {count} characters too long to save.': {
     one: 'Sobra {count} carácter para poder guardar.',
     other: 'Sobran {count} caracteres para poder guardar.',
@@ -1215,6 +1233,7 @@ addresses and keys of your connections for live data.
   'Established · next check {date}': 'Consolidado · próxima revisión {date}',
   'Established {date}': 'Consolidado desde: {date}',
   '{done} of {target}': '{done} de {target}',
+  '{name}: {done} of {target}': '{name}: {done} de {target}',
   '{done} of {target} this week': '{done} de {target} esta semana',
   'Done today: {name}': 'Hecho hoy: {name}',
   'One fewer: {name}': 'Una vez menos: {name}',
@@ -1905,6 +1924,7 @@ addresses and keys of your connections for live data.
   'Searching…': 'Buscando…',
   'Choose a place from the list.': 'Elige un lugar de la lista.',
   'No place with that name was found.': 'No se ha encontrado ningún lugar con ese nombre.',
+  '{count} places found': { one: '{count} lugar encontrado', other: '{count} lugares encontrados' },
   'Choose a place with its position, such as York (53.96, -1.08).':
     'Elige un lugar con su posición, como York (53.96, -1.08).',
   'The weather service answered with status {count}. Try again later.':

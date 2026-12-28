@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { useId, useRef, type ReactNode } from 'react'
+import { useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 export interface MenuItem {
   label: string
@@ -77,6 +77,7 @@ export function Menu({
   className = 'pds-button pds-button-sm',
   items,
   onToggle,
+  buttonProps,
   children,
 }: {
   /** What the button is called, if its content does not say. */
@@ -84,6 +85,7 @@ export function Menu({
   className?: string
   items: MenuItem[]
   onToggle?: (open: boolean) => void
+  buttonProps?: ButtonHTMLAttributes<HTMLButtonElement> & Record<`data-${string}`, string>
   children: ReactNode
 }) {
   const id = useId()
@@ -99,6 +101,7 @@ export function Menu({
         title={label}
         aria-haspopup="menu"
         popoverTarget={id}
+        {...buttonProps}
       >
         {children}
       </button>

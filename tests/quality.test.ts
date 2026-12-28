@@ -38,6 +38,7 @@ it('answers every read tool in the shape it promises to agents', async () => {
   )
   // Listed first, so that the client checks each answer against the tool's schema.
   const { tools } = await client.listTools()
+  expect(tools.some(({ name }) => name === 'page_overview')).toBe(false)
   const reads = tools.filter(({ annotations }) => annotations?.readOnlyHint)
   expect(reads.length).toBeGreaterThan(8)
   for (const { name } of reads) {
@@ -137,9 +138,51 @@ describe('the number of queries', () => {
     const { tasks } = await ok<{ tasks: { id: string }[] }>('tasks_list', {})
     const about = { type: 'task', id: tasks[0]!.id }
     await ok('comment_edit', { action: 'add', ...about, text: 'Which flour?' })
-    expect((await counted('deck_overview', {})).queries).toBeLessThanOrEqual(50)
+    const page = await counted('page_overview', {})
+    const deck = await counted('deck_overview', {})
+    expect(page.queries).toBeLessThanOrEqual(5)
+    expect(deck.queries).toBeLessThanOrEqual(15)
+    const { activityIds: _, ...shown } = page.result
+    expect(shown).toEqual({
+      dashboards: deck.result.dashboards,
+      waitingComments: deck.result.waitingComments,
+      settings: deck.result.settings,
+      theme: deck.result.theme,
+      examples: deck.result.examples,
+    })
     expect((await counted('search', { query: 'bread' })).queries).toBeLessThanOrEqual(50)
     expect((await counted('activity_newest', {})).queries).toBeLessThanOrEqual(5)
+  })
+
+  it('uses indexes for trash counts, waiting comments, and tasks done today', async () => {
+    const plan = async (sql: string, bind: unknown[] = []) => {
+      const { results } = await testEnv.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`)
+        .bind(...bind)
+        .all<{ detail: string }>()
+      return results.map(({ detail }) => detail).join('\n')
+    }
+
+    // Those that grow without limit. The others only ever have a few rows.
+    for (const table of ['tasks', 'notes', 'widgets', 'habit_check_ins', 'tracked_items']) {
+      const detail = await plan(
+        `SELECT COUNT(*) AS total FROM ${table} WHERE deleted_at IS NOT NULL`,
+      )
+      expect(detail, `${table} trash count`).toContain(`USING COVERING INDEX ${table}_trash`)
+    }
+
+    const waiting = await plan(
+      `SELECT * FROM comments
+       WHERE deleted_at IS NULL AND data ->> 'waiting'
+         AND ((data ->> 'type' = 'task' AND data ->> 'item' IN (SELECT id FROM tasks WHERE deleted_at IS NULL)))
+       ORDER BY seq LIMIT 100`,
+    )
+    expect(waiting, 'comments waiting').toContain('USING INDEX comments_waiting')
+
+    const doneOn = await plan(
+      `SELECT COUNT(*) AS total FROM tasks WHERE deleted_at IS NULL AND data ->> 'column' = ?1 AND data ->> 'completedOn' = ?2`,
+      ['done', '2026-07-01'],
+    )
+    expect(doneOn, 'tasks completedOn').toContain('SEARCH tasks USING INDEX tasks_completed_on')
   })
 })
 

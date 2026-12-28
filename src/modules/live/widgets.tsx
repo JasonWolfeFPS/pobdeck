@@ -192,7 +192,12 @@ export function LiveList({ widget }: { widget: Widget<ListSettings> }) {
         ) : items.length === 0 ? (
           <p className="pds-hint">{empty || t('There is nothing to show.')}</p>
         ) : layout === 'table' ? (
-          <div className="deck-prose deck-prose-table" tabIndex={0} role="group">
+          <div
+            className="deck-prose deck-prose-table"
+            tabIndex={0}
+            role="region"
+            aria-label={t('Table')}
+          >
             <table className="w-full">
               {fields.some(({ label }) => label) && (
                 <thead>

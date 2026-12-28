@@ -1,11 +1,12 @@
 import { t, translateSetting } from './language.js'
-import { Move, Pencil, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Move, Pencil, Trash2 } from 'lucide-react'
 import {
   useEffect,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import {
@@ -27,6 +28,7 @@ import { runCommand, type DashboardInfo, type Widget } from './api.js'
 import { useDeck } from './deck.js'
 import { LazyDialog, lazyView } from './lazy.js'
 import { useFoot, useNaturalHeights } from './measure.js'
+import { placeBeside } from './menu.js'
 import { WidgetContent } from './widget-content.js'
 
 const EditWidgetDialog = lazyView(() =>
@@ -48,6 +50,12 @@ interface Drag {
   layout: Placed[]
   /** Whether the owner has chosen a size for a widget that fitted its content or filled the page. */
   setsHeight: boolean
+}
+interface Arrange {
+  id: string
+  mode: Mode
+  kind: Layout
+  anchor: HTMLElement
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
@@ -93,6 +101,8 @@ export function Dashboard({
   const [started, setDrag] = useState<Drag | null>(null)
   // The layout can switch part way through, for example when a phone is turned.
   const drag = started?.kind === kind ? started : null
+  const [arranged, setArrange] = useState<Arrange | null>(null)
+  const arrange = editing && arranged?.kind === kind ? arranged : null
   const [opened, setOpened] = useState<Widget | null>(null)
   const grid = useRef<HTMLUListElement>(null)
 
@@ -192,7 +202,14 @@ export function Dashboard({
   function startDrag(event: ReactPointerEvent, widget: Widget, mode: Mode) {
     if (busy || event.button !== 0 || !grid.current) return
     event.preventDefault()
-    ;(event.currentTarget as HTMLElement).focus()
+    // Pressing another handle keeps what was chosen for the first, like pressing anywhere else.
+    if (arrange && drag && drag.id !== widget.id) {
+      setArrange(null)
+      return save(drag)
+    }
+    const anchor = event.currentTarget as HTMLElement
+    const wasOpen = arrange?.id === widget.id && arrange.mode === mode
+    anchor.focus()
     const { clientX, clientY, pointerId } = event
     const style = getComputedStyle(grid.current)
     const gap = parseFloat(style.columnGap)
@@ -206,7 +223,7 @@ export function Dashboard({
     const follow = () => {
       const across = Math.round((pointer.x - clientX) / column)
       const down = Math.round((pointer.y - clientY + window.scrollY - startScroll) / row)
-      // A click on the corner is not a choice of size.
+      // A click without moving opens the single-pointer controls instead of resizing or moving.
       if (!latest && !across && !down) return
       latest = preview(widget.id, mode, shift(start, mode, columns, across, down))
     }
@@ -236,7 +253,15 @@ export function Dashboard({
     listen('pointerup', (up) => {
       if (up.pointerId !== pointerId) return
       controller.abort()
-      save(latest)
+      if (latest) {
+        setArrange(null)
+        save(latest)
+      } else if (wasOpen) {
+        setArrange(null)
+        save(drag)
+      } else {
+        setArrange({ id: widget.id, mode, kind, anchor })
+      }
     })
     const cancel = () => {
       controller.abort()
@@ -267,13 +292,26 @@ export function Dashboard({
 
   const handleProps = (widget: Widget, mode: Mode) => ({
     type: 'button' as const,
+    'aria-haspopup': 'dialog' as const,
+    'aria-expanded': arrange?.id === widget.id && arrange.mode === mode,
     onPointerDown: (event: ReactPointerEvent) => startDrag(event, widget, mode),
     onKeyDown: (event: KeyboardEvent) => handleKey(event, widget, mode),
+    // A press is dealt with above. This is for the keyboard, and for screen readers and voice
+    // control, which click without one.
+    onClick: (event: MouseEvent<HTMLElement>) => {
+      if (busy || event.detail !== 0) return
+      setArrange({ id: widget.id, mode, kind, anchor: event.currentTarget })
+    },
     onBlur: () => {
-      if (drag && !busy) save(drag)
+      if (drag && !busy && !arrange) save(drag)
     },
   })
   const dragged = drag && layout.find((box) => box.id === drag.id)
+  const arrangedWidget = arrange ? (widgets.find(({ id }) => id === arrange.id) ?? null) : null
+  const arrangedName = arrangedWidget
+    ? arrangedWidget.title ||
+      translateSetting(arrangedWidget.type.charAt(0).toUpperCase() + arrangedWidget.type.slice(1))
+    : ''
 
   return (
     <>
@@ -342,12 +380,174 @@ export function Dashboard({
           )
         })}
       </ul>
+      {arrange && arrangedWidget && (
+        <ArrangePopover
+          key={`${arrange.id}:${arrange.mode}`}
+          name={arrangedName}
+          mode={arrange.mode}
+          anchor={arrange.anchor}
+          box={drag?.id === arrangedWidget.id ? drag.target : boxOf(arrangedWidget)}
+          columns={columns}
+          busy={busy}
+          onStep={(dx, dy) => {
+            if (busy) return
+            const from = drag?.id === arrangedWidget.id ? drag.target : boxOf(arrangedWidget)
+            const next = shift(from, arrange.mode, columns, dx, dy)
+            if (!samePlace(next, from)) preview(arrangedWidget.id, arrange.mode, next)
+          }}
+          onSave={() => {
+            const anchor = arrange.anchor
+            setArrange(null)
+            save(drag)
+            anchor.focus()
+          }}
+          onLeave={() => {
+            setArrange(null)
+            save(drag)
+          }}
+          onCancel={() => {
+            const anchor = arrange.anchor
+            setArrange(null)
+            setDrag(null)
+            anchor.focus()
+          }}
+        />
+      )}
       {opened && (
         <LazyDialog onClose={() => setOpened(null)}>
           <EditWidgetDialog widget={opened} dashboards={dashboards} onClose={() => setOpened(null)} />
         </LazyDialog>
       )}
     </>
+  )
+}
+
+function ArrangePopover({
+  name,
+  mode,
+  anchor,
+  box,
+  columns,
+  busy,
+  onStep,
+  onSave,
+  onLeave,
+  onCancel,
+}: {
+  name: string
+  mode: Mode
+  anchor: HTMLElement
+  box: Box
+  columns: number
+  busy: boolean
+  onStep: (columns: number, rows: number) => void
+  onSave: () => void
+  /** Something else was pressed, which keeps what was chosen. */
+  onLeave: () => void
+  onCancel: () => void
+}) {
+  const popover = useRef<HTMLDivElement>(null)
+  const closing = useRef(false)
+
+  useEffect(() => {
+    const element = popover.current
+    if (!element) return
+    closing.current = false
+    // Open after the triggering pointerup finishes, or popover="auto" light-dismiss closes it immediately.
+    const frame = requestAnimationFrame(() => {
+      if (!element.isConnected || element.matches(':popover-open')) return
+      element.showPopover()
+      placeBeside(element, anchor.getBoundingClientRect())
+      element.querySelector<HTMLElement>('button')?.focus()
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      closing.current = true
+      if (element.matches(':popover-open')) element.hidePopover()
+    }
+  }, [anchor])
+
+  const canStep = (dx: number, dy: number) =>
+    !busy && !samePlace(shift(box, mode, columns, dx, dy), box)
+
+  const steps: { label: string; dx: number; dy: number; icon: typeof ArrowLeft }[] =
+    mode === 'move'
+      ? [
+          { label: t('Move left'), dx: -1, dy: 0, icon: ArrowLeft },
+          { label: t('Move right'), dx: 1, dy: 0, icon: ArrowRight },
+          { label: t('Move up'), dx: 0, dy: -1, icon: ArrowUp },
+          { label: t('Move down'), dx: 0, dy: 1, icon: ArrowDown },
+        ]
+      : [
+          { label: t('Narrower'), dx: -1, dy: 0, icon: ArrowLeft },
+          { label: t('Wider'), dx: 1, dy: 0, icon: ArrowRight },
+          { label: t('Shorter'), dx: 0, dy: -1, icon: ArrowUp },
+          { label: t('Taller'), dx: 0, dy: 1, icon: ArrowDown },
+        ]
+
+  return (
+    <div
+      ref={popover}
+      popover="auto"
+      role="dialog"
+      aria-label={mode === 'move' ? t('Move {name}', { name }) : t('Resize {name}', { name })}
+      className="deck-floating deck-arrange"
+      onToggle={(event) => {
+        if (event.newState === 'closed' && !closing.current) onLeave()
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        closing.current = true
+        popover.current?.hidePopover()
+        onCancel()
+      }}
+    >
+      <div className="deck-arrange-steps">
+        {steps.map(({ label, dx, dy, icon: Icon }) => {
+          const disabled = !canStep(dx, dy)
+          return (
+            <button
+              key={label}
+              type="button"
+              className="pds-button pds-button-sm pds-button-outline"
+              // Not disabled, so that focus stays when the widget reaches an edge.
+              aria-disabled={disabled || undefined}
+              onClick={() => !disabled && onStep(dx, dy)}
+            >
+              <Icon aria-hidden="true" />
+              {label}
+            </button>
+          )
+        })}
+      </div>
+      <div className="deck-arrange-actions">
+        <button
+          type="button"
+          className="pds-button pds-button-sm pds-button-primary"
+          disabled={busy}
+          onClick={() => {
+            closing.current = true
+            popover.current?.hidePopover()
+            onSave()
+          }}
+        >
+          {t('Save')}
+        </button>
+        <button
+          type="button"
+          className="pds-button pds-button-sm pds-button-outline"
+          disabled={busy}
+          onClick={() => {
+            closing.current = true
+            popover.current?.hidePopover()
+            onCancel()
+          }}
+        >
+          {t('Cancel')}
+        </button>
+      </div>
+    </div>
   )
 }
 

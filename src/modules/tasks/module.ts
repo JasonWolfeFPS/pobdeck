@@ -69,5 +69,5 @@ export default defineModule({
       label: ({ count }) => `Task count: ${count}`,
     },
   ],
-  overview: ({ db, now }) => tasksOverview(db, now),
+  overview: ({ db, today }) => tasksOverview(db, today),
 })

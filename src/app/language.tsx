@@ -39,12 +39,25 @@ export function setWords(next: Language, nextLocale: string, words = messages) {
   messages = words
 }
 
+const MAX_NUMBER_FORMATS = 64
+const numberFormats = new Map<string, Intl.NumberFormat>()
+
+function numberFormat(tag: string): Intl.NumberFormat {
+  let found = numberFormats.get(tag)
+  if (!found) {
+    if (numberFormats.size >= MAX_NUMBER_FORMATS) numberFormats.clear()
+    found = new Intl.NumberFormat(tag)
+    numberFormats.set(tag, found)
+  }
+  return found
+}
+
 const lookUp = (text: string) => {
   const found = messages[text]
   return typeof found === 'string' ? found : undefined
 }
 const fill = (text: string, values: MessageValues = {}) =>
-  fillMessage(text, values, (value) => value.toLocaleString(dateLocale))
+  fillMessage(text, values, (value) => numberFormat(dateLocale).format(value))
 
 /**
  * For words that come from the Worker, such as what an error says. They can have one number in

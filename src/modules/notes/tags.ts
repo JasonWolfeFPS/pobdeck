@@ -3,9 +3,11 @@ import { LABEL_COLOURS } from '../../shared/colours.js'
 import { MAX_TAG_LEVELS, MAX_TAG_NAME, MAX_TAGS } from './limits.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import {
-  listRecords,
+  parseRows,
+  prepareListRecords,
   type Draft,
   type RecordType,
+  type Row,
   type StoredRecord,
 } from '../../worker/commands/store.js'
 
@@ -208,5 +210,9 @@ export class Tags {
   }
 }
 
+export const prepareTags = (db: D1Database) => prepareListRecords(db, TAG, 'live', MAX_TAGS)
+
+export const tagsFromRows = (rows: readonly Row[]) => new Tags(parseRows(TAG, rows))
+
 export const readTags = async (db: D1Database) =>
-  new Tags(await listRecords(db, TAG, 'live', MAX_TAGS))
+  tagsFromRows((await prepareTags(db).all<Row>()).results)
