@@ -367,6 +367,7 @@ addresses and keys of your connections for live data.
   'Nothing coming up.': 'Demnächst steht nichts an.',
   'Nothing today.': 'Heute nichts.',
   '{start} to {end}|dates': '{start} bis {end}',
+  'Could not open this': 'Das ließ sich nicht öffnen',
   'Something went wrong here. The rest of the deck still works.':
     'Hier ist etwas schiefgegangen. Der Rest des Decks funktioniert weiter.',
   'A new version of BotDeck is ready.': 'Eine neue Version von BotDeck ist da.',

@@ -375,6 +375,7 @@ les clés de vos connexions n’y sont pas.
   'Nothing coming up.': 'Rien à venir.',
   'Nothing today.': 'Rien aujourd’hui.',
   '{start} to {end}|dates': 'Du {start} au {end}',
+  'Could not open this': 'Impossible d’ouvrir ceci',
   'Something went wrong here. The rest of the deck still works.':
     'Un problème est survenu ici. Le reste du deck fonctionne toujours.',
   'A new version of BotDeck is ready.': 'Une nouvelle version de BotDeck est prête.',

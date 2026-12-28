@@ -7,7 +7,6 @@ import {
   Zap,
 } from 'lucide-react'
 import {
-  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -36,7 +35,7 @@ import { Empty } from './empty.js'
 import { fillNewDeck } from './examples.js'
 import { Icon } from './icons.js'
 import { t, type Message } from './language.js'
-import { LazyDialog, lazyView } from './lazy.js'
+import { LazyDialog, lazyView, loadTheRest } from './lazy.js'
 import { isModuleOff, moduleTitle, resultTypes, screens, setModulesOff } from './modules.js'
 import { mount } from './mount.js'
 import { BottomBar, SideBar } from './navigation.js'
@@ -46,24 +45,23 @@ import { PageHeader } from './page-header.js'
 import type { Destination, Result } from './palette.js'
 import { useHash, useIsPhone, onUse } from './window.js'
 
-const HistoryScreen = lazyView(() =>
-  import('./history-screen.js').then((module) => ({ default: module.HistoryScreen })),
+const Loading = () => <p className="pds-hint">{t('Loading…')}</p>
+const HistoryScreen = lazyView(
+  () => import('./history-screen.js').then((module) => module.HistoryScreen),
+  Loading,
 )
-const SettingsScreen = lazyView(() =>
-  import('./settings-screen.js').then((module) => ({ default: module.SettingsScreen })),
+const SettingsScreen = lazyView(
+  () => import('./settings-screen.js').then((module) => module.SettingsScreen),
+  Loading,
 )
-const ThemeDialog = lazyView(() =>
-  import('./theme-dialog.js').then((module) => ({ default: module.ThemeDialog })),
-)
+const ThemeDialog = lazyView(() => import('./theme-dialog.js').then((module) => module.ThemeDialog))
 const AddWidgetDialog = lazyView(() =>
-  import('./widget-dialogs.js').then((module) => ({ default: module.AddWidgetDialog })),
+  import('./widget-dialogs.js').then((module) => module.AddWidgetDialog),
 )
 const NameDialog = lazyView(() =>
-  import('./dashboard-dialogs.js').then((module) => ({ default: module.NameDialog })),
+  import('./dashboard-dialogs.js').then((module) => module.NameDialog),
 )
-const Palette = lazyView(() =>
-  import('./palette.js').then((module) => ({ default: module.Palette })),
-)
+const Palette = lazyView(() => import('./palette.js').then((module) => module.Palette))
 
 /** Pages that are not a module's. */
 const CORE_SCREENS: {
@@ -186,6 +184,7 @@ function App() {
   const targetShown = useCallback(() => setTarget(null), [])
 
   const loaded = deck !== null
+  useEffect(() => (loaded ? loadTheRest() : undefined), [loaded])
   useEffect(() => {
     if (!loaded) return
     const handle = (event: KeyboardEvent) => {
@@ -315,9 +314,7 @@ function App() {
               {isModuleOff(screen?.name) ? (
                 <TurnedOff name={screen!.name} />
               ) : (
-                <Suspense fallback={<p className="pds-hint">{t('Loading…')}</p>}>
-                  <Screen path={path} />
-                </Suspense>
+                <Screen path={path} />
               )}
             </Boundary>
           )}

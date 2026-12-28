@@ -12,7 +12,7 @@ import { useRemembered } from './remembered.js'
 import { useMedia } from './window.js'
 
 const NameDialog = lazyView(() =>
-  import('./dashboard-dialogs.js').then((module) => ({ default: module.NameDialog })),
+  import('./dashboard-dialogs.js').then((module) => module.NameDialog),
 )
 
 /** On a phone, how many places are always in reach beside the first dashboard. */

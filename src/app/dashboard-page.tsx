@@ -13,10 +13,10 @@ import { datePart } from './times.js'
 import { useIsPhone } from './window.js'
 
 const DeleteDialog = lazyView(() =>
-  import('./dashboard-dialogs.js').then((module) => ({ default: module.DeleteDialog })),
+  import('./dashboard-dialogs.js').then((module) => module.DeleteDialog),
 )
 const NameDialog = lazyView(() =>
-  import('./dashboard-dialogs.js').then((module) => ({ default: module.NameDialog })),
+  import('./dashboard-dialogs.js').then((module) => module.NameDialog),
 )
 
 export function DashboardPage({

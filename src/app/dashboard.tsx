@@ -32,7 +32,7 @@ import { placeBeside } from './menu.js'
 import { WidgetContent } from './widget-content.js'
 
 const EditWidgetDialog = lazyView(() =>
-  import('./widget-dialogs.js').then((module) => ({ default: module.EditWidgetDialog })),
+  import('./widget-dialogs.js').then((module) => module.EditWidgetDialog),
 )
 
 // Pixels from the edge of the window, and pixels a frame.
@@ -415,7 +415,11 @@ export function Dashboard({
       )}
       {opened && (
         <LazyDialog onClose={() => setOpened(null)}>
-          <EditWidgetDialog widget={opened} dashboards={dashboards} onClose={() => setOpened(null)} />
+          <EditWidgetDialog
+            widget={opened}
+            dashboards={dashboards}
+            onClose={() => setOpened(null)}
+          />
         </LazyDialog>
       )}
     </>

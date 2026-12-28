@@ -1,27 +1,59 @@
-import { lazy, Suspense, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { Boundary } from './boundary.js'
 import { Dialog } from './dialog.js'
 import { t } from './language.js'
 
+const loaders = new Set<() => Promise<unknown>>()
+
 /**
- * Loads a component only when it is rendered. If the download fails (such as offline or just after
- * an update), the cached promise is cleared so clicking “Try again” in a `Boundary` fetches anew.
+ * Fetches every part that is not here yet, once the page has nothing better to do. Then search is
+ * open before the first word is typed, and all of them open without a connection.
  */
-export function lazyView<T extends ComponentType<any>>(
-  load: () => Promise<{ default: T }>,
-): ComponentType<ComponentProps<T>> {
-  let cached: ComponentType<ComponentProps<T>> | null = null
-  const make = () =>
-    lazy(() =>
-      load().catch((error) => {
-        console.error('Could not load part of the page', error)
-        cached = null
-        throw error
-      }),
-    ) as unknown as ComponentType<ComponentProps<T>>
-  return function LazyView(props: ComponentProps<T>) {
-    const Component = (cached ??= make())
-    return <Component {...props} />
+export function loadTheRest(): () => void {
+  const load = () => {
+    // One that fails is asked for again when it is opened.
+    for (const loader of loaders) loader().catch(() => {})
+  }
+  // Safari has no idle callback.
+  if (!('requestIdleCallback' in window)) {
+    const timer = setTimeout(load, 2000)
+    return () => clearTimeout(timer)
+  }
+  const id = requestIdleCallback(load, { timeout: 5000 })
+  return () => cancelIdleCallback(id)
+}
+
+/**
+ * A component that is fetched when it is first shown, or by `loadTheRest` before that. Once here, it
+ * is drawn at once, so nothing typed is lost. React's own `lazy` always waits a moment, and keeps a
+ * failure for good. Here the error goes to the `Boundary`, and trying again fetches it again.
+ */
+export function lazyView<Props extends object>(
+  load: () => Promise<ComponentType<Props>>,
+  waiting: () => ReactNode = () => null,
+): ComponentType<Props> {
+  let here: ComponentType<Props> | null = null
+  const fetchIt = async () => (here ??= await load())
+  loaders.add(fetchIt)
+  return function LazyView(props: Props) {
+    const [View, setView] = useState(() => here)
+    const [error, setError] = useState<Error | null>(null)
+    useEffect(() => {
+      if (View) return
+      let current = true
+      fetchIt().then(
+        (found) => current && setView(() => found),
+        (failure: Error) => {
+          console.error('Could not load part of the page', failure)
+          if (current) setError(failure)
+        },
+      )
+      return () => {
+        current = false
+      }
+    }, [View])
+    if (error) throw error
+    return View ? <View {...props} /> : waiting()
   }
 }
 
@@ -32,7 +64,7 @@ export function LazyDialog({ onClose, children }: { onClose: () => void; childre
     <Boundary
       key={attempt}
       fallback={
-        <Dialog title={t('Close')} onClose={onClose}>
+        <Dialog title={t('Could not open this')} onClose={onClose}>
           {() => (
             <div className="grid justify-items-start gap-3" role="alert">
               <p>{t('Something went wrong here. The rest of the deck still works.')}</p>
@@ -48,7 +80,7 @@ export function LazyDialog({ onClose, children }: { onClose: () => void; childre
         </Dialog>
       }
     >
-      <Suspense fallback={null}>{children}</Suspense>
+      {children}
     </Boundary>
   )
 }
