@@ -3,6 +3,7 @@ import { useCallback, useDeferredValue, useState, type ReactNode } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import { ChangePlace } from '../../app/change-place.js'
 import { useCommand, useDeck, type ScreenPlace } from '../../app/deck.js'
+import { displayOf } from '../../app/display.js'
 import { Empty } from '../../app/empty.js'
 import { ColourLabel } from '../../app/fields.js'
 import { t, type Message } from '../../app/language.js'
@@ -15,7 +16,6 @@ import { NoteDisplay } from './note-display.js'
 import { FEW, MOST, NoteCard, NoteRow, SORTS } from './note-list.js'
 import { NotePage } from './note-page.js'
 import {
-  displayOf,
   HomeContext,
   isView,
   linkWithin,

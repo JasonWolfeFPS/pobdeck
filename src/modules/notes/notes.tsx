@@ -65,8 +65,6 @@ export function useNoteAddress() {
   const { address } = useContext(HomeContext)
   return (id: string) => `${address}/${id}`
 }
-/** The same note alone on the screen, given its address in any place. */
-export const displayOf = (address: string) => `${address}/display`
 
 const TO_A_NOTE = /^#\/notes\/([\w-]+)(?:\/display)?$/
 /** Where a link goes from a place: to the same note there, and to anything else as it is. */
