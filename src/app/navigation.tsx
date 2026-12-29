@@ -1,61 +1,29 @@
-import { History, LayoutDashboard, Menu, PanelLeft, Plus, Search, Settings2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { arrangePages } from '../shared/pages.js'
-import type { DashboardInfo, Settings } from './api.js'
-import type { Badge, ModuleScreen } from './deck.js'
+import { Menu as MenuIcon, PanelLeft, Plus, Search } from 'lucide-react'
+import { useState } from 'react'
+import type { Settings } from './api.js'
 import { Dialog } from './dialog.js'
-import { Icon } from './icons.js'
 import { t } from './language.js'
 import { LazyDialog, lazyView } from './lazy.js'
-import { isModuleOff, screens } from './modules.js'
+import { Menu } from './menu.js'
+import type { Place } from './places.js'
 import { useRemembered } from './remembered.js'
 import { useMedia } from './window.js'
 
 const NameDialog = lazyView(() =>
   import('./dashboard-dialogs.js').then((module) => module.NameDialog),
 )
+const PlaceDialog = lazyView(() => import('./place-dialog.js').then((module) => module.PlaceDialog))
 
-/** On a phone, how many places are always in reach beside the first dashboard. */
-const PHONE_PAGES = 3
+/** On a phone, how many places are always in reach. They are the first in the side bar's order. */
+const PHONE_PLACES = 4
 
 export interface Navigation {
-  dashboards: DashboardInfo[]
+  /** What the side bar has, in order. */
+  places: Place[]
   settings: Settings
-  /** The address of the page being shown, without its #. */
+  /** The id of the place being shown. */
   current: string
 }
-
-interface Place {
-  address: string
-  label: string
-  icon: ReactNode
-  useBadge?: () => Badge | null
-}
-
-/** Module pages in the owner's order, without those that are off or left out. */
-export function shownScreens(settings: Settings): ModuleScreen[] {
-  return arrangePages(settings.pages).flatMap(({ page, shown }) =>
-    shown && !isModuleOff(page) ? screens.filter(({ name }) => name === page) : [],
-  )
-}
-
-const dashboardPlaces = (dashboards: DashboardInfo[]): Place[] =>
-  dashboards.map(({ id, name, icon }) => ({
-    address: id,
-    label: name,
-    icon: icon ? <Icon name={icon} /> : <LayoutDashboard />,
-  }))
-const pagePlaces = (settings: Settings): Place[] =>
-  shownScreens(settings).map(({ name, title, icon: Drawing, useBadge }) => ({
-    address: `/${name}`,
-    label: t(title),
-    icon: <Drawing />,
-    ...(useBadge && { useBadge }),
-  }))
-const corePlaces = (): Place[] => [
-  { address: '/history', label: t('History'), icon: <History /> },
-  { address: '/settings', label: t('Settings'), icon: <Settings2 /> },
-]
 
 const noBadge = () => null
 
@@ -90,39 +58,9 @@ function PlaceLink({ place, current }: { place: Place; current: boolean }) {
   )
 }
 
-function Section({
-  title,
-  places,
-  current,
-  action,
-}: {
-  title: string
-  places: Place[]
-  current: string
-  action?: ReactNode
-}) {
-  return (
-    <div className="pds-side-nav-section">
-      <div className="pds-side-nav-section-header">
-        <p className="pds-side-nav-title">{title}</p>
-        {action}
-      </div>
-      <ul aria-label={title}>
-        {places.map((place) => (
-          <PlaceLink
-            key={place.address}
-            place={place}
-            current={place.address.replace(/^\//, '') === current}
-          />
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 /** The design system's SideNav. */
 export function SideBar({
-  dashboards,
+  places,
   settings,
   current,
   tight,
@@ -136,10 +74,10 @@ export function SideBar({
   const crowded = useMedia('(max-width: 100rem)')
   const [folded, setFolded] = useRemembered<boolean | null>('side-bar-folded', null)
   const [tightFolded, setTightFolded] = useRemembered<boolean | null>('side-bar-folded-tight', null)
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<'dashboard' | 'place' | null>(null)
   const collapsed = tight ? (tightFolded ?? crowded) : (folded ?? narrow)
-  const places = pagePlaces(settings)
   const label = t(collapsed ? 'Show the names of pages' : 'Show only icons')
+  const close = () => setAdding(null)
 
   return (
     <nav
@@ -172,34 +110,36 @@ export function SideBar({
         <kbd aria-hidden="true">{t('Ctrl K')}</kbd>
       </button>
       <div className="pds-side-nav-body">
-        <Section
-          title={t('Dashboards')}
-          places={dashboardPlaces(dashboards)}
-          current={current}
-          action={
-            !collapsed && (
-              <button
-                type="button"
+        <div className="pds-side-nav-section">
+          <div className="pds-side-nav-section-header">
+            <p className="pds-side-nav-title">{t('Places')}</p>
+            {!collapsed && (
+              <Menu
+                label={t('Add to the side bar')}
                 className="pds-side-nav-button"
-                aria-label={t('Add dashboard')}
-                title={t('Add dashboard')}
-                onClick={() => setAdding(true)}
+                items={[
+                  { label: t('Add dashboard'), run: () => setAdding('dashboard') },
+                  { label: t('Add a place'), run: () => setAdding('place') },
+                ]}
               >
                 <Plus aria-hidden="true" />
-              </button>
-            )
-          }
-        />
-        {places.length > 0 && <Section title={t('Pages')} places={places} current={current} />}
+              </Menu>
+            )}
+          </div>
+          <ul aria-label={t('Places')}>
+            {places.map((place) => (
+              <PlaceLink key={place.id} place={place} current={place.id === current} />
+            ))}
+          </ul>
+        </div>
       </div>
-      <ul className="pds-side-nav-footer">
-        {corePlaces().map((place) => (
-          <PlaceLink key={place.address} place={place} current={place.address === `/${current}`} />
-        ))}
-      </ul>
       {adding && (
-        <LazyDialog onClose={() => setAdding(false)}>
-          <NameDialog dashboard={undefined} onClose={() => setAdding(false)} />
+        <LazyDialog onClose={close}>
+          {adding === 'dashboard' ? (
+            <NameDialog dashboard={undefined} onClose={close} />
+          ) : (
+            <PlaceDialog onClose={close} />
+          )}
         </LazyDialog>
       )}
     </nav>
@@ -207,19 +147,17 @@ export function SideBar({
 }
 
 /** The design system's BottomNav, with everything that does not fit under More. */
-export function BottomBar({ dashboards, settings, current }: Navigation) {
+export function BottomBar({ places, current }: Navigation) {
   const [open, setOpen] = useState(false)
-  const pages = pagePlaces(settings)
-  const [first, ...others] = dashboardPlaces(dashboards)
-  const near = [...(first ? [first] : []), ...pages.slice(0, PHONE_PAGES)]
-  const rest = [others, pages.slice(PHONE_PAGES), corePlaces()].filter(({ length }) => length > 0)
-  const isCurrent = ({ address }: Place) => address.replace(/^\//, '') === current
+  const near = places.slice(0, PHONE_PLACES)
+  const rest = places.slice(PHONE_PLACES)
+  const isCurrent = ({ id }: Place) => id === current
   return (
     <>
       <nav aria-label={t('Main|navigation')} className="pds-bottom-nav">
         {near.map((place) => (
           <a
-            key={place.address}
+            key={place.id}
             href={`#${place.address}`}
             className="pds-bottom-nav-item"
             aria-current={isCurrent(place) ? 'page' : undefined}
@@ -238,7 +176,7 @@ export function BottomBar({ dashboards, settings, current }: Navigation) {
           onClick={() => setOpen(true)}
         >
           <span aria-hidden="true" className="pds-nav-icon">
-            <Menu />
+            <MenuIcon />
           </span>
           <span className="deck-clip">{t('More')}</span>
         </button>
@@ -247,25 +185,23 @@ export function BottomBar({ dashboards, settings, current }: Navigation) {
         <Dialog title={t('More')} size="sheet" onClose={() => setOpen(false)}>
           {(close) => (
             <nav aria-label={t('More')} className="deck-more">
-              {rest.map((places, index) => (
-                <ul key={index}>
-                  {places.map((place) => (
-                    <li key={place.address}>
-                      <a
-                        href={`#${place.address}`}
-                        className="deck-nav-link"
-                        aria-current={isCurrent(place) ? 'page' : undefined}
-                        onClick={close}
-                      >
-                        <span aria-hidden="true" className="pds-nav-icon">
-                          {place.icon}
-                        </span>
-                        {place.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              ))}
+              <ul>
+                {rest.map((place) => (
+                  <li key={place.id}>
+                    <a
+                      href={`#${place.address}`}
+                      className="deck-nav-link"
+                      aria-current={isCurrent(place) ? 'page' : undefined}
+                      onClick={close}
+                    >
+                      <span aria-hidden="true" className="pds-nav-icon">
+                        {place.icon}
+                      </span>
+                      {place.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </nav>
           )}
         </Dialog>

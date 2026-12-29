@@ -29,6 +29,17 @@ export interface WidgetType {
   guide?(): string
 }
 
+/**
+ * Lets the module's page be in the side bar more than once, each time showing something else. The
+ * component of `screen` in `ui.tsx` is given the settings.
+ */
+export interface PlaceType {
+  /** Tells agents what one can show. */
+  description: string
+  /** The same as those of a widget. With all of them left out it must still make sense. */
+  settings: z.ZodObject
+}
+
 export interface Example {
   type: RecordType
   /** Starts with `EXAMPLE`, unless it is something every deck has, which this then changes. */
@@ -48,6 +59,8 @@ export interface DeckModule {
   recordTypes?: RecordType[]
   commands?: Command[]
   widgets?: WidgetType[]
+  /** What its page can be set to show, as a place of its own. */
+  place?: PlaceType
   /** Runs every ten minutes, with nobody signed in. Keep it short: the free plan allows 10 ms. */
   scheduled?(context: CommandContext): Promise<void>
   /**

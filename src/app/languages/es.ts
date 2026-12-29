@@ -47,7 +47,14 @@ export default {
   'Show the names of pages': 'Mostrar los nombres de las páginas',
   'Show only icons': 'Mostrar solo los iconos',
   More: 'Más',
-  Dashboards: 'Paneles',
+  Places: 'Espacios',
+  'Add to the side bar': 'Añadir a la barra lateral',
+  'Add a place': 'Añadir un espacio',
+  'Change this place': 'Cambiar este espacio',
+  'Remove from the side bar': 'Quitar de la barra lateral',
+  'What it shows is kept if you remove it.': 'Lo que muestra se conserva si lo quitas.',
+  'Choose what this place shows, or remove it from the side bar.':
+    'Elige qué muestra este espacio o quítalo de la barra lateral.',
   'Main|navigation': 'Navegación principal',
   'Skip to the page': 'Ir a la página',
   'Ctrl K': 'Ctrl K',
@@ -61,7 +68,6 @@ export default {
   'Finish editing dashboard': 'Terminar de editar el panel',
   'Add widget': 'Añadir widget',
   Done: 'Listo',
-  Pages: 'Páginas',
   Notes: 'Notas',
   Tasks: 'Tareas',
   Habits: 'Hábitos',
@@ -145,11 +151,25 @@ export default {
   // Settings
   'After turning one on, agents may need to reload the deck’s tools.':
     'Después de activar uno, puede que los agentes tengan que recargar las herramientas del deck.',
-  'Show in the side bar': 'Mostrar en la barra lateral',
-  'The first one opens with the deck, and is always in reach on a phone.':
-    'El primero se abre con el deck y siempre está a mano en el teléfono.',
-  'The order is that of the side bar. On a phone, the first three are always in reach.':
-    'El orden es el de la barra lateral. En el teléfono, las tres primeras siempre están a mano.',
+  'Side bar': 'Barra lateral',
+  'The first dashboard opens with the deck, wherever it is in this list. On a phone, the first four places are always in reach, and the others are under More.':
+    'El primer panel se abre con el deck, esté donde esté en esta lista. En el teléfono, los cuatro primeros espacios siempre están a mano y los demás están en Más.',
+  'A place can show part of a page, such as the notes with one tag or the tasks for work.':
+    'Un espacio puede mostrar parte de una página, como las notas con una etiqueta o las tareas del trabajo.',
+  'Leave {name} out of the side bar': 'No mostrar {name} en la barra lateral',
+  'Show {name} in the side bar': 'Mostrar {name} en la barra lateral',
+  'Duplicate {name}': 'Duplicar {name}',
+  'A deck holds up to {count} added places.': 'Un deck admite hasta {count} espacios añadidos.',
+  'Opens as': 'Se abre como',
+  Cards: 'Tarjetas',
+  'Inside the note': 'Dentro de la nota',
+  'Its notes have this tag, or one inside it.':
+    'Sus notas tienen esta etiqueta o una que está dentro de ella.',
+  'New notes go inside this note. Without a tag, the collection is what is inside it.':
+    'Las notas nuevas van dentro de esta nota. Sin etiqueta, la colección es lo que hay dentro de ella.',
+  'Words on the button that adds one': 'Texto del botón para añadir',
+  'Such as New recipe. Leave empty for New note.':
+    'Por ejemplo, Nueva receta. Déjalo vacío para Nueva nota.',
   'Turn off what you do not use. It leaves the side bar, Search and the choice of widgets, and agents lose its tools. What you had there is kept.':
     'Desactiva lo que no uses. Desaparece de la barra lateral, de la búsqueda y de la galería de widgets, y los agentes pierden sus herramientas. Lo que tenías ahí se conserva.',
   Modules: 'Módulos',

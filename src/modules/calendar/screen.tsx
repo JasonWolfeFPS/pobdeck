@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Layers, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import { Agenda } from '../../app/agenda.js'
-import { useDeck } from '../../app/deck.js'
+import { useDeck, type ScreenPlace } from '../../app/deck.js'
 import { useHasPanel } from '../../app/detail-panel.js'
 import { ViewSegments } from '../../app/filter-group.js'
 import { PageHeader } from '../../app/page-header.js'
@@ -55,7 +55,7 @@ function nameOf(view: View, day: string) {
   })
 }
 
-export function CalendarScreen({ path }: { path: string }) {
+export function CalendarScreen({ path, place }: { path: string; place: ScreenPlace }) {
   const { today } = useDeck()
   const { view, day } = readPath(path, today)
   const { from, to } = rangeOf(view, day)
@@ -72,7 +72,7 @@ export function CalendarScreen({ path }: { path: string }) {
 
   return (
     <>
-      <PageHeader title={t('Calendar')} description={nameOf(view, day)}>
+      <PageHeader title={place.name} description={nameOf(view, day)}>
         <div className="flex items-center gap-1">
           <a
             className="pds-button pds-icon-button"

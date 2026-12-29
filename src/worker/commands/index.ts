@@ -20,7 +20,8 @@ import { CommandError } from './errors.js'
 import { examplesAdd, examplesFromRow, prepareExamples, type ExamplesRow } from './examples.js'
 import { exportRead } from './export.js'
 import { recordRead, search } from './search.js'
-import { readSettings, settingsSchema, settingsUpdate } from './settings.js'
+import { settingsUpdate } from './settings-edit.js'
+import { readSettings, settingsSchema } from './settings.js'
 import { Draft, type Row } from './store.js'
 import {
   findBuiltInTheme,

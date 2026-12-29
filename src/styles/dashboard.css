@@ -545,10 +545,6 @@
     display: grid;
     gap: var(--pds-space-2);
   }
-  .deck-more > ul + ul {
-    padding-top: var(--pds-space-2);
-    border-top: 1px solid var(--pds-border);
-  }
 
   /* Takes the place of the page's header while a dashboard is being arranged. */
   /* Says that a new deck has examples, with the way to clear them. */
@@ -703,6 +699,15 @@
   .deck-page-choices > li > span {
     flex: 1;
     overflow-wrap: anywhere;
+  }
+  .deck-page-choices > li > .deck-place-name {
+    display: flex;
+    align-items: center;
+    gap: var(--pds-space-3);
+    min-width: 0;
+  }
+  .deck-page-choices > li[data-left-out] > .deck-place-name {
+    color: var(--pds-muted-foreground);
   }
   .deck-page-choices label {
     display: flex;

@@ -1,6 +1,7 @@
 import { FolderTree, PanelLeft } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ErrorMessage } from '../../app/action.js'
+import type { ScreenPlace } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
 import { ColourLabel } from '../../app/fields.js'
 import { t } from '../../app/language.js'
@@ -19,7 +20,8 @@ import { NewNote, Sidebar } from './sidebar.js'
  * Where there is room: the places to look, a list of the notes in one, and a note. A phone shows
  * the list or a note.
  */
-export function NotesScreen({ path }: { path: string }) {
+export function NotesScreen({ path, place }: { path: string; place: ScreenPlace }) {
+  const title = place.name
   const { data, error } = usePages()
   const display = `#${useHash()}` === displayOf(path)
   const phone = useIsPhone()
@@ -80,7 +82,7 @@ export function NotesScreen({ path }: { path: string }) {
   return (
     <>
       {phone && chosen === null && (
-        <PageHeader title={t('Notes')}>
+        <PageHeader title={title}>
           <button
             type="button"
             className="pds-button pds-icon-button"
@@ -91,7 +93,7 @@ export function NotesScreen({ path }: { path: string }) {
           </button>
         </PageHeader>
       )}
-      {!hasNav && !(phone && chosen === null) && <h1 className="sr-only">{t('Notes')}</h1>}
+      {!hasNav && !(phone && chosen === null) && <h1 className="sr-only">{title}</h1>}
       <ErrorMessage error={error} />
       <div
         className="deck-notes"
@@ -103,7 +105,7 @@ export function NotesScreen({ path }: { path: string }) {
         {hasNav && (
           <div className="deck-notes-side">
             <header>
-              <h1 className="pds-card-title">{t('Notes')}</h1>
+              <h1 className="pds-card-title">{title}</h1>
               <NewNote tags={tags} view={view} />
             </header>
             {sidebar}
@@ -148,7 +150,7 @@ export function NotesScreen({ path }: { path: string }) {
         )}
       </div>
       {browsing && (
-        <Dialog title={t('Notes')} size={phone ? 'sheet' : 'md'} onClose={() => setBrowsing(false)}>
+        <Dialog title={title} size={phone ? 'sheet' : 'md'} onClose={() => setBrowsing(false)}>
           {() => sidebar}
         </Dialog>
       )}

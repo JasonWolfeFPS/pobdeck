@@ -442,10 +442,6 @@
     font: var(--pds-type-caption);
     color: var(--pds-navigation-muted);
   }
-  .pds-side-nav-footer {
-    padding-top: var(--pds-space-3) !important;
-    border-top: 1px solid var(--pds-navigation-selected);
-  }
   .pds-side-nav-link,
   .pds-side-nav-button {
     box-sizing: border-box;

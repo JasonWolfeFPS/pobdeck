@@ -1,11 +1,4 @@
-import {
-  History,
-  LayoutDashboard,
-  Palette as PaletteIcon,
-  Settings2,
-  Trash2,
-  Zap,
-} from 'lucide-react'
+import { Palette as PaletteIcon, Trash2, Zap } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -33,16 +26,16 @@ import { DeckLoader } from './deck-loader.js'
 import { DeckContext } from './deck.js'
 import { Empty } from './empty.js'
 import { fillNewDeck } from './examples.js'
-import { Icon } from './icons.js'
-import { t, type Message } from './language.js'
+import { t } from './language.js'
 import { LazyDialog, lazyScreen, lazyView, loadTheRest } from './lazy.js'
-import { isModuleOff, moduleTitle, resultTypes, screens, setModulesOff } from './modules.js'
+import { moduleTitle, resultTypes, setModulesOff } from './modules.js'
 import { mount } from './mount.js'
 import { BottomBar, SideBar } from './navigation.js'
 import { NewVersion } from './new-version.js'
 import { paceAfter, TICK_MS } from './pace.js'
 import { PageHeader } from './page-header.js'
 import type { Destination, Result } from './palette.js'
+import { allPlaces, isOpenable } from './places.js'
 import { useHash, useIsPhone, onUse } from './window.js'
 
 const HistoryScreen = lazyScreen(() =>
@@ -58,19 +51,14 @@ const AddWidgetDialog = lazyView(() =>
 const NameDialog = lazyView(() =>
   import('./dashboard-dialogs.js').then((module) => module.NameDialog),
 )
+const PlaceDialog = lazyView(() => import('./place-dialog.js').then((module) => module.PlaceDialog))
 const Palette = lazyView(() => import('./palette.js').then((module) => module.Palette))
 
 /** Pages that are not a module's. */
-const CORE_SCREENS: {
-  name: string
-  title: Message
-  component: ComponentType<{ path: string }>
-  fills?: boolean
-}[] = [
-  { name: 'history', title: 'History', component: HistoryScreen },
-  { name: 'settings', title: 'Settings', component: SettingsScreen },
-]
-const allScreens = [...screens, ...CORE_SCREENS]
+const SYSTEM_SCREENS: Record<string, ComponentType<{ path: string }>> = {
+  history: HistoryScreen,
+  settings: SettingsScreen,
+}
 
 const NONE: DashboardData[] = []
 const NONE_WAITING: WaitingComment[] = []
@@ -106,7 +94,7 @@ function App() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [signedOut, setSignedOut] = useState(false)
   const [editing, setEditing] = useState(false)
-  const [open, setOpen] = useState<'add' | 'dashboard' | 'theme' | 'palette' | null>(null)
+  const [open, setOpen] = useState<'add' | 'dashboard' | 'place' | 'theme' | 'palette' | null>(null)
   const [result, setResult] = useState<Result | null>(null)
   const [target, setTarget] = useState<string | null>(null)
   const loaderRef = useRef<DeckLoader<Overview> | null>(null)
@@ -195,14 +183,19 @@ function App() {
   }, [loaded])
   const hash = useHash()
   const phone = useIsPhone()
-  const [, screenName, path = ''] = hash.split('/')
-  const screen = allScreens.find(({ name }) => name === screenName)
-  const Screen = screen?.component
-  const dashboard = screen
+  const [, placeId, path = ''] = hash.split('/')
+  const places = useMemo(() => (deck ? allPlaces(deck.dashboards, deck.settings) : []), [deck])
+  const at = places.find(({ id, kind }) => kind !== 'dashboard' && id === placeId)
+  // The first dashboard opens with the deck, and in place of anything that is not there. It does
+  // not have to be the first place in the side bar.
+  const dashboard = at
     ? undefined
     : (deck?.dashboards.find(({ id }) => id === hash) ?? deck?.dashboards[0])
+  const page = at?.page
+  const { fills: canFill } = page?.screen ?? {}
+  const fills = typeof canFill === 'function' ? canFill(page!.at, path) : canFill === true
 
-  const current = screen?.name ?? dashboard?.id ?? ''
+  const current = at?.id ?? dashboard?.id ?? ''
   // Each place starts at its top, unless something further down was asked for.
   const arrived = useRef(current)
   useEffect(() => {
@@ -212,10 +205,10 @@ function App() {
   }, [current, target])
 
   const name = deck?.settings.name
-  const place = screen ? t(screen.title) : dashboard?.name
+  const title = at?.label ?? dashboard?.name
   useEffect(() => {
-    if (name) document.title = place ? `${place} · ${name}` : name
-  }, [name, place])
+    if (name) document.title = title ? `${title} · ${name}` : name
+  }, [name, title])
 
   function openResult(found: Result) {
     if (found.type === 'dashboard') window.location.hash = found.id
@@ -230,7 +223,7 @@ function App() {
     } else setResult(found)
   }
 
-  const page = (label: string, address: string, icon: ReactNode): Destination => ({
+  const goTo = (label: string, address: string, icon: ReactNode): Destination => ({
     label,
     icon,
     id: address,
@@ -245,12 +238,8 @@ function App() {
     go,
   })
   const destinations = (deck: Overview): Destination[] => [
-    ...deck.dashboards.map(({ id, name, icon }) =>
-      page(name, id, icon ? <Icon name={icon} /> : <LayoutDashboard />),
-    ),
-    ...screens
-      .filter(({ name }) => !isModuleOff(name))
-      .map(({ name, title, icon: Drawing }) => page(t(title), `/${name}`, <Drawing />)),
+    // Those left out of the side bar are here too.
+    ...places.filter(isOpenable).map(({ label, address, icon }) => goTo(label, address, icon)),
     ...(dashboard
       ? [
           action(t('Add widget'), () => setOpen('add')),
@@ -260,10 +249,9 @@ function App() {
         ]
       : []),
     action(t('Add dashboard'), () => setOpen('dashboard')),
-    page(t('History'), '/history', <History />),
-    page(t('Trash'), '/history/trash', <Trash2 />),
-    page(t('Settings'), '/settings', <Settings2 />),
-    page(t('Theme'), '/settings/look', <PaletteIcon />),
+    action(t('Add a place'), () => setOpen('place')),
+    goTo(t('Trash'), '/history/trash', <Trash2 />),
+    goTo(t('Theme'), '/settings/look', <PaletteIcon />),
     ...CHOICES.filter(([value]) => value !== deck.settings.appearance).map(([value, label]) =>
       action(t('Appearance: {choice}', { choice: t(label) }), () => {
         saveAppearance(deck.settings, value).then(refresh, (failure: Error) =>
@@ -275,8 +263,9 @@ function App() {
   const ResultDialog = result && resultTypes[result.type]?.dialog
 
   const content = useRef<HTMLElement>(null)
+  const System = at && SYSTEM_SCREENS[at.id]
   const navigation = deck && {
-    dashboards: deck.dashboards,
+    places: places.filter((place) => place.shown && isOpenable(place)),
     settings: deck.settings,
     current,
   }
@@ -288,13 +277,9 @@ function App() {
       </button>
       <div className="deck-shell">
         {navigation && !phone && (
-          <SideBar
-            {...navigation}
-            tight={screen?.fills === true}
-            onSearch={() => setOpen('palette')}
-          />
+          <SideBar {...navigation} tight={fills} onSearch={() => setOpen('palette')} />
         )}
-        <main ref={content} tabIndex={-1} className="deck-app" data-fills={screen?.fills}>
+        <main ref={content} tabIndex={-1} className="deck-app" data-fills={fills || undefined}>
           <ErrorMessage error={loadError} />
           {signedOut && (
             // An installed app has no reload button, and loading the page is what leads to sign-in.
@@ -306,12 +291,14 @@ function App() {
               {t('Sign in')}
             </button>
           )}
-          {deck && Screen && (
-            <Boundary key={screen?.name}>
-              {isModuleOff(screen?.name) ? (
-                <TurnedOff name={screen!.name} />
+          {at && (
+            <Boundary key={at.id}>
+              {System ? (
+                <System path={path} />
+              ) : page && isOpenable(at) ? (
+                <page.screen.component path={path} place={page.at} />
               ) : (
-                <Screen path={path} />
+                page && <TurnedOff name={page.screen.name} />
               )}
             </Boundary>
           )}
@@ -340,6 +327,11 @@ function App() {
       {open === 'dashboard' && (
         <LazyDialog onClose={close}>
           <NameDialog dashboard={undefined} onClose={close} />
+        </LazyDialog>
+      )}
+      {open === 'place' && (
+        <LazyDialog onClose={close}>
+          <PlaceDialog onClose={close} />
         </LazyDialog>
       )}
       {open === 'theme' && deck && (

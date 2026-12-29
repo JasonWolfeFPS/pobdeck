@@ -48,7 +48,15 @@ export default {
   'Show the names of pages': 'Namen der Seiten anzeigen',
   'Show only icons': 'Nur Symbole anzeigen',
   More: 'Mehr',
-  Dashboards: 'Dashboards',
+  Places: 'Bereiche',
+  'Add to the side bar': 'Zur Seitenleiste hinzufügen',
+  'Add a place': 'Bereich hinzufügen',
+  'Change this place': 'Diesen Bereich ändern',
+  'Remove from the side bar': 'Aus der Seitenleiste entfernen',
+  'What it shows is kept if you remove it.':
+    'Was er zeigt, bleibt erhalten, wenn du ihn entfernst.',
+  'Choose what this place shows, or remove it from the side bar.':
+    'Wähle, was dieser Bereich zeigt, oder entferne ihn aus der Seitenleiste.',
   'Main|navigation': 'Hauptnavigation',
   'Skip to the page': 'Zum Inhalt springen',
   'Ctrl K': 'Strg K',
@@ -62,7 +70,6 @@ export default {
   'Finish editing dashboard': 'Bearbeiten des Dashboards beenden',
   'Add widget': 'Widget hinzufügen',
   Done: 'Fertig',
-  Pages: 'Seiten',
   Notes: 'Notizen',
   Tasks: 'Aufgaben',
   Habits: 'Gewohnheiten',
@@ -147,11 +154,26 @@ export default {
   // Settings
   'After turning one on, agents may need to reload the deck’s tools.':
     'Nach dem Einschalten müssen Agenten die Werkzeuge des Decks eventuell neu laden.',
-  'Show in the side bar': 'In der Seitenleiste anzeigen',
-  'The first one opens with the deck, and is always in reach on a phone.':
-    'Das erste öffnet sich mit dem Deck und ist auf dem Handy immer griffbereit.',
-  'The order is that of the side bar. On a phone, the first three are always in reach.':
-    'Die Reihenfolge ist die der Seitenleiste. Auf dem Handy sind die ersten drei immer griffbereit.',
+  'Side bar': 'Seitenleiste',
+  'The first dashboard opens with the deck, wherever it is in this list. On a phone, the first four places are always in reach, and the others are under More.':
+    'Das erste Dashboard öffnet sich mit dem Deck, egal wo es in dieser Liste steht. Auf dem Handy sind die ersten vier Bereiche immer griffbereit, die anderen stehen unter „Mehr“.',
+  'A place can show part of a page, such as the notes with one tag or the tasks for work.':
+    'Ein Bereich kann einen Teil einer Seite zeigen, etwa die Notizen mit einem Schlagwort oder die Aufgaben für die Arbeit.',
+  'Leave {name} out of the side bar': '{name} nicht in der Seitenleiste anzeigen',
+  'Show {name} in the side bar': '{name} in der Seitenleiste anzeigen',
+  'Duplicate {name}': '{name} duplizieren',
+  'A deck holds up to {count} added places.':
+    'Ein Deck fasst bis zu {count} hinzugefügte Bereiche.',
+  'Opens as': 'Öffnet sich als',
+  Cards: 'Karten',
+  'Inside the note': 'In der Notiz',
+  'Its notes have this tag, or one inside it.':
+    'Seine Notizen haben dieses Schlagwort oder eines, das darin liegt.',
+  'New notes go inside this note. Without a tag, the collection is what is inside it.':
+    'Neue Notizen kommen in diese Notiz. Ohne Schlagwort besteht die Sammlung aus dem, was darin liegt.',
+  'Words on the button that adds one': 'Text auf dem Knopf zum Hinzufügen',
+  'Such as New recipe. Leave empty for New note.':
+    'Zum Beispiel „Neues Rezept“. Leer lassen für „Neue Notiz“.',
   'Turn off what you do not use. It leaves the side bar, Search and the choice of widgets, and agents lose its tools. What you had there is kept.':
     'Schalte aus, was du nicht brauchst. Es verschwindet aus der Seitenleiste, der Suche und der Widget-Auswahl, und Agenten verlieren seine Werkzeuge. Was du dort hattest, bleibt erhalten.',
   Modules: 'Module',

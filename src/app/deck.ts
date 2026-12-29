@@ -96,19 +96,32 @@ export interface Badge {
   label: string
 }
 
+/** Where in the side bar a module's page is being shown. */
+export interface ScreenPlace {
+  /** The first part of its address, after `#/`. */
+  id: string
+  /** What the owner calls it. */
+  name: string
+  /** True for the page that every deck has, which shows everything and has no settings. */
+  usual: boolean
+  /** Those of `place` in `module.ts`. */
+  settings: Record<string, any>
+}
+
+/** A module's workspace: it fills a page, with no card around it, and has an address of its own. */
 export interface ModuleScreen {
   name: PageName
   title: Message
   icon: LucideIcon
   /**
-   * `path` is what follows the name in the address, such as `board` in `#/tasks/board`. It starts
-   * with a `PageHeader`.
+   * `path` is what follows the place in the address, such as `board` in `#/tasks/board`. It starts
+   * with a `PageHeader`, titled with the name of the place. Links within it start with the id.
    */
-  component: ComponentType<{ path: string }>
+  component: ComponentType<{ path: string; place: ScreenPlace }>
   /** How many things there need the owner, for the side bar. */
-  useBadge?: () => Badge | null
-  /** True if it fills the window with panes that scroll by themselves. */
-  fills?: boolean
+  useBadge?: (place: ScreenPlace) => Badge | null
+  /** Whether it fills the window with panes that scroll by themselves. */
+  fills?: boolean | ((place: ScreenPlace, path: string) => boolean)
 }
 
 /** A section of the Settings page, at `#/settings/name`. */

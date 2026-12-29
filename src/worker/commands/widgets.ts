@@ -15,7 +15,7 @@ import {
 import { LABEL_COLOURS } from '../../shared/colours.js'
 import { ICON_BY_NAME } from '../../shared/page-icons.js'
 import { HEIGHTS, STYLES, type Height } from '../../shared/look.js'
-import { findWidgetType, moduleOfWidget, widgetTypes } from '../registry.js'
+import { findWidgetType, modules, moduleOfWidget, widgetTypes } from '../registry.js'
 import {
   dashboardSchema,
   dashboardsFromRows,
@@ -332,6 +332,10 @@ const ADVICE = [
   'Three or four small number widgets of the same width look good in a row.',
 ]
 
+/** What agents read, and what the page makes a form from. */
+const formSchema = (schema: z.ZodObject) =>
+  z.toJSONSchema(schema, { io: 'input' }) as Record<string, unknown>
+
 export const widgetTypesList = defineRead({
   name: 'widget_types',
   title: 'List widget types',
@@ -357,6 +361,18 @@ export const widgetTypesList = defineRead({
         guide: z.string().optional().describe('Directions for making what its settings need.'),
       }),
     ),
+    places: z
+      .array(
+        z.object({
+          page: z.string(),
+          description: z.string(),
+          settings: settings.describe('JSON schema for the settings.'),
+        }),
+      )
+      .optional()
+      .describe(
+        'Pages that settings_update can add to the side bar as places of their own. Left out if one type was asked for.',
+      ),
   }),
   async run({ type: wanted }, { db }) {
     const off = new Set<string | undefined>((await readSettings(db)).modulesOff)
@@ -375,9 +391,16 @@ export const widgetTypesList = defineRead({
         defaultSize: size,
         defaultStyle: style ?? 'card',
         canFit: !fills,
-        settings: z.toJSONSchema(settings, { io: 'input' }) as Record<string, unknown>,
+        settings: formSchema(settings),
         ...(wanted && guide && { guide: guide() }),
       })),
+      ...(!wanted && {
+        places: modules.flatMap(({ name, place }) =>
+          place && !off.has(name)
+            ? [{ page: name, description: place.description, settings: formSchema(place.settings) }]
+            : [],
+        ),
+      }),
     }
   },
 })

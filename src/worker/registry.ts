@@ -16,5 +16,8 @@ export const moduleOfRecord = (type: string) =>
 export const moduleOfCommand = (command: string) =>
   moduleWith(({ commands }) => commands?.some(({ name }) => name === command) ?? false)
 
+/** What the page of a module can be set to show, if it can be there more than once. */
+export const placeTypeOf = (page: string) => modules.find(({ name }) => name === page)?.place
+
 export const findWidgetType = (type: string) =>
   widgetTypes.find((candidate) => candidate.type === type)

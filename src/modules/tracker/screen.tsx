@@ -1,6 +1,7 @@
 import { t } from '../../app/language.js'
 import { useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
+import type { ScreenPlace } from '../../app/deck.js'
 import { ViewLinks } from '../../app/filter-group.js'
 import { BesidePanel } from '../../app/detail-panel.js'
 import { Empty } from '../../app/empty.js'
@@ -19,7 +20,7 @@ const contains = (item: Item, words: string[]) => {
   return words.every((word) => text.includes(word))
 }
 
-export function TrackerScreen({ path }: { path: string }) {
+export function TrackerScreen({ path, place }: { path: string; place: ScreenPlace }) {
   const [query, setQuery] = useState('')
   const open = useTracker({ limit: MAX_OPEN })
   const done = useTracker({ status: 'done', limit: DONE_SHOWN })
@@ -36,7 +37,7 @@ export function TrackerScreen({ path }: { path: string }) {
   return (
     <>
       {error}
-      <PageHeader title={t('Tracker')}>
+      <PageHeader title={place.name}>
         <ViewLinks
           label={t('Statuses')}
           current={status ?? ''}
