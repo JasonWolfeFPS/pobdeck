@@ -1,27 +1,38 @@
 import { FolderTree, PanelLeft } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ErrorMessage } from '../../app/action.js'
+import type { ScreenPlace } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
 import { ColourLabel } from '../../app/fields.js'
 import { t } from '../../app/language.js'
 import { PageHeader } from '../../app/page-header.js'
 import { useRemembered } from '../../app/remembered.js'
 import { useHash, useIsPhone, useMedia } from '../../app/window.js'
+import { displayOf } from '../../shared/display.js'
 import { SHARE_PATH } from '../../shared/share.js'
+import { CollectionScreen } from './collection.js'
 import { NoteDisplay } from './note-display.js'
 import { NoteList, type Mode } from './note-list.js'
 import { NotePage } from './note-page.js'
-import { displayOf, isView, usePages, viewOf, type Page, type Tag } from './notes.js'
+import { addressOf, isView, usePages, viewOf, type Page, type Tag } from './notes.js'
 import { SharedNote } from './shared-note.js'
 import { NewNote, Sidebar } from './sidebar.js'
+
+/** All of the notes, or a collection of some of them. */
+export const NotesScreen = ({ path, place }: { path: string; place: ScreenPlace }) =>
+  place.usual ? (
+    <AllNotes path={path} title={place.name} />
+  ) : (
+    <CollectionScreen path={path} place={place} />
+  )
 
 /**
  * Where there is room: the places to look, a list of the notes in one, and a note. A phone shows
  * the list or a note.
  */
-export function NotesScreen({ path }: { path: string }) {
+function AllNotes({ path, title }: { path: string; title: string }) {
   const { data, error } = usePages()
-  const display = `#${useHash()}` === displayOf(path)
+  const display = `#${useHash()}` === displayOf(addressOf(path))
   const phone = useIsPhone()
   const roomy = useMedia('(min-width: 80rem)')
   const [hidden, setHidden] = useRemembered('notes-sidebar-hidden', false)
@@ -80,7 +91,7 @@ export function NotesScreen({ path }: { path: string }) {
   return (
     <>
       {phone && chosen === null && (
-        <PageHeader title={t('Notes')}>
+        <PageHeader title={title}>
           <button
             type="button"
             className="pds-button pds-icon-button"
@@ -91,7 +102,7 @@ export function NotesScreen({ path }: { path: string }) {
           </button>
         </PageHeader>
       )}
-      {!hasNav && !(phone && chosen === null) && <h1 className="sr-only">{t('Notes')}</h1>}
+      {!hasNav && !(phone && chosen === null) && <h1 className="sr-only">{title}</h1>}
       <ErrorMessage error={error} />
       <div
         className="deck-notes"
@@ -103,7 +114,7 @@ export function NotesScreen({ path }: { path: string }) {
         {hasNav && (
           <div className="deck-notes-side">
             <header>
-              <h1 className="pds-card-title">{t('Notes')}</h1>
+              <h1 className="pds-card-title">{title}</h1>
               <NewNote tags={tags} view={view} />
             </header>
             {sidebar}
@@ -148,7 +159,7 @@ export function NotesScreen({ path }: { path: string }) {
         )}
       </div>
       {browsing && (
-        <Dialog title={t('Notes')} size={phone ? 'sheet' : 'md'} onClose={() => setBrowsing(false)}>
+        <Dialog title={title} size={phone ? 'sheet' : 'md'} onClose={() => setBrowsing(false)}>
           {() => sidebar}
         </Dialog>
       )}

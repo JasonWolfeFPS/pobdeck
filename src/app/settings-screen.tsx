@@ -1,15 +1,6 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  Bot,
-  Database,
-  Info,
-  MessageSquare,
-  Palette as PaletteIcon,
-  Settings2,
-} from 'lucide-react'
+import { Bot, Database, Info, MessageSquare, Palette as PaletteIcon, Settings2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { arrangeDashboards, SWITCHES, type ModuleName, type PageName } from '../shared/pages.js'
+import { SWITCHES, type ModuleName } from '../shared/pages.js'
 import {
   isUnfinished,
   LANGUAGE_CODES,
@@ -28,6 +19,7 @@ import { Segments } from './filter-group.js'
 import { t } from './language.js'
 import { moduleTitle, settingsSections } from './modules.js'
 import { PageHeader } from './page-header.js'
+import { SideBarSettings } from './side-bar-settings.js'
 import { ThemeChooser } from './theme-dialog.js'
 
 const LATEST_START = 12
@@ -91,6 +83,9 @@ export function SettingsScreen({ path }: { path: string }) {
   )
 }
 
+/** `sent` is what to send, if that is not the same as what changes here. */
+type Save = (values: Partial<Settings>, sent?: object) => void
+
 /** Saves each change as it is made, one after another, and shows it at once. */
 function useSaved(settings: Settings) {
   const { refresh } = useDeck()
@@ -102,13 +97,13 @@ function useSaved(settings: Settings) {
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const waiting = useRef(0)
 
-  function save(values: Partial<Settings>) {
+  const save: Save = (values, sent = values) => {
     setDraft((before) => ({ ...before, ...values }))
     setSaved(false)
     waiting.current++
     queue.current = queue.current.then(async () => {
       const done = await run(async () => {
-        const input = { version: version.current, ...values }
+        const input = { version: version.current, ...sent }
         const result = await runCommand<{ settings: Settings }>('settings_update', input)
         version.current = result.settings.version
       })
@@ -252,108 +247,27 @@ function GeneralSettings({ settings }: { settings: Settings }) {
           )}
         </Row>
       </section>
-      <Dashboards order={values.dashboardOrder} save={save} />
+      <SideBarSettings values={values} save={save} />
       <Modules values={values} save={save} />
       {status}
     </>
   )
 }
 
-/** Moves the item at `index` by one place. */
-function moved<Item>(items: readonly Item[], index: number, by: 1 | -1): Item[] {
-  const next = [...items]
-  next.splice(index + by, 0, ...next.splice(index, 1))
-  return next
-}
-
-function MoveButtons({
-  name,
-  index,
-  count,
-  move,
-}: {
-  name: string
-  index: number
-  count: number
-  move: (by: 1 | -1) => void
-}) {
-  return (
-    <>
-      <button
-        type="button"
-        className="pds-button pds-button-sm pds-icon-button"
-        aria-label={t('Move {name} up', { name })}
-        // Not disabled, so that focus stays when something reaches the end.
-        aria-disabled={index === 0}
-        onClick={() => index > 0 && move(-1)}
-      >
-        <ArrowUp aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        className="pds-button pds-button-sm pds-icon-button"
-        aria-label={t('Move {name} down', { name })}
-        aria-disabled={index === count - 1}
-        onClick={() => index < count - 1 && move(1)}
-      >
-        <ArrowDown aria-hidden="true" />
-      </button>
-    </>
-  )
-}
-
-/** The order of the dashboards in the side bar. */
-function Dashboards({
-  order,
-  save,
-}: {
-  order: Settings['dashboardOrder']
-  save: (values: Partial<Settings>) => void
-}) {
-  const dashboards = arrangeDashboards(useDeck().dashboards, order)
-  if (dashboards.length < 2) return null
-  return (
-    <section className="pds-card pds-card-lg" aria-labelledby="settings-dashboards">
-      <h2 id="settings-dashboards" className="pds-card-title">
-        {t('Dashboards')}
-      </h2>
-      <p className="pds-hint">
-        {t('The first one opens with the deck, and is always in reach on a phone.')}
-      </p>
-      <ul className="deck-page-choices">
-        {dashboards.map(({ id, name }, index) => (
-          <li key={id}>
-            <span>{name}</span>
-            <MoveButtons
-              name={name}
-              index={index}
-              count={dashboards.length}
-              move={(by) =>
-                save({ dashboardOrder: moved(dashboards, index, by).map((moving) => moving.id) })
-              }
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-/** Which modules are on, and the order of their pages in the side bar. */
-function Modules({
-  values: { pages, modulesOff },
-  save,
-}: {
-  values: Settings
-  save: (values: Partial<Settings>) => void
-}) {
-  const show = (page: PageName) =>
-    pages.map((other) => (other.page === page ? { page, shown: true } : other))
+/** Which modules are on. */
+function Modules({ values: { places, modulesOff }, save }: { values: Settings; save: Save }) {
   function turn(name: ModuleName, on: boolean) {
     const next = on ? modulesOff.filter((other) => other !== name) : [...modulesOff, name]
-    const page = pages.find((other) => other.page === name)
+    const usual = places.find(({ id }) => id === name)
+    if (!on || !usual || usual.shown) return save({ modulesOff: next })
     // One that comes back is wanted in the side bar too.
-    save({ modulesOff: next, ...(on && page && !page.shown && { pages: show(page.page) }) })
+    save(
+      {
+        modulesOff: next,
+        places: places.map((place) => (place === usual ? { ...place, shown: true } : place)),
+      },
+      { modulesOff: next, places: [{ id: name, shown: true }] },
+    )
   }
   const Switch = ({ name }: { name: ModuleName }) => (
     <label>
@@ -376,31 +290,8 @@ function Modules({
           'Turn off what you do not use. It leaves the side bar, Search and the choice of widgets, and agents lose its tools. What you had there is kept.',
         )}
       </p>
-      <p className="pds-hint">
-        {t('The order is that of the side bar. On a phone, the first three are always in reach.')}
-      </p>
       <ul className="deck-page-choices">
-        {pages.map(({ page, shown }, index) => (
-          <li key={page}>
-            {Switch({ name: page })}
-            {!shown && !modulesOff.includes(page) && (
-              <button
-                type="button"
-                className="pds-button pds-button-sm"
-                onClick={() => save({ pages: show(page) })}
-              >
-                {t('Show in the side bar')}
-              </button>
-            )}
-            <MoveButtons
-              name={moduleTitle(page)}
-              index={index}
-              count={pages.length}
-              move={(by) => save({ pages: moved(pages, index, by) })}
-            />
-          </li>
-        ))}
-        {SWITCHES.filter((name) => !pages.some(({ page }) => page === name)).map((name) => (
+        {SWITCHES.map((name) => (
           <li key={name}>{Switch({ name })}</li>
         ))}
       </ul>

@@ -63,6 +63,16 @@ describe('pages', () => {
     expect(missing.status).toBe(404)
   })
 
+  it('lists only the pages inside one, however deep', async () => {
+    const top = await add({ title: 'Recipes' })
+    const soups = await add({ title: 'Soups', parent: top.id })
+    await add({ title: 'Leek', parent: soups.id })
+    await add({ title: 'Trips' })
+    const { notes, found } = await run('notes_list', { inside: top.id, sort: 'title' })
+    expect(notes.map(({ title }: any) => title)).toEqual(['Leek', 'Soups'])
+    expect(found).toBe(2)
+  })
+
   it('stops pages going too deep', async () => {
     let parent: string | null = null
     for (let depth = 0; depth < 10; depth++) parent = (await add({ title: 'x', parent })).id

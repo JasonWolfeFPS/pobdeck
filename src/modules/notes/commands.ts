@@ -109,6 +109,7 @@ const SORTS = {
 interface Wanted {
   limit: number
   tag?: string | undefined
+  inside?: string | undefined
   query?: string | undefined
   favourites?: boolean
   archived?: boolean
@@ -117,12 +118,22 @@ interface Wanted {
   sort?: keyof typeof SORTS
 }
 
+/** The ids of the notes inside one, and of those inside them. */
+function idsInside(pages: readonly Page[], id: string): Set<string> {
+  const byParent = Map.groupBy(pages, ({ parent }) => parent)
+  const ids = new Set<string>([id])
+  for (const at of ids) for (const page of byParent.get(at) ?? []) ids.add(page.id)
+  ids.delete(id)
+  return ids
+}
+
 /** The start of each note that fits, and how many there are. */
 export async function readNotes(
   db: D1Database,
   {
     limit,
     tag,
+    inside,
     query,
     favourites = false,
     archived = false,
@@ -139,6 +150,7 @@ export async function readNotes(
     words.length > 0 ? matching(db, NOTE, words) : null,
   ])
   const within = tag === undefined ? null : tags.pathsOf([...tags.within(tags.need(tag).id)])
+  const below = inside === undefined ? null : idsInside(pages, inside)
   const found = pages
     .filter(
       (page) =>
@@ -147,6 +159,7 @@ export async function readNotes(
         (!favourites || page.favourite) &&
         (!daily || page.day !== null) &&
         (!within || page.tags.some((path) => within.includes(path))) &&
+        (!below || below.has(page.id)) &&
         (!matches || matches.has(page.id)),
     )
     // Newest first is the order they were read in, for those made in the same moment.
@@ -204,6 +217,12 @@ const notesList = defineRead({
     limit: z.number().int().min(1).max(100).default(20).describe('How many notes to return.'),
     query: z.string().trim().max(200).optional().describe('Only notes with all of these words.'),
     tag: tagPath.optional().describe('Only notes with this tag, or one inside it.'),
+    inside: z
+      .string()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe('The id of a note. Only notes inside it, at any depth.'),
     favourites: z.boolean().default(false),
     archived: z.boolean().default(false).describe('Reads the archive.'),
     templates: z

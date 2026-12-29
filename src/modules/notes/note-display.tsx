@@ -1,12 +1,12 @@
-import { X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useContext, useLayoutEffect, useRef } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import { useCommand } from '../../app/deck.js'
+import { CloseDisplay, useDisplay } from '../../app/display.js'
 import { t } from '../../app/language.js'
 import { Markdown } from '../../app/markdown.js'
 import { PageIcon } from '../../app/page-icon.js'
 import { withoutMarks } from '../../shared/markdown.js'
-import { addressOf, displayOf, type Note } from './notes.js'
+import { HomeContext, useNoteAddress, type Note } from './notes.js'
 import type { NoteSession } from './saving.js'
 import { useSession, useSessionState } from './session.js'
 
@@ -20,44 +20,14 @@ const TRIES = 6
 /** The narrowest a column may be, before its text is made larger or smaller. */
 const COLUMN_PX = 272
 
-/** Opens a note to be read from across a room, with the whole screen where the browser allows it. */
-export function openDisplay(id: string) {
-  // An iPhone has no such thing, and it is only an extra.
-  document.documentElement.requestFullscreen?.().catch(() => {})
-  window.location.hash = displayOf(id)
-}
-
 /** A note alone on the screen, in the largest text that fits without scrolling. */
 export function NoteDisplay({ id }: { id: string }) {
   const { data, error, code } = useCommand<{ notes: Note[] }>('notes_list', { id })
   const session = useSession(id, data?.notes[0])
-  useStayAwake()
+  const address = useNoteAddress()(id)
+  useDisplay(address)
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
-      window.location.hash = addressOf(id)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [id])
-  useEffect(
-    () => () => {
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
-    },
-    [],
-  )
-
-  const close = (
-    <a
-      href={addressOf(id)}
-      className="pds-button pds-icon-button"
-      aria-label={t('Close display mode')}
-      title={t('Close display mode')}
-    >
-      <X aria-hidden="true" />
-    </a>
-  )
+  const close = <CloseDisplay address={address} />
   if (session) return <Shown session={session}>{close}</Shown>
   return (
     <div className="deck-display">
@@ -77,6 +47,7 @@ export function NoteDisplay({ id }: { id: string }) {
 function Shown({ session, children }: { session: NoteSession; children: React.ReactNode }) {
   const { title, icon, text } = useSessionState(session).mine
   const page = useRef<HTMLDivElement>(null)
+  const { name } = useContext(HomeContext)
 
   useLayoutEffect(() => {
     const frame = page.current!
@@ -100,7 +71,7 @@ function Shown({ session, children }: { session: NoteSession; children: React.Re
   return (
     <article className="deck-display">
       <header>
-        <h1 className="sr-only">{t('Notes')}</h1>
+        <h1 className="sr-only">{name ?? t('Notes')}</h1>
         {/* The text's own headings start at the third level. */}
         <h2 className={title ? undefined : 'sr-only'}>
           <PageIcon icon={icon} />
@@ -162,29 +133,4 @@ function fit(page: HTMLElement, content: HTMLElement) {
     return tablesFit()
   })
   draw(SCROLLING, columns ?? 1, true)
-}
-
-/** Keeps the screen from going dark. The browser lets go whenever the page is hidden. */
-function useStayAwake() {
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null
-    let here = true
-    const hold = async () => {
-      if (document.hidden) return
-      try {
-        const held = await navigator.wakeLock?.request('screen')
-        if (here) lock = held ?? null
-        else await held?.release()
-      } catch {
-        // Refused, such as when the battery is low. The note is still there to read.
-      }
-    }
-    void hold()
-    document.addEventListener('visibilitychange', hold)
-    return () => {
-      here = false
-      document.removeEventListener('visibilitychange', hold)
-      void lock?.release()
-    }
-  }, [])
 }

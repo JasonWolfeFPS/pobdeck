@@ -7,7 +7,8 @@ import type { Translation } from '../language.js'
 export default {
   // On every page
   Back: 'Volver',
-  'Give the dashboard a name or an icon.': 'Ponle un nombre o un icono al panel.',
+  'Give the dashboard a name or an icon, or a width.':
+    'Ponle un nombre, un icono o un ancho al panel.',
   'Changed a dashboard': 'Panel modificado',
   'What you or an agent deletes waits here until you delete it for good.':
     'Lo que tú o un agente eliminéis espera aquí hasta que lo elimines definitivamente.',
@@ -25,14 +26,35 @@ export default {
     'Los cambios se guardan al momento. Los teléfonos tienen su propia disposición.',
   'Drag a widget to move it. Changes save as you go.':
     'Arrastra un widget para moverlo. Los cambios se guardan al momento.',
-  'Name and icon': 'Nombre e icono',
+  'Layout to arrange': 'Disposición que organizar',
+  'For windows of 2,048 pixels or more. It follows the desktop until you move something here.':
+    'Para ventanas de 2048 píxeles o más. Sigue la del ordenador hasta que muevas algo aquí.',
+  'For windows of 2,048 pixels or more. It no longer follows the desktop, so what you move here changes only this layout.':
+    'Para ventanas de 2048 píxeles o más. Ya no sigue la del ordenador, así que lo que muevas aquí solo cambia esta disposición.',
+  'Scroll sideways if it does not all fit.': 'Desplázate hacia los lados si no cabe todo.',
+  Phone: 'Teléfono',
+  Desktop: 'Ordenador',
+  'Wide|layout': 'Ancha',
+  'Name, icon and width': 'Nombre, icono y ancho',
+  'Width in a wide window': 'Ancho en una ventana ancha',
+  'All of it': 'Toda la ventana',
+  Centred: 'Centrado',
+  'A centred dashboard keeps its desktop layout, however wide the window is.':
+    'Un panel centrado mantiene la disposición del ordenador, por muy ancha que sea la ventana.',
   'Editing {name}': 'Editando {name}',
   '{count} need you': { one: '{count} te necesita', other: '{count} te necesitan' },
   '{count} due': { one: '{count} pendiente', other: '{count} pendientes' },
   'Show the names of pages': 'Mostrar los nombres de las páginas',
   'Show only icons': 'Mostrar solo los iconos',
   More: 'Más',
-  Dashboards: 'Paneles',
+  Places: 'Espacios',
+  'Add to the side bar': 'Añadir a la barra lateral',
+  'Add a place': 'Añadir un espacio',
+  'Change this place': 'Cambiar este espacio',
+  'Remove from the side bar': 'Quitar de la barra lateral',
+  'What it shows is kept if you remove it.': 'Lo que muestra se conserva si lo quitas.',
+  'Choose what this place shows, or remove it from the side bar.':
+    'Elige qué muestra este espacio o quítalo de la barra lateral.',
   'Main|navigation': 'Navegación principal',
   'Skip to the page': 'Ir a la página',
   'Ctrl K': 'Ctrl K',
@@ -46,7 +68,6 @@ export default {
   'Finish editing dashboard': 'Terminar de editar el panel',
   'Add widget': 'Añadir widget',
   Done: 'Listo',
-  Pages: 'Páginas',
   Notes: 'Notas',
   Tasks: 'Tareas',
   Habits: 'Hábitos',
@@ -130,11 +151,25 @@ export default {
   // Settings
   'After turning one on, agents may need to reload the deck’s tools.':
     'Después de activar uno, puede que los agentes tengan que recargar las herramientas del deck.',
-  'Show in the side bar': 'Mostrar en la barra lateral',
-  'The first one opens with the deck, and is always in reach on a phone.':
-    'El primero se abre con el deck y siempre está a mano en el teléfono.',
-  'The order is that of the side bar. On a phone, the first three are always in reach.':
-    'El orden es el de la barra lateral. En el teléfono, las tres primeras siempre están a mano.',
+  'Side bar': 'Barra lateral',
+  'The first dashboard opens with the deck, wherever it is in this list. On a phone, the first four places are always in reach, and the others are under More.':
+    'El primer panel se abre con el deck, esté donde esté en esta lista. En el teléfono, los cuatro primeros espacios siempre están a mano y los demás están en Más.',
+  'A place can show part of a page, such as the notes with one tag or the tasks for work.':
+    'Un espacio puede mostrar parte de una página, como las notas con una etiqueta o las tareas del trabajo.',
+  'Leave {name} out of the side bar': 'No mostrar {name} en la barra lateral',
+  'Show {name} in the side bar': 'Mostrar {name} en la barra lateral',
+  'Duplicate {name}': 'Duplicar {name}',
+  'A deck holds up to {count} added places.': 'Un deck admite hasta {count} espacios añadidos.',
+  'Opens as': 'Se abre como',
+  Cards: 'Tarjetas',
+  'Inside the note': 'Dentro de la nota',
+  'Its notes have this tag, or one inside it.':
+    'Sus notas tienen esta etiqueta o una que está dentro de ella.',
+  'New notes go inside this note. Without a tag, the collection is what is inside it.':
+    'Las notas nuevas van dentro de esta nota. Sin etiqueta, la colección es lo que hay dentro de ella.',
+  'Words on the button that adds one': 'Texto del botón para añadir',
+  'Such as New recipe. Leave empty for New note.':
+    'Por ejemplo, Nueva receta. Déjalo vacío para Nueva nota.',
   'Turn off what you do not use. It leaves the side bar, Search and the choice of widgets, and agents lose its tools. What you had there is kept.':
     'Desactiva lo que no uses. Desaparece de la barra lateral, de la búsqueda y de la galería de widgets, y los agentes pierden sus herramientas. Lo que tenías ahí se conserva.',
   Modules: 'Módulos',
@@ -1045,6 +1080,10 @@ addresses and keys of your connections for live data.
   'Fill the window': 'Llenar la ventana',
   'Display mode': 'Modo de presentación',
   'Close display mode': 'Cerrar el modo de presentación',
+  'Fill the screen': 'Ver en pantalla completa',
+  'Leave full screen': 'Salir de la pantalla completa',
+  'This dashboard is not on the deck.': 'Este panel no está en el deck.',
+  'It may be in the trash, under History.': 'Puede que esté en la papelera, en Historial.',
   'New note': 'Nueva nota',
   'Add a note inside': 'Añadir una nota dentro',
   'All notes': 'Todas las notas',
@@ -1736,6 +1775,10 @@ addresses and keys of your connections for live data.
   'shown|field': 'visible',
   'modulesOff|field': 'módulos desactivados',
   'dashboardOrder|field': 'orden de los paneles',
+  'placeOrder|field': 'orden de la barra lateral',
+  'places|field': 'espacios',
+  'wide|field': 'ventana ancha',
+  'width|field': 'ancho',
   'to|field': 'destinatario',
   'style|field': 'estilo',
   'phone|field': 'teléfono',

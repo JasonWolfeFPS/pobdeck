@@ -1,19 +1,20 @@
 import { useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
+import type { ScreenPlace } from '../../app/deck.js'
 import { Empty } from '../../app/empty.js'
 import { t } from '../../app/language.js'
 import { PageHeader } from '../../app/page-header.js'
 import { ImageDialog } from './image-dialog.js'
 import { UploadButton, useImages, type Image } from './images.js'
 
-export function ImagesScreen() {
+export function ImagesScreen({ place }: { place: ScreenPlace }) {
   const { data, error } = useImages()
   const [opened, setOpened] = useState<Image | null>(null)
   if (!data) return <ErrorMessage error={error} />
   const { images, total } = data
   return (
     <>
-      <PageHeader title={t('Pictures')}>
+      <PageHeader title={place.name}>
         <UploadButton label={t('Upload a picture')} primary />
       </PageHeader>
       <ErrorMessage error={error} />

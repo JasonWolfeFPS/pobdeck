@@ -1,6 +1,7 @@
 import { t, translate } from './language.js'
+import { LinkContext } from './link-context.js'
 import type { Definition, Nodes, Root, RootContent } from 'mdast'
-import { Fragment, memo, useMemo, type ReactNode } from 'react'
+import { Fragment, memo, useContext, useMemo, type ReactNode } from 'react'
 import { calloutLook, readCallout, type Callout } from '../shared/callouts.js'
 import { readMarkdown, isTooHard } from '../shared/markdown-tree.js'
 import { pictureId } from '../shared/pictures.js'
@@ -38,14 +39,14 @@ function definitionsIn(root: Root) {
   return found
 }
 
-function draw(root: Root): ReactNode {
+function draw(root: Root, goesTo: (address: string) => string): ReactNode {
   const definitions = definitionsIn(root)
 
   const all = (nodes: readonly RootContent[], depth: number): ReactNode[] =>
     nodes.map((node, index) => <Fragment key={index}>{one(node, depth + 1)}</Fragment>)
 
   const link = (url: string | undefined, children: ReactNode) => {
-    if (url !== undefined && IN_DECK.test(url)) return <a href={url}>{children}</a>
+    if (url !== undefined && IN_DECK.test(url)) return <a href={goesTo(url)}>{children}</a>
     const href = url === undefined ? null : safeAddress(url)
     if (href === null) return children
     return (
@@ -191,21 +192,26 @@ function draw(root: Root): ReactNode {
  * wrote cannot add anything else to the page.
  */
 export const Markdown = memo(function Markdown({ text }: { text: string }) {
+  const goesTo = useContext(LinkContext)
   const content = useMemo(
-    () => (isTooHard(text) ? <p>{text}</p> : draw(readMarkdown(text))),
-    [text],
+    () => (isTooHard(text) ? <p>{text}</p> : draw(readMarkdown(text), goesTo)),
+    [text, goesTo],
   )
   return <div className="deck-prose">{content}</div>
 })
 
 /** One line of text, where only formatting inside the line works. */
 export const MarkdownLine = memo(function MarkdownLine({ text }: { text: string }) {
+  const goesTo = useContext(LinkContext)
   return useMemo(() => {
     const root = readMarkdown(text, true)
-    return root.children.map((node, index) => (
-      <span key={index} className="deck-prose-line">
-        {draw({ type: 'root', children: node.type === 'paragraph' ? node.children : [node] })}
-      </span>
-    ))
-  }, [text])
+    return root.children.map((node, index) => {
+      const children = node.type === 'paragraph' ? node.children : [node]
+      return (
+        <span key={index} className="deck-prose-line">
+          {draw({ type: 'root', children }, goesTo)}
+        </span>
+      )
+    })
+  }, [text, goesTo])
 })

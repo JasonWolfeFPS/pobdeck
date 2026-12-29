@@ -24,10 +24,13 @@ export function useMedia(query: string): boolean {
 /** Matches the width at which dashboard.css changes layout. */
 export const useIsPhone = () => useMedia('not all and (min-width: 48rem)')
 
+/** The width from which a dashboard has its wide layout. Agents are told it too, by the tools. */
+export const useIsWide = () => useMedia('(min-width: 128rem)')
+
 const SIGNS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const
 
 /** Calls back whenever somebody does something on the page. */
-export function onUse(callback: () => void): () => void {
+export function onUse(callback: (event: Event) => void): () => void {
   for (const sign of SIGNS) window.addEventListener(sign, callback, { passive: true })
   return () => {
     for (const sign of SIGNS) window.removeEventListener(sign, callback)

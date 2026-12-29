@@ -132,9 +132,37 @@
     visibility: hidden;
   }
 
+  /* The page chooses the layout, as one can be arranged in a window that suits another. */
+  .deck-grid[data-layout='desktop'] {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .deck-grid[data-layout='wide'] {
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+  }
+  .deck-canvas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pds-space-4);
+    min-width: 0;
+  }
+  .deck-canvas[data-preview='phone'] {
+    justify-self: center;
+    width: min(100%, 24rem);
+  }
+  /* As wide as the page is in the narrowest window that has this layout. It scrolls sideways. */
+  .deck-canvas[data-preview='wide'] {
+    overflow-x: auto;
+    padding: 2px;
+    /* What scrolls is cut off at its edge, so the tools above the top row need to be inside it. */
+    margin-top: calc(-1 * var(--pds-space-4));
+    padding-top: calc(var(--pds-space-4) + 2px);
+  }
+  .deck-canvas[data-preview='wide'] > .deck-grid {
+    min-width: 108rem;
+  }
   @media (min-width: 48rem) {
-    .deck-grid {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
+    .deck-app:has(> .deck-canvas[data-width='centred']) {
+      padding-inline: max(var(--pds-space-8), (100% - 112rem) / 2);
     }
     .deck-widget {
       --deck-padding: var(--pds-space-6);
@@ -422,7 +450,7 @@
     .deck-app {
       padding: 0 var(--pds-space-8) var(--pds-space-8);
     }
-    .deck-app:has(> .deck-grid[data-to-edge]) {
+    .deck-app:has(> .deck-canvas > .deck-grid[data-to-edge]) {
       padding-bottom: 0;
       /* The space under the lowest widget must not make the page scroll. */
       overflow-y: clip;
@@ -450,6 +478,16 @@
     }
     .deck-page-header:has(.pds-segments) .pds-segment > svg {
       display: none;
+    }
+    /* A dashboard has the most buttons. They go below its name if that would be too narrow. */
+    .deck-page-header:has(.deck-open-display) {
+      flex-wrap: wrap;
+      > :first-child {
+        flex: 1 1 8.5rem;
+      }
+      .pds-toolbar {
+        gap: var(--pds-space-1);
+      }
     }
     .deck-page-header .deck-add {
       width: var(--pds-control-md);
@@ -519,10 +557,6 @@
   .deck-more {
     display: grid;
     gap: var(--pds-space-2);
-  }
-  .deck-more > ul + ul {
-    padding-top: var(--pds-space-2);
-    border-top: 1px solid var(--pds-border);
   }
 
   /* Takes the place of the page's header while a dashboard is being arranged. */
@@ -596,8 +630,10 @@
     font: var(--pds-type-section);
     overflow-wrap: anywhere;
   }
+  /* It wraps before Done would, which is easier to find at the end of the bar. */
   .deck-edit-bar > .pds-hint {
-    margin-inline-start: auto;
+    flex: 1 1 16rem;
+    text-align: end;
     color: var(--pds-foreground);
   }
   @media (min-width: 48rem) {
@@ -616,7 +652,7 @@
       position: static;
     }
     .deck-edit-bar > .pds-hint {
-      margin: 0;
+      text-align: start;
     }
     .deck-edit-done {
       position: fixed;
@@ -676,6 +712,15 @@
   .deck-page-choices > li > span {
     flex: 1;
     overflow-wrap: anywhere;
+  }
+  .deck-page-choices > li > .deck-place-name {
+    display: flex;
+    align-items: center;
+    gap: var(--pds-space-3);
+    min-width: 0;
+  }
+  .deck-page-choices > li[data-left-out] > .deck-place-name {
+    color: var(--pds-muted-foreground);
   }
   .deck-page-choices label {
     display: flex;
@@ -1119,6 +1164,50 @@
   .deck-display-page > .deck-prose img {
     max-height: calc(var(--deck-display-height) * 0.4);
   }
+  /* A dashboard alone. It is the same page, without what is around it, and it can still scroll. */
+  .deck-shell[data-display] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .deck-shell[data-display] > .deck-app {
+    padding-block: var(--pds-space-4);
+  }
+  .deck-display-controls {
+    position: fixed;
+    top: var(--pds-space-2);
+    right: var(--pds-space-2);
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    background: var(--pds-surface-raised);
+    border-radius: var(--pds-radius-control);
+    box-shadow: var(--pds-shadow-floating);
+    transition: opacity var(--pds-motion-normal);
+  }
+  /* 44px in every theme, for a finger. */
+  .deck-display-controls > .pds-button {
+    width: calc(var(--pds-space-8) + var(--pds-space-3));
+    min-height: calc(var(--pds-space-8) + var(--pds-space-3));
+  }
+  /* Out of sight, they leave what is under them to be pressed. */
+  .deck-display-controls:not([data-shown], :has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (min-width: 48rem) {
+    .deck-shell[data-display] > .deck-app {
+      padding-block: var(--pds-space-8);
+    }
+    /* In the corner, where most of them is in the margin and little of a widget is covered. */
+    .deck-display-controls {
+      top: 0;
+      right: 0;
+      border-radius: 0 0 0 var(--pds-radius-tile);
+    }
+    .deck-display-controls > .pds-button {
+      /* Inside, as the edge of the window is right beside it. */
+      outline-offset: -2px;
+    }
+  }
   .deck-note-tools {
     flex: 1 1 20rem;
     min-width: 0;
@@ -1349,6 +1438,26 @@
     outline: 2px solid var(--pds-ring);
     outline-offset: 2px;
   }
+  /* The same height with a picture or without, so that the names line up. */
+  .deck-note-card-cover {
+    display: grid;
+    place-items: center;
+    height: 9rem;
+    overflow: hidden;
+    border-radius: var(--pds-radius-card);
+    background: var(--pds-muted);
+    color: var(--pds-muted-foreground);
+    font: var(--pds-type-metric);
+  }
+  .deck-note-card-cover > .deck-cover {
+    height: 100%;
+    border-radius: 0;
+  }
+  .deck-collection {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pds-space-4);
+  }
   .deck-note-card-title {
     display: flex;
     gap: var(--pds-space-2);
@@ -1566,6 +1675,12 @@
     content: '/' / '';
     margin-inline-end: var(--pds-space-2);
     color: var(--pds-muted-foreground);
+  }
+  /* Tall enough to press. */
+  .deck-trail .deck-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--pds-space-6);
   }
   .deck-note-title {
     display: flex;

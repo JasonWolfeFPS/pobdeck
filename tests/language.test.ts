@@ -129,11 +129,15 @@ describe('in French', () => {
   })
 
   it('has words for every widget and its settings', async () => {
-    const { types } = await ok<{ types: { title: string; settings: Setting }[] }>(
-      'widget_types',
-      {},
-    )
-    const missing = types.flatMap((type) => [...wordsOf(type), ...wordsOf(type.settings)])
+    const { types, places } = await ok<{
+      types: { title: string; settings: Setting }[]
+      places: { settings: Setting }[]
+    }>('widget_types', {})
+    const missing = [
+      ...types.flatMap((type) => [...wordsOf(type), ...wordsOf(type.settings)]),
+      // The description of a place is for agents.
+      ...places.flatMap(({ settings }) => wordsOf(settings)),
+    ]
     expect(missing.filter((text) => !(text in fr) && !(`${text}|setting` in fr))).toEqual([])
   })
 

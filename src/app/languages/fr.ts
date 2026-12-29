@@ -8,7 +8,8 @@ import type { PluralForms } from '../../shared/language.js'
 export default {
   // On every page
   Back: 'Retour',
-  'Give the dashboard a name or an icon.': 'Donnez un nom ou une icône au tableau de bord.',
+  'Give the dashboard a name or an icon, or a width.':
+    'Donnez un nom, une icône ou une largeur au tableau de bord.',
   'Changed a dashboard': 'Tableau de bord modifié',
   'What you or an agent deletes waits here until you delete it for good.':
     'Ce que vous ou un agent supprimez reste ici jusqu’à sa suppression définitive.',
@@ -26,7 +27,21 @@ export default {
     'Tout s’enregistre au fur et à mesure. Les téléphones ont leur propre disposition.',
   'Drag a widget to move it. Changes save as you go.':
     'Faites glisser un widget pour le déplacer. Tout s’enregistre au fur et à mesure.',
-  'Name and icon': 'Nom et icône',
+  'Layout to arrange': 'Disposition à organiser',
+  'For windows of 2,048 pixels or more. It follows the desktop until you move something here.':
+    'Pour les fenêtres d’au moins 2 048 pixels. Elle suit celle de l’ordinateur tant que vous n’avez rien déplacé ici.',
+  'For windows of 2,048 pixels or more. It no longer follows the desktop, so what you move here changes only this layout.':
+    'Pour les fenêtres d’au moins 2 048 pixels. Elle ne suit plus celle de l’ordinateur. Ce que vous déplacez ici ne change que cette disposition.',
+  'Scroll sideways if it does not all fit.': 'Faites défiler sur le côté si tout ne tient pas.',
+  Phone: 'Téléphone',
+  Desktop: 'Ordinateur',
+  'Wide|layout': 'Écran large',
+  'Name, icon and width': 'Nom, icône et largeur',
+  'Width in a wide window': 'Largeur dans une grande fenêtre',
+  'All of it': 'Toute la fenêtre',
+  Centred: 'Centré',
+  'A centred dashboard keeps its desktop layout, however wide the window is.':
+    'Un tableau de bord centré garde sa disposition d’ordinateur, quelle que soit la largeur de la fenêtre.',
   'Editing {name}': 'Modification de {name}',
   '{count} need you': {
     one: '{count} attend votre réponse',
@@ -36,7 +51,14 @@ export default {
   'Show the names of pages': 'Afficher les noms des pages',
   'Show only icons': 'N’afficher que les icônes',
   More: 'Plus',
-  Dashboards: 'Tableaux de bord',
+  Places: 'Espaces',
+  'Add to the side bar': 'Ajouter à la barre latérale',
+  'Add a place': 'Ajouter un espace',
+  'Change this place': 'Modifier cet espace',
+  'Remove from the side bar': 'Retirer de la barre latérale',
+  'What it shows is kept if you remove it.': 'Ce qu’il affiche est conservé si vous le retirez.',
+  'Choose what this place shows, or remove it from the side bar.':
+    'Choisissez ce que cet espace affiche, ou retirez-le de la barre latérale.',
   'Main|navigation': 'Navigation principale',
   'Skip to the page': 'Aller à la page',
   'Ctrl K': 'Ctrl K',
@@ -50,7 +72,6 @@ export default {
   'Finish editing dashboard': 'Terminer la modification du tableau de bord',
   'Add widget': 'Ajouter un widget',
   Done: 'Terminé',
-  Pages: 'Pages',
   Notes: 'Notes',
   Tasks: 'Tâches',
   Habits: 'Habitudes',
@@ -134,11 +155,26 @@ export default {
   // Settings
   'After turning one on, agents may need to reload the deck’s tools.':
     'Après avoir activé un module, il faut parfois recharger les outils du deck dans vos agents.',
-  'Show in the side bar': 'Afficher dans la barre latérale',
-  'The first one opens with the deck, and is always in reach on a phone.':
-    'Le premier s’affiche à l’ouverture du deck, et reste à portée de main sur un téléphone.',
-  'The order is that of the side bar. On a phone, the first three are always in reach.':
-    'L’ordre est celui de la barre latérale. Sur un téléphone, les trois premiers restent à portée de main.',
+  'Side bar': 'Barre latérale',
+  'The first dashboard opens with the deck, wherever it is in this list. On a phone, the first four places are always in reach, and the others are under More.':
+    'Le premier tableau de bord s’affiche à l’ouverture du deck, où qu’il soit dans cette liste. Sur un téléphone, les quatre premiers espaces restent à portée de main, et les autres se trouvent sous Plus.',
+  'A place can show part of a page, such as the notes with one tag or the tasks for work.':
+    'Un espace peut afficher une partie d’une page, comme les notes d’une étiquette ou les tâches du travail.',
+  'Leave {name} out of the side bar': 'Ne pas afficher {name} dans la barre latérale',
+  'Show {name} in the side bar': 'Afficher {name} dans la barre latérale',
+  'Duplicate {name}': 'Dupliquer {name}',
+  'A deck holds up to {count} added places.':
+    'Un deck contient au maximum {count} espaces ajoutés.',
+  'Opens as': 'S’ouvre en',
+  Cards: 'Cartes',
+  'Inside the note': 'Dans la note',
+  'Its notes have this tag, or one inside it.':
+    'Ses notes portent cette étiquette, ou une étiquette qu’elle contient.',
+  'New notes go inside this note. Without a tag, the collection is what is inside it.':
+    'Les nouvelles notes vont dans cette note. Sans étiquette, la collection est ce qu’elle contient.',
+  'Words on the button that adds one': 'Texte du bouton d’ajout',
+  'Such as New recipe. Leave empty for New note.':
+    'Par exemple Nouvelle recette. Laissez vide pour Nouvelle note.',
   'Turn off what you do not use. It leaves the side bar, Search and the choice of widgets, and agents lose its tools. What you had there is kept.':
     'Désactivez ce que vous n’utilisez pas. Le module disparaît de la barre latérale, de la recherche et du choix de widgets, et les agents perdent ses outils. Ce qu’il contenait est conservé.',
   Modules: 'Modules',
@@ -1063,6 +1099,10 @@ les clés de vos connexions n’y sont pas.
   'Fill the window': 'Remplir la fenêtre',
   'Display mode': 'Mode affichage',
   'Close display mode': 'Quitter le mode affichage',
+  'Fill the screen': 'Passer en plein écran',
+  'Leave full screen': 'Quitter le plein écran',
+  'This dashboard is not on the deck.': 'Ce tableau de bord n’est pas sur le deck.',
+  'It may be in the trash, under History.': 'Il est peut-être dans la corbeille, sous Historique.',
   'New note': 'Nouvelle note',
   'Add a note inside': 'Ajouter une note à l’intérieur',
   'All notes': 'Toutes les notes',
@@ -1772,6 +1812,10 @@ les clés de vos connexions n’y sont pas.
   'shown|field': 'affichée',
   'modulesOff|field': 'modules désactivés',
   'dashboardOrder|field': 'ordre des tableaux de bord',
+  'placeOrder|field': 'ordre de la barre latérale',
+  'places|field': 'espaces',
+  'wide|field': 'écran large',
+  'width|field': 'largeur',
   'to|field': 'destinataire',
   'style|field': 'style',
   'phone|field': 'téléphone',

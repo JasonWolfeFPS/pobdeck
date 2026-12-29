@@ -1,7 +1,7 @@
 import { ListChecks } from 'lucide-react'
 import { ErrorMessage } from '../../app/action.js'
 import { runCommand, type Widget } from '../../app/api.js'
-import { useDeck, type ModuleUi } from '../../app/deck.js'
+import { useDeck, type ModuleUi, type ScreenPlace } from '../../app/deck.js'
 import { locale, plural, t, type PluralMessage } from '../../app/language.js'
 import { lazyScreen, lazyView } from '../../app/lazy.js'
 import { Stat } from '../../app/stat.js'
@@ -143,11 +143,15 @@ function CountWidget({ widget }: { widget: Widget<{ count: keyof typeof COUNTS }
   )
 }
 
-/** What is due today or late. */
-function useBadge() {
-  const { data } = useTasks({ limit: 1 })
+/** What is due today or late, of the category if the place is for one. */
+function useBadge({ settings }: ScreenPlace) {
+  const category: string = settings.category ?? ''
+  const { data } = useTasks(category ? { category, limit: MAX_OPEN } : { limit: 1 })
   if (!data) return null
-  const count = data.counts.today + data.counts.overdue
+  // The counts are always of every task.
+  const count = category
+    ? data.tasks.filter(({ due }) => due !== null && due <= data.today).length
+    : data.counts.today + data.counts.overdue
   return { count, label: plural(count, '{count} due', '{count} due') }
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import { Comments } from '../../app/comments.js'
+import type { ScreenPlace } from '../../app/deck.js'
 import { Empty } from '../../app/empty.js'
 import { plural, t } from '../../app/language.js'
 import { PageHeader } from '../../app/page-header.js'
@@ -11,7 +12,7 @@ import { Heatmap } from './heatmap.js'
 
 const WEEKS = 53
 
-export function HabitsScreen() {
+export function HabitsScreen({ place }: { place: ScreenPlace }) {
   const { data, error } = useHabits({ days: WEEKS * 7 })
   const [editing, setEditing] = useState<Habit | 'new' | null>(null)
   const [chosen, setChosen] = useState('')
@@ -34,7 +35,7 @@ export function HabitsScreen() {
   return (
     <>
       <PageHeader
-        title={t('Habits')}
+        title={place.name}
         description={doneToday > 0 && plural(doneToday, '{count} done today', '{count} done today')}
       >
         <button

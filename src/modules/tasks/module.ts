@@ -69,5 +69,15 @@ export default defineModule({
       label: ({ count }) => `Task count: ${count}`,
     },
   ],
+  place: {
+    description: 'Tasks of one category, such as Work or Home. New ones there get that category.',
+    settings: z.strictObject({
+      category,
+      view: z
+        .enum(['list', 'board'])
+        .default('list')
+        .meta({ title: 'Opens as', labels: { list: 'List', board: 'Board' } }),
+    }),
+  },
   overview: ({ db, today }) => tasksOverview(db, today),
 })

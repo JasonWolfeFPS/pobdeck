@@ -1,8 +1,8 @@
 import type { Actor } from './format.js'
-import type { ModuleName, PageChoice } from '../shared/pages.js'
+import type { ModuleName, PageChoice, PageName, PagePlace } from '../shared/pages.js'
 import type { LabelColour } from '../shared/colours.js'
 import type { Box } from '../shared/grid.js'
-import type { Height, Style } from '../shared/look.js'
+import type { Height, Style, Width } from '../shared/look.js'
 import type { LanguageSetting } from '../shared/language.js'
 import type { Colours, Corners } from '../shared/theme.js'
 import { t, translate } from './language.js'
@@ -20,6 +20,10 @@ export interface Settings {
   modulesOff: ModuleName[]
   /** Ids of those the owner has placed. The deck's list is already in order. */
   dashboardOrder: string[]
+  /** Ids of every place that has been put somewhere in the side bar. */
+  placeOrder: string[]
+  /** The pages of modules, and those that were added to show a part of one. */
+  places: PagePlace[]
   /** Whether items have comments. */
   comments: boolean
   version: number
@@ -44,9 +48,12 @@ export interface DashboardInfo {
   id: string
   name: string
   icon?: string
+  width?: Width
   version: number
 }
 export interface DashboardData extends DashboardInfo {
+  /** False while the wide layout still follows the desktop. */
+  wideArranged: boolean
   widgets: Widget[]
 }
 export interface Widget<Values = Record<string, unknown>> {
@@ -57,6 +64,7 @@ export interface Widget<Values = Record<string, unknown>> {
   dashboard: string
   position: Box
   phone: Box
+  wide: Box
   height: Height
   style: Style
   icon?: string
@@ -95,6 +103,12 @@ export interface WidgetType {
   defaultSize: { w: number; h: number }
   defaultStyle: Style
   canFit: boolean
+  settings: FieldSchema
+}
+/** A page that can be in the side bar more than once, and what each one can be set to show. */
+export interface PlaceType {
+  page: PageName
+  description: string
   settings: FieldSchema
 }
 export interface Activity {

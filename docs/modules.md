@@ -81,13 +81,23 @@ In a command, give `CommandError` anything that varies as a value, as in `new Co
 
 ## Screens
 
-A `screen` has a name, a title, an icon and a component. It is listed in the side bar and shown at `#/name`. The component gets whatever follows the name as `path`. Add the name to `PAGES` in `src/shared/pages.ts`, which has the order that pages start in. The owner can reorder them or leave them out.
+A `screen` is a module's workspace: it fills a page, with no card around it. It has a name, a title, an icon and a component. Every deck has it as a place in the side bar, at `#/name`. Add the name to `PAGES` in `src/shared/pages.ts`, which has the order that pages start in. The owner can move it, rename it or leave it out.
 
-- Start with `PageHeader` from `src/app/page-header.tsx`: the title, a short description, and only what can be done on that page.
-- `useBadge` counts what needs the owner, for the side bar. Return `null` when there is nothing.
-- Set `fills` for a screen made of panes that each scroll, such as Notes.
+The component gets the `place` it is shown in, and whatever follows that in the address as `path`.
+
+- Start with `PageHeader` from `src/app/page-header.tsx`: `place.name` as the title, a short description, and only what can be done on that page.
+- `useBadge` counts what needs the owner, for the side bar. It is given the place. Return `null` when there is nothing.
+- Set `fills` for a screen made of panes that each scroll, such as Notes. It can be a function of the place and the path.
 - To show one thing from a list, use `BesidePanel` and `DetailPanel` from `src/app/detail-panel.tsx`. When `useHasPanel()` is false there is no room at the side, so open a dialog instead.
 - When something is opened, call `addRecent` from `src/app/recent.ts`, so that search offers it.
+
+To let the owner add the screen more than once, each showing a part, give `module.ts` a `place` with a description for agents and a Zod schema of settings. The same rules apply as for a widget's settings, and give every field a default. The core then does the rest: `widget_types` lists it, `settings_update` checks it, and the page makes its form. In the component:
+
+- `place.usual` is true for the one that every deck has. It shows everything, and its settings are empty.
+- Start links within the screen with `#/${place.id}`, not the name of the module.
+- If text that the owner or an agent wrote can link to records the place shows, give `LinkContext` from `src/app/link-context.ts` a function that turns those addresses into the place's own. Leave what is stored as it is.
+- Put `ChangePlace` from `src/app/change-place.tsx` in the header. It shows only for a place that was added.
+- If what a place should show is gone, say so. Do not show everything instead.
 
 `useDeck().today` is the owner's date, and changes when their day does. In a command, use `readToday`.
 
@@ -135,4 +145,4 @@ Once a migration is committed, add a new one instead of changing it. The build f
 
 ## Not in the contract yet
 
-Module settings. Tasks did not need any, because its columns and categories are records.
+Settings for a whole module. Tasks did not need any, because its columns and categories are records, and what one place shows is in [its own settings](#screens).

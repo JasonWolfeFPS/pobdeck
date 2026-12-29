@@ -12,7 +12,7 @@ import { dailyId } from './daily.js'
 import { MAX_TEXT, MAX_TITLE } from './limits.js'
 import { NoteBody } from './note-body.js'
 import { NoteEditor, SaveStatus } from './note-editor.js'
-import { addressOf, inTree, usePages, type Note } from './notes.js'
+import { addressOf, inTree, isView, usePages, type Note } from './notes.js'
 import { PageLink } from './page-link.js'
 import { captureNote, isStarted, startNote, useSession } from './session.js'
 
@@ -273,7 +273,7 @@ function TagPicker({
   )
 }
 
-/** Chooses a note for a widget. */
+/** Chooses a note for a widget or a place. */
 function NotePicker({
   id,
   value,
@@ -295,7 +295,7 @@ function NotePicker({
       value={value}
       onChange={(event) => onChange(event.target.value)}
     >
-      {value === '' && <option value="">{t('Choose…')}</option>}
+      {(value === '' || !required) && <option value="">{t(required ? 'Choose…' : 'None')}</option>}
       {value !== '' && !pages.some((page) => page.id === value) && (
         <option value={value}>{t(data ? 'Deleted' : 'Loading…')}</option>
       )}
@@ -320,7 +320,8 @@ export default {
     title: 'Notes',
     icon: NotebookText,
     component: NotesScreen,
-    fills: true,
+    // A collection scrolls as a page does, and a note opened from it has the window.
+    fills: (place, path) => place.usual || !isView(path),
   },
   results: { note: { label: 'Note', address: addressOf } },
   dayPage: { label: 'Daily note', address: (date) => addressOf(dailyId(date)) },

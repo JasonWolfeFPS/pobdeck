@@ -24,7 +24,7 @@ import {
 } from '../shared/grid.js'
 import { FILL_BOX } from '../shared/look.js'
 import { ErrorMessage, useAction } from './action.js'
-import { runCommand, type DashboardInfo, type Widget } from './api.js'
+import { runCommand, type DashboardInfo, type Widget, type WidgetType } from './api.js'
 import { useDeck } from './deck.js'
 import { LazyDialog, lazyView } from './lazy.js'
 import { useFoot, useNaturalHeights } from './measure.js'
@@ -40,6 +40,9 @@ const SCROLL_EDGE = 56
 const SCROLL_STEP = 8
 /** The space below a widget, `--pds-space-4`, in layout units. */
 const GAP = 4
+
+/** Where a widget has its place in each layout. */
+const FIELDS = { desktop: 'position', phone: 'phone', wide: 'wide' } as const
 
 type Mode = 'move' | 'resize'
 interface Drag {
@@ -76,6 +79,28 @@ function shift(start: Box, mode: Mode, width: number, columns: number, rows: num
 
 const samePlace = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
 
+/** What to call each widget, for the buttons that arrange it. Many have no title of their own. */
+function useNames(editing: boolean) {
+  const [types, setTypes] = useState<WidgetType[]>([])
+  useEffect(() => {
+    if (!editing) return
+    let current = true
+    runCommand<{ types: WidgetType[] }>('widget_types').then(
+      ({ types }) => current && setTypes(types),
+      // The words below do until the next time.
+      () => {},
+    )
+    return () => {
+      current = false
+    }
+  }, [editing])
+  return ({ title, type }: Widget) => {
+    if (title) return title
+    const words = type.charAt(0).toUpperCase() + type.slice(1).replaceAll('_', ' ')
+    return translateSetting(types.find((known) => known.type === type)?.title ?? words)
+  }
+}
+
 export function Dashboard({
   widgets: unordered,
   dashboards,
@@ -92,11 +117,12 @@ export function Dashboard({
   target: string | null
   onShown: () => void
 }) {
-  const field = kind === 'phone' ? 'phone' : 'position'
+  const field = FIELDS[kind]
   const columns = COLUMNS[kind]
   // Reading order, for the keyboard and screen readers. It stays put during a drag.
   const widgets = unordered.toSorted((a, b) => a[field].y - b[field].y || a[field].x - b[field].x)
   const { refresh } = useDeck()
+  const nameOf = useNames(editing)
   const { busy, error, run } = useAction()
   const [started, setDrag] = useState<Drag | null>(null)
   // The layout can switch part way through, for example when a phone is turned.
@@ -308,10 +334,6 @@ export function Dashboard({
   })
   const dragged = drag && layout.find((box) => box.id === drag.id)
   const arrangedWidget = arrange ? (widgets.find(({ id }) => id === arrange.id) ?? null) : null
-  const arrangedName = arrangedWidget
-    ? arrangedWidget.title ||
-      translateSetting(arrangedWidget.type.charAt(0).toUpperCase() + arrangedWidget.type.slice(1))
-    : ''
 
   return (
     <>
@@ -326,6 +348,7 @@ export function Dashboard({
       <ul
         ref={grid}
         className="deck-grid"
+        data-layout={kind}
         data-editing={editing || undefined}
         data-to-edge={toEdge || undefined}
       >
@@ -333,9 +356,7 @@ export function Dashboard({
           const box = editing
             ? (layout.find((candidate) => candidate.id === widget.id) ?? widget[field])
             : { ...shown[index]!, y: tops[index]! }
-          const name =
-            widget.title ||
-            translateSetting(widget.type.charAt(0).toUpperCase() + widget.type.slice(1))
+          const name = nameOf(widget)
           return (
             <li
               key={widget.id}
@@ -383,7 +404,7 @@ export function Dashboard({
       {arrange && arrangedWidget && (
         <ArrangePopover
           key={`${arrange.id}:${arrange.mode}`}
-          name={arrangedName}
+          name={nameOf(arrangedWidget)}
           mode={arrange.mode}
           anchor={arrange.anchor}
           box={drag?.id === arrangedWidget.id ? drag.target : boxOf(arrangedWidget)}

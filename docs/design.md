@@ -2,7 +2,7 @@
 
 The decisions behind the code, what was tested, and what is still open. For what it is meant to do, see the [requirements](PRD.md). To add to it, see [Modules](modules.md).
 
-Last updated 26 December 2026. The build plans and trial reports that this replaces are in the Git history.
+Last updated 29 December 2026. The build plans and trial reports that this replaces are in the Git history.
 
 ## The whole deck
 
@@ -31,8 +31,14 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 
 ## Finding your way
 
-- Dashboards and pages are in a side bar, which folds to icons and starts folded where space is short. A phone has a bar along the bottom instead. This replaced a row of up to ten buttons above every page.
-- Each page starts with one short header that has only its own actions. The order of the pages is a setting, so agents can change it too.
+- Everything in the side bar is a **place** with an id, a name, an icon and an address: a dashboard, a page of a module, or History and Settings. It folds to icons and starts folded where space is short. A phone has a bar along the bottom instead.
+- A module gives two kinds of thing: widgets, which are a glance at something in a card on a dashboard, and a workspace, which fills a page with no card, and has its own panes, scrolling and address. A place is where a workspace is shown. Its usual place has the name of the page as its id, so `#/notes` and the like never change. Others have ids that start with `place-`, and settings that say which part they show.
+- Places that are added are kept in the deck's settings, not in a table of their own. So adding, renaming, ordering and removing them is `settings_update`, with its history and undo, and there are still 39 tools. They hold no content, so removing one needs no trash.
+- `placeOrder` is the order of the whole side bar. It replaces `pages` and `dashboardOrder`, which are still read and written, because agents keep the tools they know. A change to one is made to the other. It is empty until something is moved, and then a deck has the order it had before. Whatever was never placed follows the last of its kind.
+- The first dashboard opens with the deck, wherever it is in the side bar, so that putting Notes at the top does not change what a new tab shows. An address that is not there shows it too.
+- On a phone, the first four places are in the bar, and the rest under More. This changed: it was the first dashboard and three pages, whatever their order. A deck with one dashboard sees the same bar as before. One with several sees more of them until its places are moved.
+- History and Settings can be moved but not left out, or there would be no way back from that.
+- Each page starts with one short header that has only its own actions.
 - History and Settings are pages with addresses, not dialogs, because both grew too long for one.
 - On a wide window, the chosen task or tracked item opens beside the list, which stays in use. Changes to a task there save by themselves, as they do in a note. Narrower windows use a dialog with a Save button.
 - What was opened last, whether the side bar is folded and which calendars are hidden are kept in the browser, not in the deck. They belong to one screen, and logging them would fill History.
@@ -46,6 +52,11 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 ## Dashboards, widgets and themes
 
 - Each widget has a desktop place, 12 columns wide, and an optional phone place, 4 columns wide. Until the phone layout is first arranged, it follows the desktop order at full width.
+- A window of 128rem or more has a third layout, 24 columns wide. That is twice the desktop's 12, so until it is arranged it is the desktop layout to the pixel. With 18 columns, a widget 3 wide would have had no exact place. At 128rem, usually 2,048 pixels, a column is still wide enough beside the side bar, and laptops keep the layout they had. Arranging it once saves a place for every widget, and it then stops following the desktop. `wideArranged` says which of the two it is, to agents and to the hint shown while editing.
+- `dashboard_arrange` gives a wide place in a field of its own, `wide`, because agents were told that `position` ends at column 12.
+- A dashboard can be centred. It then stops at 112rem and keeps the desktop layout, for those with too little on them to fill a wide screen.
+- A dashboard has a display mode at `#its-id/display`, like a note's. It is the same page without what is around it, not another view, so it stays live, its widgets keep what is typed in them, and its layout follows the window. Its buttons are 44px, for a finger. On all but a phone they are in the corner, where they reach 12px past the page's margin, less than most widgets have around their content. They fade when nobody is there, and the tap that shows them again cannot press them.
+- Elsewhere the first dashboard opens in place of one that is gone. In display mode the page says that it is gone, because on a wall another dashboard would pass for the right one.
 - Deleting a dashboard leaves its widgets as they are, so restoring it brings them back.
 - Fun and Corporate are built in, with their values in `tokens.css`. The deck stores which theme is in use, and the colours of custom themes.
 - A custom theme sets eight colours each for light and dark, and round or square corners. Other shades are mixed from these. It is refused if text or buttons would be hard to see. The main colour is used for links, so it needs the contrast of text. A theme from before that rule can still be changed in other ways.
@@ -69,6 +80,7 @@ Last updated 26 December 2026. The build plans and trial reports that this repla
 - **Two writers.** Changes are merged block by block. If both changed the same block, the owner sees both and chooses.
 - **Markdown throughout.** It is what agents read and what the owner can take away. A callout is `> [!note]`, as in GitHub and Obsidian, and a folding section uses the same style.
 - **Tags, not folders.** Notes inside notes already work as folders. A tag is a record, so renaming one is a single change.
+- **Collections**, such as recipes, are places that show the notes with one tag, or inside one note. They are not a new kind of record, so everything that works for notes works for them. A place keeps the ids of its tag and note, so renaming those does not break it. If one is deleted, the place says so instead of showing every note. Links to notes, opened from a place, stay in that place. This is decided as they are followed, so the text of a note always keeps its `#/notes/` addresses.
 - **Daily notes** have ids made from their date, so two agents cannot make two for one day. There can be one template for them.
 - **Tasks from tick boxes** are linked to the note, but ticking one does not tick the other.
 - **Import and sharing.** The browser reads the files and adds each note with an id of its own choosing, so an import that stops part way can be carried on without duplicates. Something shared from a phone is shown first, and saved only when the owner says so.
@@ -240,7 +252,7 @@ The button always makes a copy, so a fork is connected to Cloudflare directly, o
 
 - **2,000 notes of 10,000 characters:** on a local copy, a search took about a quarter of a second, and opening a note under a tenth. Typing took 10 to 44 ms a key with 2,000 notes in the sidebar. D1 has a full-text index, but it makes a database harder to export, so it is not used.
 - **Load time:** on a live deck, 0.55 to 0.7 seconds for the page and its first dashboard, and 2.05 the first time after a deployment. Measured before the Notes changes.
-- **Accessibility:** axe found no WCAG 2.2 AA problems it can detect, in light and dark, on a computer and a phone width. This was repeated on every page after the redesign of December 2026. Nobody has tried it with a screen reader.
+- **Accessibility:** axe found no WCAG 2.2 AA problems it can detect, in light and dark, on a computer and a phone width. This was repeated on every page after the redesign of December 2026, and later that month on places, the side bar's settings, the editor of the wide layout, centred dashboards and display mode. Nobody has tried it with a screen reader.
 - **Security:** a review of the fifth release found no serious problems. The README says what an agent's sign-in can reach. A second review, of the whole deck in December 2026, found no way past the sign-in, no way to run code or reach private addresses, and no secret in a log or an answer.
 - **Weather:** in December 2026 it found towns and read forecasts from Open-Meteo.
 - **Live data:** in December 2026 it read Open-Meteo, GitHub and the US earthquake service, and signed in to a public test service with a token, a password, a key in the address and a key in a header. Home Assistant was only tried with made-up replies in the tests.
@@ -261,4 +273,7 @@ All browser tests were in Chromium.
 - Update a live deck to a release that changes the database.
 - Have French, German and Spanish speakers check the translations.
 - Import a deck's own export, which would make it a backup that can be restored.
+- Leave a dashboard in display mode on a real tablet for a day, and see that it stays awake, full screen and signed in.
+- Let Calendar, Habits, Tracker and Pictures be added more than once, as Notes and Tasks can.
+- A way to have the wide layout follow the desktop again, other than undo.
 - A compact layout, and module settings.
