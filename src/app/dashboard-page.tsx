@@ -4,6 +4,7 @@ import {
   Palette,
   Pencil,
   Plus,
+  Presentation,
   RectangleHorizontal,
   Smartphone,
   Trash2,
@@ -14,6 +15,7 @@ import type { Layout } from '../shared/grid.js'
 import type { DashboardData, DashboardInfo } from './api.js'
 import { Dashboard } from './dashboard.js'
 import { useDeck } from './deck.js'
+import { openDisplay } from './display.js'
 import { observeEditBarHeight } from './edit-bar-height.js'
 import { Empty } from './empty.js'
 import { ClearExamplesDialog } from './examples.js'
@@ -43,6 +45,7 @@ export function DashboardPage({
   hasExamples,
   editing,
   setEditing,
+  display,
   onAdd,
   onTheme,
   target,
@@ -53,6 +56,8 @@ export function DashboardPage({
   hasExamples: boolean
   editing: boolean
   setEditing: (editing: boolean) => void
+  /** Whether it is alone on the screen. The widgets stay as they are when this changes. */
+  display: boolean
   onAdd: () => void
   onTheme: () => void
   /** The id of a widget to bring into view. */
@@ -85,9 +90,21 @@ export function DashboardPage({
     )
   }, [editing])
 
+  const displayButton = useRef<HTMLButtonElement>(null)
+  const wasDisplay = useRef(display)
+  useEffect(() => {
+    if (wasDisplay.current === display) return
+    wasDisplay.current = display
+    // What was pressed is gone, so without this the keyboard would start again from the top.
+    if (display) document.querySelector<HTMLElement>('.deck-app')?.focus()
+    else displayButton.current?.focus({ preventScroll: true })
+  }, [display])
+
   return (
     <>
-      {editing ? (
+      {display ? (
+        <h1 className="sr-only">{dashboard.name}</h1>
+      ) : editing ? (
         <header ref={editBar} className="deck-edit-bar">
           <h1>{t('Editing {name}', { name: dashboard.name })}</h1>
           <div className="pds-toolbar">
@@ -178,9 +195,19 @@ export function DashboardPage({
             <Pencil aria-hidden="true" />
             <span className="max-md:sr-only">{t('Edit')}</span>
           </button>
+          <button
+            ref={displayButton}
+            type="button"
+            className="pds-button pds-icon-button deck-open-display"
+            aria-label={t('Display mode')}
+            title={t('Display mode')}
+            onClick={() => openDisplay(`#${dashboard.id}`)}
+          >
+            <Presentation aria-hidden="true" />
+          </button>
         </PageHeader>
       )}
-      {hasExamples && (
+      {hasExamples && !display && (
         <div className="deck-examples">
           <p>{t('Your deck has made-up examples, to show what it can do.')}</p>
           <button
@@ -194,12 +221,13 @@ export function DashboardPage({
       )}
       {dashboard.widgets.length === 0 && (
         <Empty title={t('This dashboard is empty')}>
-          {t(
-            'Add a widget here, or ask an agent to build one. The address to give an agent is under Settings.',
-          )}
+          {!display &&
+            t(
+              'Add a widget here, or ask an agent to build one. The address to give an agent is under Settings.',
+            )}
         </Empty>
       )}
-      {dashboard.widgets.length === 0 && !editing && (
+      {dashboard.widgets.length === 0 && !editing && !display && (
         <button
           type="button"
           className="pds-button pds-button-primary justify-self-center"

@@ -1,4 +1,4 @@
-import { Palette as PaletteIcon, Trash2, Zap } from 'lucide-react'
+import { Palette as PaletteIcon, Presentation, Trash2, Zap } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -8,6 +8,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
+import { dashboardAt, displayOf } from '../shared/display.js'
 import { ErrorMessage } from './action.js'
 import {
   runCommand,
@@ -21,9 +22,11 @@ import { applyLook, CHOICES, saveAppearance } from './appearance.js'
 import { applyLanguage } from './apply-language.js'
 import { Boundary } from './boundary.js'
 import { isOwn, isQuiet, onAsked } from './changes.js'
+import { DisplayControls } from './dashboard-display.js'
 import { DashboardPage } from './dashboard-page.js'
 import { DeckLoader } from './deck-loader.js'
 import { DeckContext } from './deck.js'
+import { openDisplay } from './display.js'
 import { Empty } from './empty.js'
 import { fillNewDeck } from './examples.js'
 import { t } from './language.js'
@@ -188,21 +191,26 @@ function App() {
   const at = places.find(({ id, kind }) => kind !== 'dashboard' && id === placeId)
   // The first dashboard opens with the deck, and in place of anything that is not there. It does
   // not have to be the first place in the side bar.
-  const dashboard = at
-    ? undefined
-    : (deck?.dashboards.find(({ id }) => id === hash) ?? deck?.dashboards[0])
+  const { dashboard, onDisplay } = at
+    ? { dashboard: undefined, onDisplay: null }
+    : dashboardAt(hash, dashboards)
+  const display = onDisplay !== null
   const page = at?.page
   const { fills: canFill } = page?.screen ?? {}
   const fills = typeof canFill === 'function' ? canFill(page!.at, path) : canFill === true
 
   const current = at?.id ?? dashboard?.id ?? ''
   // Each place starts at its top, unless something further down was asked for.
-  const arrived = useRef(current)
+  const shownAt = display ? displayOf(current) : current
+  const arrived = useRef(shownAt)
   useEffect(() => {
-    if (arrived.current !== '' && arrived.current !== current && target === null)
+    if (arrived.current !== '' && arrived.current !== shownAt && target === null)
       window.scrollTo(0, 0)
-    arrived.current = current
-  }, [current, target])
+    arrived.current = shownAt
+  }, [shownAt, target])
+  useEffect(() => {
+    if (display) setEditing(false)
+  }, [display])
 
   const name = deck?.settings.name
   const title = at?.label ?? dashboard?.name
@@ -240,12 +248,13 @@ function App() {
   const destinations = (deck: Overview): Destination[] => [
     // Those left out of the side bar are here too.
     ...places.filter(isOpenable).map(({ label, address, icon }) => goTo(label, address, icon)),
-    ...(dashboard
+    ...(dashboard && !display
       ? [
           action(t('Add widget'), () => setOpen('add')),
           action(t(editing ? 'Finish editing dashboard' : 'Edit dashboard'), () =>
             setEditing(!editing),
           ),
+          action(t('Display mode'), () => openDisplay(`#${dashboard.id}`), <Presentation />),
         ]
       : []),
     action(t('Add dashboard'), () => setOpen('dashboard')),
@@ -272,14 +281,17 @@ function App() {
 
   return (
     <DeckContext value={context}>
-      <button type="button" className="deck-skip" onClick={() => content.current?.focus()}>
-        {t('Skip to the page')}
-      </button>
-      <div className="deck-shell">
-        {navigation && !phone && (
+      {!display && (
+        <button type="button" className="deck-skip" onClick={() => content.current?.focus()}>
+          {t('Skip to the page')}
+        </button>
+      )}
+      <div className="deck-shell" data-display={display || undefined}>
+        {navigation && !phone && !display && (
           <SideBar {...navigation} tight={fills} onSearch={() => setOpen('palette')} />
         )}
         <main ref={content} tabIndex={-1} className="deck-app" data-fills={fills || undefined}>
+          {deck && display && <DisplayControls address={`#${onDisplay}`} always={!dashboard} />}
           <ErrorMessage error={loadError} />
           {signedOut && (
             // An installed app has no reload button, and loading the page is what leads to sign-in.
@@ -307,16 +319,25 @@ function App() {
               dashboard={dashboard}
               dashboards={deck.dashboards}
               hasExamples={deck.examples === 'here'}
-              editing={editing}
+              editing={editing && !display}
               setEditing={setEditing}
+              display={display}
               onAdd={() => setOpen('add')}
               onTheme={() => setOpen('theme')}
               target={target}
               onShown={targetShown}
             />
           )}
+          {deck && display && !dashboard && (
+            <>
+              <h1 className="sr-only">{t('Display mode')}</h1>
+              <Empty title={t('This dashboard is not on the deck.')}>
+                {t('It may be in the trash, under History.')}
+              </Empty>
+            </>
+          )}
         </main>
-        {navigation && phone && <BottomBar {...navigation} />}
+        {navigation && phone && !display && <BottomBar {...navigation} />}
       </div>
       <NewVersion />
       {open === 'add' && dashboard && (

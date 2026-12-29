@@ -19,7 +19,7 @@ export const dashboardEdit = defineWrite({
   name: 'dashboard_edit',
   title: 'Add, change or delete a dashboard',
   description:
-    'Change the deck’s dashboards, such as Work or Weekend: their names, icons and widths. A new one is empty: pass its id to widgets_add to fill it. Deleting moves it to the trash with its widgets, which come back with it. The last dashboard cannot be deleted. To change their order, use settings_update. If deck_overview says that examples are here, clear_examples moves everything that a new deck was filled with to the trash, whichever dashboard it is on, and keeps the rest. Ask the owner first.',
+    'Change the deck’s dashboards, such as Work or Weekend: their names, icons and widths. A new one is empty: pass its id to widgets_add to fill it. A dashboard opens at #its-id, after the address of the deck, and at #its-id/display it is alone on the screen, such as on a tablet in the kitchen. Deleting moves it to the trash with its widgets, which come back with it. The last dashboard cannot be deleted. To change their order, use settings_update. If deck_overview says that examples are here, clear_examples moves everything that a new deck was filled with to the trash, whichever dashboard it is on, and keeps the rest. Ask the owner first.',
   input: z.object({
     ...editTarget('deck_overview'),
     action: z.enum(['add', 'update', 'delete', 'clear_examples']),

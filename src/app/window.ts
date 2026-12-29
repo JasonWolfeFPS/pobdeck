@@ -30,7 +30,7 @@ export const useIsWide = () => useMedia('(min-width: 128rem)')
 const SIGNS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const
 
 /** Calls back whenever somebody does something on the page. */
-export function onUse(callback: () => void): () => void {
+export function onUse(callback: (event: Event) => void): () => void {
   for (const sign of SIGNS) window.addEventListener(sign, callback, { passive: true })
   return () => {
     for (const sign of SIGNS) window.removeEventListener(sign, callback)

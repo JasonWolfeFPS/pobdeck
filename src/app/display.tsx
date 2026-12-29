@@ -1,22 +1,20 @@
 import { X } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
+import { displayOf, isDisplay } from '../shared/display.js'
 import { t } from './language.js'
-
-const DISPLAY = '/display'
-/** The same thing alone on the screen, given its address. */
-export const displayOf = (address: string) => `${address}${DISPLAY}`
 
 const leaveFullScreen = () => {
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
 }
+const leaveIfClosed = () => {
+  if (!isDisplay(window.location.hash)) leaveFullScreen()
+}
 const fillScreen = () => {
-  // An iPhone has no such thing, and it is only an extra.
+  // An iPhone has no such thing, and it is only an extra. Display mode may have been closed again
+  // before the browser is ready.
   document.documentElement
     .requestFullscreen?.()
-    .then(() => {
-      // Display mode may have been closed before the browser was ready.
-      if (!window.location.hash.endsWith(DISPLAY)) leaveFullScreen()
-    })
+    .then(leaveIfClosed)
     .catch(() => {})
 }
 
@@ -24,6 +22,19 @@ const fillScreen = () => {
 export function openDisplay(address: string) {
   fillScreen()
   window.location.hash = displayOf(address)
+}
+
+function onFullScreenChange(notify: () => void) {
+  document.addEventListener('fullscreenchange', notify)
+  return () => document.removeEventListener('fullscreenchange', notify)
+}
+/**
+ * Whether the page has the whole screen, and what changes that. Null if the browser cannot. It takes
+ * a press, so an address opened or loaded again is in display mode without the whole screen.
+ */
+export function useFullScreen() {
+  const on = useSyncExternalStore(onFullScreenChange, () => document.fullscreenElement !== null)
+  return document.fullscreenEnabled ? { on, toggle: on ? leaveFullScreen : fillScreen } : null
 }
 
 /** For as long as something is on display: Escape goes to `address`, and the screen stays on. */
@@ -39,7 +50,7 @@ export function useDisplay(address: string) {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [address])
-  useEffect(() => leaveFullScreen, [])
+  useEffect(() => leaveIfClosed, [])
 }
 
 export const CloseDisplay = ({ address }: { address: string }) => (
