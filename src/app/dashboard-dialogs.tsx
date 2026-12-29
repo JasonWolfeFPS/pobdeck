@@ -1,9 +1,11 @@
 import { useState, type SubmitEvent } from 'react'
+import type { Width } from '../shared/look.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardData, type DashboardInfo } from './api.js'
 import { useDeck } from './deck.js'
 import { Dialog } from './dialog.js'
 import { Field } from './fields.js'
+import { Segments } from './filter-group.js'
 import { plural, t } from './language.js'
 import { IconSelect } from './icon-picker.js'
 
@@ -73,7 +75,7 @@ export function DeleteDialog({
   )
 }
 
-/** Adds a dashboard, or changes the name and icon of one. */
+/** Adds a dashboard, or changes the name, icon and width of one. */
 export function NameDialog({
   dashboard: opened,
   onClose,
@@ -85,22 +87,28 @@ export function NameDialog({
   const [dashboard] = useState(opened)
   const [name, setName] = useState(dashboard?.name ?? '')
   const [icon, setIcon] = useState<string | null>(dashboard?.icon ?? null)
+  const [width, setWidth] = useState<Width>(dashboard?.width ?? 'full')
   const { refresh } = useDeck()
   const { busy, error, run } = useAction()
 
   function submit(event: SubmitEvent, close: () => void) {
     event.preventDefault()
-    if (name === dashboard?.name && icon === (dashboard.icon ?? null)) return close()
+    const same =
+      name === dashboard?.name &&
+      icon === (dashboard.icon ?? null) &&
+      width === (dashboard.width ?? 'full')
+    if (same) return close()
     void run(async () => {
       if (dashboard) {
         const { id, version } = dashboard
-        await runCommand('dashboard_edit', { action: 'update', id, version, name, icon })
+        await runCommand('dashboard_edit', { action: 'update', id, version, name, icon, width })
         await refresh()
       } else {
         const added = await runCommand<{ dashboard: DashboardInfo }>('dashboard_edit', {
           action: 'add',
           name,
           icon,
+          width,
         })
         await refresh()
         window.location.hash = added.dashboard.id
@@ -110,7 +118,7 @@ export function NameDialog({
   }
 
   return (
-    <Dialog title={t(dashboard ? 'Name and icon' : 'Add a dashboard')} onClose={onClose}>
+    <Dialog title={t(dashboard ? 'Name, icon and width' : 'Add a dashboard')} onClose={onClose}>
       {(close) => (
         <form onSubmit={(event) => submit(event, close)} className="grid gap-4">
           <div className="grid gap-2">
@@ -129,6 +137,23 @@ export function NameDialog({
           <Field label={t('Icon')}>
             {(id) => <IconSelect id={id} value={icon} onChange={setIcon} />}
           </Field>
+          <div className="grid justify-items-start gap-2">
+            <span className="pds-label" aria-hidden="true">
+              {t('Width in a wide window')}
+            </span>
+            <Segments
+              label={t('Width in a wide window')}
+              value={width}
+              onValueChange={setWidth}
+              options={[
+                { value: 'full', label: t('All of it') },
+                { value: 'centred', label: t('Centred') },
+              ]}
+            />
+            <p className="pds-hint">
+              {t('A centred dashboard keeps its desktop layout, however wide the window is.')}
+            </p>
+          </div>
           <ErrorMessage error={error} />
           <button
             type="submit"

@@ -7,7 +7,8 @@ import type { Translation } from '../language.js'
 export default {
   // On every page
   Back: 'Volver',
-  'Give the dashboard a name or an icon.': 'Ponle un nombre o un icono al panel.',
+  'Give the dashboard a name or an icon, or a width.':
+    'Ponle un nombre, un icono o un ancho al panel.',
   'Changed a dashboard': 'Panel modificado',
   'What you or an agent deletes waits here until you delete it for good.':
     'Lo que tú o un agente eliminéis espera aquí hasta que lo elimines definitivamente.',
@@ -25,7 +26,21 @@ export default {
     'Los cambios se guardan al momento. Los teléfonos tienen su propia disposición.',
   'Drag a widget to move it. Changes save as you go.':
     'Arrastra un widget para moverlo. Los cambios se guardan al momento.',
-  'Name and icon': 'Nombre e icono',
+  'Layout to arrange': 'Disposición que organizar',
+  'For windows of 2,048 pixels or more. It follows the desktop until you move something here.':
+    'Para ventanas de 2048 píxeles o más. Sigue la del ordenador hasta que muevas algo aquí.',
+  'For windows of 2,048 pixels or more. It no longer follows the desktop, so what you move here changes only this layout.':
+    'Para ventanas de 2048 píxeles o más. Ya no sigue la del ordenador, así que lo que muevas aquí solo cambia esta disposición.',
+  'Scroll sideways if it does not all fit.': 'Desplázate hacia los lados si no cabe todo.',
+  Phone: 'Teléfono',
+  Desktop: 'Ordenador',
+  'Wide|layout': 'Ancha',
+  'Name, icon and width': 'Nombre, icono y ancho',
+  'Width in a wide window': 'Ancho en una ventana ancha',
+  'All of it': 'Toda la ventana',
+  Centred: 'Centrado',
+  'A centred dashboard keeps its desktop layout, however wide the window is.':
+    'Un panel centrado mantiene la disposición del ordenador, por muy ancha que sea la ventana.',
   'Editing {name}': 'Editando {name}',
   '{count} need you': { one: '{count} te necesita', other: '{count} te necesitan' },
   '{count} due': { one: '{count} pendiente', other: '{count} pendientes' },
@@ -1736,6 +1751,10 @@ addresses and keys of your connections for live data.
   'shown|field': 'visible',
   'modulesOff|field': 'módulos desactivados',
   'dashboardOrder|field': 'orden de los paneles',
+  'placeOrder|field': 'orden de la barra lateral',
+  'places|field': 'espacios',
+  'wide|field': 'ventana ancha',
+  'width|field': 'ancho',
   'to|field': 'destinatario',
   'style|field': 'estilo',
   'phone|field': 'teléfono',

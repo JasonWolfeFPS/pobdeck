@@ -9,5 +9,8 @@ export const FILL_BOX: ReadonlySet<string> = new Set([
   'live_chart',
   'room',
 ])
+/** How much of a wide window a dashboard uses. */
+export const WIDTHS = ['full', 'centred'] as const
+export type Width = (typeof WIDTHS)[number]
 export const STYLES = ['card', 'highlight', 'plain'] as const
 export type Style = (typeof STYLES)[number]

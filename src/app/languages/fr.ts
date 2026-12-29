@@ -8,7 +8,8 @@ import type { PluralForms } from '../../shared/language.js'
 export default {
   // On every page
   Back: 'Retour',
-  'Give the dashboard a name or an icon.': 'Donnez un nom ou une icône au tableau de bord.',
+  'Give the dashboard a name or an icon, or a width.':
+    'Donnez un nom, une icône ou une largeur au tableau de bord.',
   'Changed a dashboard': 'Tableau de bord modifié',
   'What you or an agent deletes waits here until you delete it for good.':
     'Ce que vous ou un agent supprimez reste ici jusqu’à sa suppression définitive.',
@@ -26,7 +27,21 @@ export default {
     'Tout s’enregistre au fur et à mesure. Les téléphones ont leur propre disposition.',
   'Drag a widget to move it. Changes save as you go.':
     'Faites glisser un widget pour le déplacer. Tout s’enregistre au fur et à mesure.',
-  'Name and icon': 'Nom et icône',
+  'Layout to arrange': 'Disposition à organiser',
+  'For windows of 2,048 pixels or more. It follows the desktop until you move something here.':
+    'Pour les fenêtres d’au moins 2 048 pixels. Elle suit celle de l’ordinateur tant que vous n’avez rien déplacé ici.',
+  'For windows of 2,048 pixels or more. It no longer follows the desktop, so what you move here changes only this layout.':
+    'Pour les fenêtres d’au moins 2 048 pixels. Elle ne suit plus celle de l’ordinateur. Ce que vous déplacez ici ne change que cette disposition.',
+  'Scroll sideways if it does not all fit.': 'Faites défiler sur le côté si tout ne tient pas.',
+  Phone: 'Téléphone',
+  Desktop: 'Ordinateur',
+  'Wide|layout': 'Écran large',
+  'Name, icon and width': 'Nom, icône et largeur',
+  'Width in a wide window': 'Largeur dans une grande fenêtre',
+  'All of it': 'Toute la fenêtre',
+  Centred: 'Centré',
+  'A centred dashboard keeps its desktop layout, however wide the window is.':
+    'Un tableau de bord centré garde sa disposition d’ordinateur, quelle que soit la largeur de la fenêtre.',
   'Editing {name}': 'Modification de {name}',
   '{count} need you': {
     one: '{count} attend votre réponse',
@@ -1772,6 +1787,10 @@ les clés de vos connexions n’y sont pas.
   'shown|field': 'affichée',
   'modulesOff|field': 'modules désactivés',
   'dashboardOrder|field': 'ordre des tableaux de bord',
+  'placeOrder|field': 'ordre de la barre latérale',
+  'places|field': 'espaces',
+  'wide|field': 'écran large',
+  'width|field': 'largeur',
   'to|field': 'destinataire',
   'style|field': 'style',
   'phone|field': 'téléphone',

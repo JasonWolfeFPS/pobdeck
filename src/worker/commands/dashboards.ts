@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { WIDTHS } from '../../shared/look.js'
 import { arrangeDashboards } from '../../shared/pages.js'
 import { savedIcon } from './icons.js'
 import {
@@ -16,6 +17,8 @@ const MAX_DASHBOARDS = 20
 export const dashboardData = z.object({
   name: z.string().trim().min(1).max(50),
   icon: savedIcon.optional(),
+  // Dashboards saved before there was a choice have none, and are full.
+  width: z.enum(WIDTHS).optional().describe('How much of a wide window it uses. Without it, full.'),
 })
 type DashboardData = z.infer<typeof dashboardData>
 
@@ -29,6 +32,7 @@ export const dashboardType: RecordType<DashboardData> = {
   table: 'dashboards',
   schema: dashboardData,
   title: ({ name }) => name,
+  notSearched: ['$.width'],
   checkRestore: (db, back) =>
     checkRoom(db, dashboardType, { ...DASHBOARD_ROOM, adding: back.length }),
   checkTrash: (db, ids) =>

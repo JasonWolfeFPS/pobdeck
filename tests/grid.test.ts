@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { COLUMNS, fillPage, findSpace, moveTo, settle, type Placed } from '../src/shared/grid.js'
+import {
+  COLUMNS,
+  fillPage,
+  findSpace,
+  moveTo,
+  settle,
+  wideLayout,
+  type Placed,
+} from '../src/shared/grid.js'
 
 const box = (id: string, x: number, y: number, w: number, h: number): Placed => ({ id, x, y, w, h })
 const where = (layout: Placed[]) => Object.fromEntries(layout.map(({ id, x, y }) => [id, [x, y]]))
@@ -36,6 +44,23 @@ it('finds the first gap that is big enough', () => {
   expect(findSpace(layout, { w: 2, h: 2 }, 12)).toEqual({ x: 4, y: 0, w: 2, h: 2 })
   expect(findSpace(layout, { w: 3, h: 2 }, 12)).toEqual({ x: 0, y: 2, w: 3, h: 2 })
   expect(findSpace([], { w: 6, h: 2 }, 4)).toEqual({ x: 0, y: 0, w: 4, h: 2 })
+})
+
+describe('wideLayout', () => {
+  const main = { id: 'main', position: { x: 0, y: 0, w: 8, h: 3 } }
+  const side = { id: 'side', position: { x: 8, y: 0, w: 4, h: 3 } }
+
+  it('is the desktop layout until it is arranged', () => {
+    expect(wideLayout([main, side])).toEqual([box('main', 0, 0, 16, 3), box('side', 16, 0, 8, 3)])
+  })
+
+  it('then keeps what was chosen, and gives others the next free space', () => {
+    const wide = { x: 0, y: 0, w: 10, h: 3 }
+    expect(wideLayout([{ ...main, wide }, side])).toEqual([
+      box('main', 0, 0, 10, 3),
+      box('side', 10, 0, 8, 3),
+    ])
+  })
 })
 
 describe('moveTo', () => {

@@ -13,6 +13,7 @@ interface Widget {
   version: number
   position: Box
   phone: Box
+  wide: Box
 }
 interface Dashboard {
   id: string
@@ -66,6 +67,20 @@ describe('several dashboards', () => {
     await refused('dashboard_edit', target, 400, /name or an icon/)
     await refused('dashboard_edit', { ...target, icon: 'paw-prnt' }, 400, /Similar: paw-print/)
     await refused('dashboard_edit', { ...target, icon: '🐾' }, 400, /no icon called/)
+  })
+
+  it('can be centred, which other changes keep', async () => {
+    const change = (version: number, values: object) =>
+      ok<{ dashboard: { width?: string } }>('dashboard_edit', {
+        action: 'update',
+        id: 'home',
+        version,
+        ...values,
+      })
+    expect((await read())[0]).not.toHaveProperty('width')
+    expect((await change(1, { width: 'centred' })).dashboard).toMatchObject({ width: 'centred' })
+    expect((await change(2, { name: 'House' })).dashboard).toMatchObject({ width: 'centred' })
+    expect((await change(3, { width: 'full' })).dashboard).toMatchObject({ width: 'full' })
   })
 
   it('keeps an icon that Lucide no longer has', async () => {
@@ -145,6 +160,66 @@ describe('several dashboards', () => {
 })
 
 const example = { type: 'text', settings: { text: 'x' } }
+
+describe('the wide layout', () => {
+  const boxes = async (layout: 'position' | 'phone' | 'wide') =>
+    Object.fromEntries(
+      (await read())[0]!.widgets.map(({ title, [layout]: { x, y, w } }) => [title, [x, y, w]]),
+    )
+
+  it('follows the desktop until it is arranged, and then changes neither of the others', async () => {
+    const [a, b] = await addWidgets(['A', 'B'])
+    expect(await boxes('wide')).toEqual({ A: [0, 0, 8], B: [8, 0, 8] })
+    expect((await read())[0]).toMatchObject({ wideArranged: false })
+    const before = [await boxes('position'), await boxes('phone')]
+    const position = { x: 12, y: 0, w: 12, h: 3 }
+    const { widgets, activityId } = await ok<{
+      activityId: string
+      widgets: { id: string; position: Box; wide: Box }[]
+    }>('dashboard_arrange', { layout: 'wide', widgets: [{ id: b!.id, version: 1, position }] })
+    // An older client was told that a position ends at column 12, so the new one is beside it.
+    expect(widgets.find(({ id }) => id === b!.id)).toMatchObject({
+      position: { x: 4, w: 4 },
+      wide: position,
+    })
+    expect([await boxes('position'), await boxes('phone')]).toEqual(before)
+    expect(await boxes('wide')).toEqual({ A: [0, 0, 8], B: [12, 0, 12] })
+    expect((await read())[0]).toMatchObject({ wideArranged: true })
+
+    const top = { x: 0, y: 0, w: 12, h: 2 }
+    const moved = { widgets: [{ id: a!.id, version: 2, position: top }] }
+    const desktop = await ok<{ activityId: string }>('dashboard_arrange', moved)
+    expect(await boxes('wide')).toEqual({ A: [0, 0, 8], B: [12, 0, 12] })
+
+    await ok('undo', { activityId: desktop.activityId })
+    expect(await boxes('position')).toEqual(before[0])
+    await refused('undo', { activityId }, 409, /changed again/)
+  })
+
+  it('says that it follows the desktop again once arranging it is undone', async () => {
+    const arranged = async () =>
+      (await ok<{ dashboards: { wideArranged: boolean }[] }>('deck_overview', {})).dashboards[0]!
+        .wideArranged
+    const [a] = await addWidgets(['A'])
+    // Even the place it had by following the desktop makes it a layout of its own.
+    const position = { x: 0, y: 0, w: 8, h: 3 }
+    const moved = { layout: 'wide', widgets: [{ id: a!.id, version: 1, position }] }
+    const { activityId } = await ok<{ activityId: string }>('dashboard_arrange', moved)
+    expect(await arranged()).toBe(true)
+    await ok('undo', { activityId })
+    expect(await arranged()).toBe(false)
+  })
+
+  it('has 24 columns, and the desktop still has 12', async () => {
+    const [a] = await addWidgets(['A'])
+    const arrange = (layout: string, x: number, w: number) => ({
+      layout,
+      widgets: [{ id: a!.id, version: 1, position: { x, y: 0, w, h: 3 } }],
+    })
+    await refused('dashboard_arrange', arrange('wide', 14, 12), 400, /24 or less/)
+    await refused('dashboard_arrange', arrange('desktop', 12, 12), 400, /12 or less/)
+  })
+})
 
 describe('the phone layout', () => {
   const phone = async () =>

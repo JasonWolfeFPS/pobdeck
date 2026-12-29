@@ -8,7 +8,8 @@ import type { Translation } from '../language.js'
 export default {
   // On every page
   Back: 'Zurück',
-  'Give the dashboard a name or an icon.': 'Gib dem Dashboard einen Namen oder ein Symbol.',
+  'Give the dashboard a name or an icon, or a width.':
+    'Gib dem Dashboard einen Namen, ein Symbol oder eine Breite.',
   'Changed a dashboard': 'Dashboard geändert',
   'What you or an agent deletes waits here until you delete it for good.':
     'Was du oder ein Agent löschst, bleibt hier, bis du es endgültig löschst.',
@@ -26,7 +27,21 @@ export default {
     'Änderungen werden sofort gespeichert. Auf dem Handy gibt es eine eigene Anordnung.',
   'Drag a widget to move it. Changes save as you go.':
     'Ziehe ein Widget, um es zu verschieben. Änderungen werden sofort gespeichert.',
-  'Name and icon': 'Name und Symbol',
+  'Layout to arrange': 'Welche Anordnung',
+  'For windows of 2,048 pixels or more. It follows the desktop until you move something here.':
+    'Für Fenster ab 2.048 Pixeln. Sie folgt der Anordnung am Computer, bis du hier etwas verschiebst.',
+  'For windows of 2,048 pixels or more. It no longer follows the desktop, so what you move here changes only this layout.':
+    'Für Fenster ab 2.048 Pixeln. Sie folgt der Anordnung am Computer nicht mehr. Was du hier verschiebst, ändert nur diese Anordnung.',
+  'Scroll sideways if it does not all fit.': 'Scrolle zur Seite, wenn nicht alles hineinpasst.',
+  Phone: 'Handy',
+  Desktop: 'Computer',
+  'Wide|layout': 'Breit',
+  'Name, icon and width': 'Name, Symbol und Breite',
+  'Width in a wide window': 'Breite in einem breiten Fenster',
+  'All of it': 'Ganzes Fenster',
+  Centred: 'Zentriert',
+  'A centred dashboard keeps its desktop layout, however wide the window is.':
+    'Ein zentriertes Dashboard behält seine Anordnung vom Computer, egal wie breit das Fenster ist.',
   'Editing {name}': '{name} bearbeiten',
   '{count} need you': { one: '{count} braucht dich', other: '{count} brauchen dich' },
   '{count} due': { one: '{count} fällig', other: '{count} fällig' },
@@ -1763,6 +1778,10 @@ addresses and keys of your connections for live data.
   'shown|field': 'sichtbar',
   'modulesOff|field': 'ausgeschaltete Module',
   'dashboardOrder|field': 'Reihenfolge der Dashboards',
+  'placeOrder|field': 'Reihenfolge der Seitenleiste',
+  'places|field': 'Bereiche',
+  'wide|field': 'breites Fenster',
+  'width|field': 'Breite',
   'to|field': 'Empfänger',
   'style|field': 'Stil',
   'phone|field': 'Handy',

@@ -1,10 +1,12 @@
 /**
  * The dashboard's layout rules. The page and the Worker share them, so an agent reads the same
  * positions that the owner sees. Widgets sit on a grid and float upwards until they meet the one
- * above. Desktops and phones each have a layout of their own.
+ * above. Desktops, phones and wide windows each have a layout of their own.
  */
-export type Layout = 'desktop' | 'phone'
-export const COLUMNS = { desktop: 12, phone: 4 } as const
+export const LAYOUTS = ['desktop', 'phone', 'wide'] as const
+export type Layout = (typeof LAYOUTS)[number]
+/** Wide has twice as many as desktop, so that it can start out as the same picture. */
+export const COLUMNS = { desktop: 12, phone: 4, wide: 24 } as const
 export const MIN_SIZE = 2
 export const MAX_HEIGHT = 20
 
@@ -88,6 +90,30 @@ export function phoneLayout(
     y += h
   }
   return placed
+}
+
+/** Whether a dashboard's wide layout is its own. Until then it follows the desktop. */
+export const isWideArranged = (widgets: readonly { wide?: Box | undefined }[]) =>
+  widgets.some(({ wide }) => wide !== undefined)
+
+/**
+ * The layout of a wide window. It is the desktop one until somebody arranges it. After that,
+ * widgets not yet placed there take the next free space, in their desktop order.
+ */
+export function wideLayout(
+  widgets: readonly { id: string; position: Box; wide?: Box | undefined }[],
+): Placed[] {
+  const times = COLUMNS.wide / COLUMNS.desktop
+  const desktop = settle(widgets.map(({ id, position }) => ({ id, ...position }))).map(
+    ({ x, w, ...box }) => ({ ...box, x: x * times, w: w * times }),
+  )
+  const placed = settle(widgets.flatMap(({ id, wide }) => (wide ? [{ id, ...wide }] : [])))
+  if (placed.length === 0) return desktop
+  const chosen = new Set(placed.map(({ id }) => id))
+  for (const { id, w, h } of desktop) {
+    if (!chosen.has(id)) placed.push({ id, ...findSpace(placed, { w, h }, COLUMNS.wide) })
+  }
+  return placed.sort((a, b) => a.y - b.y || a.x - b.x)
 }
 
 /** Heights on the page are measured in these, so a widget can be close to the size of its content. */

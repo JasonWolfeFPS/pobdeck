@@ -2,10 +2,13 @@ import { z } from 'zod'
 import {
   COLUMNS,
   findSpace,
+  isWideArranged,
+  LAYOUTS,
   MAX_HEIGHT,
   MIN_SIZE,
   phoneLayout,
   settle,
+  wideLayout,
   type Layout,
   type Placed,
 } from '../../shared/grid.js'
@@ -42,19 +45,28 @@ const MAX_WIDGETS = 100
 // Every dashboard's widgets are read together.
 const MAX_ALL_WIDGETS = 2000
 
-const position = z
-  .object({
-    x: z
-      .number()
-      .int()
-      .min(0)
-      .max(COLUMNS.desktop - MIN_SIZE)
-      .describe('Column of the left edge.'),
-    y: z.number().int().min(0).max(1000).describe('Row of the top edge.'),
-    w: z.number().int().min(MIN_SIZE).max(COLUMNS.desktop).describe('Width in columns.'),
-    h: z.number().int().min(MIN_SIZE).max(MAX_HEIGHT).describe('Height in rows, about 5rem each.'),
-  })
-  .refine(({ x, w }) => x + w <= COLUMNS.desktop, `x plus w must be ${COLUMNS.desktop} or less.`)
+const boxWithin = (columns: number) =>
+  z
+    .object({
+      x: z
+        .number()
+        .int()
+        .min(0)
+        .max(columns - MIN_SIZE)
+        .describe('Column of the left edge.'),
+      y: z.number().int().min(0).max(1000).describe('Row of the top edge.'),
+      w: z.number().int().min(MIN_SIZE).max(columns).describe('Width in columns.'),
+      h: z
+        .number()
+        .int()
+        .min(MIN_SIZE)
+        .max(MAX_HEIGHT)
+        .describe('Height in rows, about 5rem each.'),
+    })
+    .refine(({ x, w }) => x + w <= columns, `x plus w must be ${columns} or less.`)
+const position = boxWithin(COLUMNS.desktop)
+/** A field of its own wherever a tool returns it, as agents were told that others stop at 12. */
+const widePosition = boxWithin(COLUMNS.wide)
 
 const settings = z.record(z.string(), z.unknown())
 const title = z.string().trim().max(100)
@@ -87,6 +99,11 @@ const widgetData = z.object({
   settings,
   position: position.describe('Its place on a desktop, 12 columns wide.'),
   phone: position.optional().describe('Its place on a phone, 4 columns wide.'),
+  wide: widePosition
+    .optional()
+    .describe(
+      'Its place in a window of 128rem or more, 24 columns wide. Follows its place on a desktop until that layout is arranged.',
+    ),
   // Widgets saved before these existed have none.
   height: height.optional(),
   style: style.optional(),
@@ -196,17 +213,30 @@ function applyLook(
   return next
 }
 
-const layoutOf = (widgets: StoredWidget[], layout: Layout): Placed[] =>
-  layout === 'phone'
-    ? phoneLayout(widgets.map(({ id, data }) => ({ id, ...data })))
-    : settle(widgets.map(({ id, data }) => ({ id, ...data.position })))
+function layoutOf(widgets: StoredWidget[], layout: Layout): Placed[] {
+  const all = widgets.map(({ id, data }) => ({ id, ...data }))
+  if (layout === 'phone') return phoneLayout(all)
+  if (layout === 'wide') return wideLayout(all)
+  return settle(all.map(({ id, position }) => ({ id, ...position })))
+}
+
+const boxesOf = (widgets: StoredWidget[], layout: Layout) =>
+  new Map(layoutOf(widgets, layout).map(({ id, ...box }) => [id, box]))
+
+/** The field of a widget that has its place in each layout. */
+const FIELDS = { desktop: 'position', phone: 'phone', wide: 'wide' } as const
 
 const loadWidgets = (db: D1Database) => listRecords(db, widgetType, 'live', MAX_ALL_WIDGETS)
 
 const loadDashboard = async (db: D1Database, dashboard: string) =>
   (await loadWidgets(db)).filter((widget) => widget.data.dashboard === dashboard)
 
-export const dashboardWithWidgets = dashboardSchema.extend({ widgets: z.array(widgetSchema) })
+export const dashboardWithWidgets = dashboardSchema.extend({
+  wideArranged: z
+    .boolean()
+    .describe('Whether its wide layout has been arranged. Until then, it follows the desktop.'),
+  widgets: z.array(widgetSchema),
+})
 
 export const prepareDeck = (db: D1Database) =>
   [prepareDashboards(db), prepareListRecords(db, widgetType, 'live', MAX_ALL_WIDGETS)] as const
@@ -220,13 +250,16 @@ export function deckFromRows(
   const all = parseRows(widgetType, widgetRows)
   return dashboards.map((dashboard) => {
     const widgets = all.filter((widget) => widget.data.dashboard === dashboard.id)
-    const phone = new Map(layoutOf(widgets, 'phone').map(({ id, ...box }) => [id, box]))
+    const phone = boxesOf(widgets, 'phone')
+    const wide = boxesOf(widgets, 'wide')
     return {
       ...dashboard,
+      wideArranged: isWideArranged(widgets.map(({ data }) => data)),
       widgets: layoutOf(widgets, 'desktop').map(({ id, ...position }) => ({
         ...toWidget(widgets.find((widget) => widget.id === id)!),
         position,
         phone: phone.get(id),
+        wide: wide.get(id),
       })),
     }
   })
@@ -246,7 +279,7 @@ function savePositions(
   layout: Layout,
   heights: ReadonlyMap<string, Height> = new Map(),
 ) {
-  const field = layout === 'phone' ? 'phone' : 'position'
+  const field = FIELDS[layout]
   const versions = new Map(widgets.map(({ id, version }) => [id, version]))
   for (const { id, ...position } of boxes) {
     const widget = widgets.find((candidate) => candidate.id === id)
@@ -309,7 +342,7 @@ export const widgetTypesList = defineRead({
   }),
   output: z.object({
     columns: z
-      .object({ desktop: z.number().int(), phone: z.number().int() })
+      .object({ desktop: z.number().int(), phone: z.number().int(), wide: z.number().int() })
       .describe('How many columns each layout has.'),
     advice: z.array(z.string()).describe('How to make a dashboard that looks good.'),
     types: z.array(
@@ -471,6 +504,7 @@ export const widgetUpdate = defineWrite({
       data.dashboard = dashboard
       data.position = findSpace(layoutOf(others, 'desktop'), data.position, COLUMNS.desktop)
       delete data.phone
+      delete data.wide
     }
     return {
       summary: 'Edited a widget',
@@ -497,20 +531,25 @@ export const dashboardArrange = defineWrite({
   name: 'dashboard_arrange',
   title: 'Move and resize widgets',
   description:
-    'Move or resize widgets on one dashboard as a single change. The desktop layout has 12 columns and the phone layout has 4, and changing one leaves the other alone. Read their positions and versions with deck_overview first, and send only the ones to move. Widgets float upwards to fill gaps, and others move down to make room. On the page, widgets with a fit height take only the space they need, and those below follow.',
+    'Move or resize widgets on one dashboard as a single change. The desktop layout has 12 columns, the phone layout has 4, and the wide layout, for windows of 128rem or more, has 24. Changing one leaves the others alone, except that the wide one follows the desktop until it is first arranged. Read their positions and versions with deck_overview first, and send only the ones to move. Widgets float upwards to fill gaps, and others move down to make room. On the page, widgets with a fit height take only the space they need, and those below follow.',
   input: z.object({
-    layout: z.enum(['desktop', 'phone']).default('desktop'),
+    layout: z.enum(LAYOUTS).default('desktop'),
     widgets: z
-      .array(z.object({ ...target, position, height: height.optional() }))
+      .array(z.object({ ...target, position: widePosition, height: height.optional() }))
       .min(1)
       .max(MAX_WIDGETS),
   }),
   output: z.object({
     widgets: z
-      .array(z.object({ id: z.string(), version: z.number().int(), position }))
-      .describe(
-        'The whole new layout, with the versions to pass if you arrange the other one next.',
-      ),
+      .array(
+        z.object({
+          id: z.string(),
+          version: z.number().int(),
+          position: position.describe('Its place in the layout, or on a desktop if that was wide.'),
+          wide: widePosition.optional().describe('Its place in the layout, if that was wide.'),
+        }),
+      )
+      .describe('The whole new layout, with the versions to pass if you arrange another one next.'),
   }),
   destructive: true,
   async prepare({ layout, widgets: moves }, { db }, draft) {
@@ -518,7 +557,7 @@ export const dashboardArrange = defineWrite({
     if (moves.some(({ position: { x, w } }) => x + w > columns)) {
       throw new CommandError(
         'invalid_input',
-        `On a ${layout}, x plus w must be ${columns} or less.`,
+        `In the ${layout} layout, x plus w must be ${columns} or less.`,
       )
     }
     const { dashboard } = (await findRecord(db, widgetType, moves[0]!.id)).data
@@ -543,13 +582,14 @@ export const dashboardArrange = defineWrite({
     if (draft.isEmpty) {
       throw new CommandError('conflict', 'The widgets are already in those positions.')
     }
+    const desktop = layout === 'wide' ? boxesOf(widgets, 'desktop') : null
     return {
       summary: moves.length === 1 ? 'Moved a widget' : 'Rearranged the dashboard',
       result: {
-        widgets: arranged.map(({ id, ...position }) => ({
+        widgets: arranged.map(({ id, ...box }) => ({
           id,
           version: versions.get(id)!,
-          position,
+          ...(desktop ? { position: desktop.get(id)!, wide: box } : { position: box }),
         })),
       },
     }

@@ -132,9 +132,34 @@
     visibility: hidden;
   }
 
+  /* The page chooses the layout, as one can be arranged in a window that suits another. */
+  .deck-grid[data-layout='desktop'] {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .deck-grid[data-layout='wide'] {
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+  }
+  .deck-canvas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pds-space-4);
+    min-width: 0;
+  }
+  .deck-canvas[data-preview='phone'] {
+    justify-self: center;
+    width: min(100%, 24rem);
+  }
+  /* As wide as the page is in the narrowest window that has this layout. It scrolls sideways. */
+  .deck-canvas[data-preview='wide'] {
+    overflow-x: auto;
+    padding: 2px;
+  }
+  .deck-canvas[data-preview='wide'] > .deck-grid {
+    min-width: 108rem;
+  }
   @media (min-width: 48rem) {
-    .deck-grid {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
+    .deck-app:has(> .deck-canvas[data-width='centred']) {
+      padding-inline: max(var(--pds-space-8), (100% - 112rem) / 2);
     }
     .deck-widget {
       --deck-padding: var(--pds-space-6);
@@ -422,7 +447,7 @@
     .deck-app {
       padding: 0 var(--pds-space-8) var(--pds-space-8);
     }
-    .deck-app:has(> .deck-grid[data-to-edge]) {
+    .deck-app:has(> .deck-canvas > .deck-grid[data-to-edge]) {
       padding-bottom: 0;
       /* The space under the lowest widget must not make the page scroll. */
       overflow-y: clip;
@@ -596,8 +621,10 @@
     font: var(--pds-type-section);
     overflow-wrap: anywhere;
   }
+  /* It wraps before Done would, which is easier to find at the end of the bar. */
   .deck-edit-bar > .pds-hint {
-    margin-inline-start: auto;
+    flex: 1 1 16rem;
+    text-align: end;
     color: var(--pds-foreground);
   }
   @media (min-width: 48rem) {
@@ -616,7 +643,7 @@
       position: static;
     }
     .deck-edit-bar > .pds-hint {
-      margin: 0;
+      text-align: start;
     }
     .deck-edit-done {
       position: fixed;

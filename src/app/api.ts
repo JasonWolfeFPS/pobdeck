@@ -2,7 +2,7 @@ import type { Actor } from './format.js'
 import type { ModuleName, PageChoice } from '../shared/pages.js'
 import type { LabelColour } from '../shared/colours.js'
 import type { Box } from '../shared/grid.js'
-import type { Height, Style } from '../shared/look.js'
+import type { Height, Style, Width } from '../shared/look.js'
 import type { LanguageSetting } from '../shared/language.js'
 import type { Colours, Corners } from '../shared/theme.js'
 import { t, translate } from './language.js'
@@ -44,9 +44,12 @@ export interface DashboardInfo {
   id: string
   name: string
   icon?: string
+  width?: Width
   version: number
 }
 export interface DashboardData extends DashboardInfo {
+  /** False while the wide layout still follows the desktop. */
+  wideArranged: boolean
   widgets: Widget[]
 }
 export interface Widget<Values = Record<string, unknown>> {
@@ -57,6 +60,7 @@ export interface Widget<Values = Record<string, unknown>> {
   dashboard: string
   position: Box
   phone: Box
+  wide: Box
   height: Height
   style: Style
   icon?: string
