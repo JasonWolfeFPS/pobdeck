@@ -55,6 +55,8 @@ Last updated 29 December 2026. The build plans and trial reports that this repla
 - A window of 128rem or more has a third layout, 24 columns wide. That is twice the desktop's 12, so until it is arranged it is the desktop layout to the pixel. With 18 columns, a widget 3 wide would have had no exact place. At 128rem, usually 2,048 pixels, a column is still wide enough beside the side bar, and laptops keep the layout they had. Arranging it once saves a place for every widget, and it then stops following the desktop. `wideArranged` says which of the two it is, to agents and to the hint shown while editing.
 - `dashboard_arrange` gives a wide place in a field of its own, `wide`, because agents were told that `position` ends at column 12.
 - A dashboard can be centred. It then stops at 112rem and keeps the desktop layout, for those with too little on them to fill a wide screen.
+- A dashboard has a display mode at `#its-id/display`, like a note's. It is the same page without what is around it, not another view, so it stays live, its widgets keep what is typed in them, and its layout follows the window. Its buttons fit in the page's margin on all but a phone, so they never cover a widget. They fade when nobody is there, and the tap that shows them again cannot press them.
+- Elsewhere the first dashboard opens in place of one that is gone. In display mode the page says that it is gone, because on a wall another dashboard would pass for the right one.
 - Deleting a dashboard leaves its widgets as they are, so restoring it brings them back.
 - Fun and Corporate are built in, with their values in `tokens.css`. The deck stores which theme is in use, and the colours of custom themes.
 - A custom theme sets eight colours each for light and dark, and round or square corners. Other shades are mixed from these. It is refused if text or buttons would be hard to see. The main colour is used for links, so it needs the contrast of text. A theme from before that rule can still be changed in other ways.
@@ -250,7 +252,7 @@ The button always makes a copy, so a fork is connected to Cloudflare directly, o
 
 - **2,000 notes of 10,000 characters:** on a local copy, a search took about a quarter of a second, and opening a note under a tenth. Typing took 10 to 44 ms a key with 2,000 notes in the sidebar. D1 has a full-text index, but it makes a database harder to export, so it is not used.
 - **Load time:** on a live deck, 0.55 to 0.7 seconds for the page and its first dashboard, and 2.05 the first time after a deployment. Measured before the Notes changes.
-- **Accessibility:** axe found no WCAG 2.2 AA problems it can detect, in light and dark, on a computer and a phone width. This was repeated on every page after the redesign of December 2026, and later that month on places, the side bar's settings and the editor of the wide layout. Nobody has tried it with a screen reader.
+- **Accessibility:** axe found no WCAG 2.2 AA problems it can detect, in light and dark, on a computer and a phone width. This was repeated on every page after the redesign of December 2026, and later that month on places, the side bar's settings, the editor of the wide layout, centred dashboards and display mode. Nobody has tried it with a screen reader.
 - **Security:** a review of the fifth release found no serious problems. The README says what an agent's sign-in can reach. A second review, of the whole deck in December 2026, found no way past the sign-in, no way to run code or reach private addresses, and no secret in a log or an answer.
 - **Weather:** in December 2026 it found towns and read forecasts from Open-Meteo.
 - **Live data:** in December 2026 it read Open-Meteo, GitHub and the US earthquake service, and signed in to a public test service with a token, a password, a key in the address and a key in a header. Home Assistant was only tried with made-up replies in the tests.
@@ -271,7 +273,7 @@ All browser tests were in Chromium.
 - Update a live deck to a release that changes the database.
 - Have French, German and Spanish speakers check the translations.
 - Import a deck's own export, which would make it a backup that can be restored.
-- Check centred dashboards with axe. They have been tried in Chromium.
+- Leave a dashboard in display mode on a real tablet for a day, and see that it stays awake, full screen and signed in.
 - Let Calendar, Habits, Tracker and Pictures be added more than once, as Notes and Tasks can.
 - A way to have the wide layout follow the desktop again, other than undo.
 - A compact layout, and module settings.

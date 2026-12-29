@@ -61,7 +61,7 @@ Everything in these pictures is made up.
 
 ## What it does
 
-- **Dashboards:** choose widgets from a gallery and see them as you set them up. There are widgets for text, lists, numbers, countdowns to a date, charts, links, pictures, embeds and your own HTML, with separate layouts for a desktop, a phone and a wide screen, and custom themes.
+- **Dashboards:** choose widgets from a gallery and see them as you set them up. There are widgets for text, lists, numbers, countdowns to a date, charts, links, pictures, embeds and your own HTML, with separate layouts for a desktop, a phone and a wide screen, a display mode for a screen on the wall, and custom themes.
 - **Places:** one side bar for dashboards and pages, in your own order. Add places of your own, such as your recipes, or the tasks for work.
 - **Notes:** a formatted editor that saves as you type, with tags, links, history, daily notes, templates, a display mode for one screen, and Markdown import and export.
 - **Calendar:** a month, a week or a list, with your own events beside others you follow, such as Google or Outlook.
@@ -415,6 +415,18 @@ The tracked items filter is a row of buttons that narrows every box of tracked i
 A dashboard has a layout for a desktop, 12 columns wide, one for a phone, with 4, and one for windows of 128rem or more, usually 2,048 pixels, with 24. The wide one looks the same as the desktop until you move something in it, and from then on the two are separate. To go back, undo the change in **History**. While you edit on a computer, buttons at the top show each layout, so you can arrange one that does not suit your screen.
 
 If a dashboard is easier to read when it is not stretched, choose **Name, icon and width** while editing it, then **Centred**. It then stops at 112rem, in the middle of the window, and keeps its desktop layout.
+
+### A dashboard on a kitchen screen
+
+The screen button above a dashboard opens it in display mode: the widgets alone, without the side bar or anything to edit them with. It is still live, and what you can press in a widget still works. It uses the layout that suits the screen, and your theme. **Display mode** is in search too.
+
+It fills the screen and keeps it awake where the browser allows that. If the browser refuses, the dashboard still fills the window.
+
+To go back, press Escape, or move the mouse or tap the screen and choose the cross that appears in the top corner. If the browser is showing it full screen, the first Escape may only leave that, and the next one goes back.
+
+The page has its own address, the dashboard's with `/display` after it, such as `https://pobdeck.your-name.workers.dev/#home/display`. Bookmark it on the tablet, or make it the page that the browser starts with. It stays in display mode when it is loaded again, but browsers fill the whole screen only after a press, so choose the button under the cross for that. If the dashboard is deleted, the screen says so instead of showing another one.
+
+The tablet has to be signed in to your deck, and shows a **Sign in** button when that runs out. How long a sign-in lasts is the session duration of your Access application.
 
 ## The side bar and places
 
