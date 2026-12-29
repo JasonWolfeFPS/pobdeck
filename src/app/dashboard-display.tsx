@@ -35,7 +35,7 @@ function useSomebodyHere() {
 }
 
 /**
- * The only controls of a dashboard on display. They are in its margin, and out of sight until
+ * The only controls of a dashboard on display. They are in its corner, and out of sight until
  * somebody moves the mouse, touches the screen or presses Tab.
  */
 export function DisplayControls({

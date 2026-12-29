@@ -1180,6 +1180,11 @@
     box-shadow: var(--pds-shadow-floating);
     transition: opacity var(--pds-motion-normal);
   }
+  /* 44px in every theme, for a finger. */
+  .deck-display-controls > .pds-button {
+    width: calc(var(--pds-space-8) + var(--pds-space-3));
+    min-height: calc(var(--pds-space-8) + var(--pds-space-3));
+  }
   /* Out of sight, they leave what is under them to be pressed. */
   .deck-display-controls:not([data-shown], :has(:focus-visible)) {
     opacity: 0;
@@ -1189,17 +1194,13 @@
     .deck-shell[data-display] > .deck-app {
       padding-block: var(--pds-space-8);
     }
-    /* As wide as the margin, so that they never cover a widget. */
+    /* In the corner, where most of them is in the margin and little of a widget is covered. */
     .deck-display-controls {
       top: 0;
       right: 0;
-      background: none;
-      box-shadow: none;
+      border-radius: 0 0 0 var(--pds-radius-tile);
     }
     .deck-display-controls > .pds-button {
-      width: var(--pds-space-8);
-      height: var(--pds-space-8);
-      min-height: 0;
       /* Inside, as the edge of the window is right beside it. */
       outline-offset: -2px;
     }
