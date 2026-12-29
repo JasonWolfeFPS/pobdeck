@@ -70,6 +70,7 @@ Last updated 29 December 2026. The build plans and trial reports that this repla
 - A countdown counts whole days by the owner's date, not hours. It says Today when the day comes, then counts the days since.
 - Widgets fit their content, because agents cannot see the page and guessed heights badly.
 - A widget that fills the page takes the columns free beside it and the height left in the window, less what is below it. With little height left, it keeps the size it was given. Dragging its corner chooses a size again. This is worked out in the page, so agents still see the size it was given.
+- While a dashboard is arranged, widgets that fit their content are rounded up to whole rows. Afterwards they are not, so a room, line chart or embed beside one would stick out below it by up to a row. It ends level with the tallest one on the same rows instead. Bar charts and custom HTML keep their height, because what they show could be cut off. This is worked out in the page too.
 - A height that the owner chose is kept on phones, where the widget scrolls. Types that always have a fixed height grow there instead, because nobody chose for them to scroll.
 
 ## Notes

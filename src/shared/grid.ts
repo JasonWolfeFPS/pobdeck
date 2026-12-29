@@ -133,6 +133,43 @@ export function stack(boxes: readonly { x: number; w: number; h: number }[]): nu
   })
 }
 
+/**
+ * Widgets that fit their content take less than the rows they are arranged in, so one with a chosen
+ * height would stick out below them. This ends some level with the tallest one that starts and ends
+ * on the same rows. Takes widgets in reading order, with `h` in layout units and `row` and `rows`
+ * as they are arranged. Those with a `least` can be made shorter, but not than that.
+ */
+export function endLevel<
+  Item extends {
+    x: number
+    w: number
+    h: number
+    row: number
+    rows: number
+    fits: boolean
+    least?: number | undefined
+  },
+>(items: readonly Item[]): Item[] {
+  const boxes = items.map((item) => ({ ...item }))
+  for (const [index, box] of boxes.entries()) {
+    if (box.least === undefined) continue
+    // Those above can have been made shorter, so where it starts is worked out each time.
+    const tops = stack(boxes)
+    const beside = boxes.filter(
+      (other, at) =>
+        other.fits &&
+        other.h > 0 &&
+        other.row === box.row &&
+        other.rows === box.rows &&
+        tops[at] === tops[index],
+    )
+    const tallest = Math.max(0, ...beside.map(({ h }) => h))
+    // By a row or more, it is not the rounding that makes them different.
+    if (tallest >= box.least && tallest < box.h && box.h - tallest < UNITS_PER_ROW) box.h = tallest
+  }
+  return boxes
+}
+
 /** A widget that would have less room than this to fill keeps its own height, in layout units. */
 const LEAST_TO_FILL = 3 * UNITS_PER_ROW
 const FAR = 1e6

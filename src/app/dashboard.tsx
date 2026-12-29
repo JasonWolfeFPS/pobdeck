@@ -11,6 +11,7 @@ import {
 } from 'react'
 import {
   COLUMNS,
+  endLevel,
   fillPage,
   MAX_HEIGHT,
   MIN_SIZE,
@@ -22,7 +23,7 @@ import {
   type Layout,
   type Placed,
 } from '../shared/grid.js'
-import { FILL_BOX } from '../shared/look.js'
+import { FILL_BOX, leastLevel } from '../shared/look.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardInfo, type Widget, type WidgetType } from './api.js'
 import { useDeck } from './deck.js'
@@ -164,10 +165,28 @@ export function Dashboard({
     if (widget.height === 'fit') return natural + GAP
     return growsOnPhone(widget) ? Math.max(chosen, natural + GAP) : chosen
   })
+  const levelled = endLevel(
+    widgets.map((widget, index) => {
+      const { x, y, w, h } = current.find(({ id }) => id === widget.id)!
+      return {
+        x,
+        w,
+        h: spans[index]!,
+        row: y,
+        rows: h,
+        fits: widget.height === 'fit',
+        // On a phone, these can grow instead.
+        least:
+          kind !== 'phone' && widget.height === 'fixed'
+            ? leastLevel(widget.type, widget.settings)
+            : undefined,
+      }
+    }),
+  )
   const shown = fillPage(
     widgets.map((widget, index) => ({
       ...widget[field],
-      h: spans[index]!,
+      h: levelled[index]!.h,
       fills: widget.height === 'page',
     })),
     columns,

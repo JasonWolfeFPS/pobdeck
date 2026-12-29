@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   COLUMNS,
+  endLevel,
   fillPage,
   findSpace,
   moveTo,
@@ -8,6 +9,7 @@ import {
   wideLayout,
   type Placed,
 } from '../src/shared/grid.js'
+import { leastLevel } from '../src/shared/look.js'
 
 const box = (id: string, x: number, y: number, w: number, h: number): Placed => ({ id, x, y, w, h })
 const where = (layout: Placed[]) => Object.fromEntries(layout.map(({ id, x, y }) => [id, [x, y]]))
@@ -117,6 +119,52 @@ describe('fillPage', () => {
   it('keeps its own height when little is left, and ignores hidden widgets', () => {
     expect(fill(200, [0, 12, 180], [0, 6, 120, true])[1]).toEqual([0, 12, 120])
     expect(fill(200, [0, 6, 120, true], [6, 6, 0])[0]).toEqual([0, 12, 200])
+  })
+})
+
+describe('endLevel', () => {
+  type Item = [x: number, w: number, h: number, row: number, rows: number, least?: number]
+  /** The heights. One with a least height is a room or a chart, and the rest fit their content. */
+  const heights = (...items: Item[]) =>
+    endLevel(
+      items.map(([x, w, h, row, rows, least]) => ({
+        ...{ x, w, h, row, rows, least },
+        fits: least === undefined,
+      })),
+    ).map(({ h }) => h)
+
+  it('ends level with the tallest widget on the same rows', () => {
+    expect(heights([0, 8, 94, 0, 5], [8, 4, 100, 0, 5, 77])).toEqual([94, 94])
+    expect(heights([0, 4, 85, 0, 5], [4, 4, 100, 0, 5, 77], [8, 4, 94, 0, 5])).toEqual([85, 94, 94])
+  })
+
+  it('does the same further down, once those above are level', () => {
+    expect(
+      heights([0, 8, 94, 0, 5], [8, 4, 100, 0, 5, 77], [0, 8, 90, 5, 5], [8, 4, 100, 5, 5, 77]),
+    ).toEqual([94, 94, 90, 90])
+  })
+
+  it('keeps the chosen height beside other rows, and when it needs it', () => {
+    expect(heights([0, 8, 74, 0, 4], [8, 4, 100, 0, 5, 77])[1]).toBe(100)
+    expect(heights([0, 8, 0, 0, 5], [8, 4, 100, 0, 5, 77])[1]).toBe(100)
+    expect(heights([0, 8, 70, 0, 4], [8, 4, 80, 0, 4, 77])[1]).toBe(80)
+    // Starts lower on the page, although it is on the same row.
+    expect(
+      heights([0, 8, 85, 0, 5], [8, 4, 95, 0, 5], [0, 8, 94, 5, 5], [8, 4, 100, 5, 5, 77])[3],
+    ).toBe(100)
+  })
+
+  it('is only for what can be shorter without being cut off', () => {
+    expect(leastLevel('room', {})).toBe(77)
+    expect(leastLevel('chart', { kind: 'line' })).toBe(61)
+    expect(leastLevel('chart', { kind: 'bar' })).toBeUndefined()
+    expect(leastLevel('live_chart', { kind: 'bar' })).toBeUndefined()
+    expect(leastLevel('html', {})).toBeUndefined()
+    expect(leastLevel('tasks', {})).toBeUndefined()
+  })
+
+  it('leaves one alone that is only a guess at its height', () => {
+    expect(heights([0, 8, 30, 0, 5], [8, 4, 100, 0, 5, 77])[1]).toBe(100)
   })
 })
 
