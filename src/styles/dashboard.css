@@ -153,6 +153,9 @@
   .deck-canvas[data-preview='wide'] {
     overflow-x: auto;
     padding: 2px;
+    /* What scrolls is cut off at its edge, so the tools above the top row need to be inside it. */
+    margin-top: calc(-1 * var(--pds-space-4));
+    padding-top: calc(var(--pds-space-4) + 2px);
   }
   .deck-canvas[data-preview='wide'] > .deck-grid {
     min-width: 108rem;
