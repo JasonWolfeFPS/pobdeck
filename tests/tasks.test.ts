@@ -278,8 +278,20 @@ describe('columns and categories', () => {
       id: 'doing',
       version: 1,
     })
-    await ok('task_board_edit', { kind: 'category', action: 'delete', id: category.id, version: 1 })
+    const { id } = category
+    const gone = await ok<{ activityId: string }>('task_board_edit', {
+      kind: 'category',
+      action: 'delete',
+      id,
+      version: 1,
+    })
     expect((await list()).tasks[0]).toMatchObject({ column: 'todo', category: null })
+    await ok('undo', { activityId: gone.activityId })
+    expect((await list()).tasks[0]).toMatchObject({ category: id })
+    await ok('task_board_edit', { kind: 'category', action: 'delete', id, version: 3 })
+    await ok('trash_restore', { type: 'task category', id })
+    expect((await list()).tasks[0]).toMatchObject({ category: id })
+    await ok('task_board_edit', { kind: 'category', action: 'delete', id, version: 5 })
     await ok('undo', { activityId: column.activityId })
     expect((await list()).tasks[0]).toMatchObject({ column: 'doing' })
     expect(await titles({ category: category.id })).toEqual([])

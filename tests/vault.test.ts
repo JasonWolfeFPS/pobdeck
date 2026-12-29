@@ -189,7 +189,7 @@ describe('daily notes and templates', () => {
 
   it('starts a day again if its note was deleted', async () => {
     await add({ daily: '2026-12-22', text: 'Old' })
-    await ok('notes_organise', { action: 'delete', notes: ['daily-2026-12-22'] })
+    await ok('notes_organise', { action: 'delete', notes: [`daily-2026-12-22@1`] })
     const note = await add({ daily: '2026-12-22', text: 'New' })
     expect(note).toMatchObject({ version: 3, text: 'New' })
   })

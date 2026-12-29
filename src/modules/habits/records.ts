@@ -75,9 +75,10 @@ export const checkInType: RecordType<CheckInData> = {
   title: ({ name, date, count }) => `${name}, ${date}: ${count}`,
   notSearched: ['$'],
   belongsTo: { types: ['habit'], id: () => `data ->> 'habit'`, of: ({ habit }) => habit },
-  async checkRestore(db, back) {
-    const habits = [...new Set(back.map(({ data }) => data.habit))]
-    if ((await findRecords(db, habitType, habits)).some(({ deletedAt }) => deletedAt !== null)) {
+  async checkRestore(db, back, draft) {
+    const ids = [...new Set(back.map(({ data }) => data.habit))]
+    const habits = draft.after(habitType, await findRecords(db, habitType, ids))
+    if (habits.some(({ deletedAt }) => deletedAt !== null)) {
       throw new CommandError('conflict', 'Its habit is in the trash. Restore that first.')
     }
   },

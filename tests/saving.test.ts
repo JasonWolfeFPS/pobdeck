@@ -259,6 +259,19 @@ describe('saving while writing', () => {
     })
   })
 
+  it('follows the version that tagging makes, and not one that hides a change', () => {
+    const { deck, open } = fakeDeck()
+    const session = open()
+    const { version } = session.getState().saved!
+    session.organised(version + 1)
+    expect(session.getState()).toMatchObject({ status: 'saved', saved: { version: version + 1 } })
+    session.organised(version + 3)
+    expect(session.getState().saved!.version).toBe(version + 1)
+    deck.edit({ text: 'Skipped' })
+    session.receive(deck.edit({ text: 'Theirs' }))
+    expect(session.getState().mine.text).toBe('Theirs')
+  })
+
   it('saves nothing over a clash until the owner chooses', async () => {
     const { deck, open } = fakeDeck({ title: 'Old' })
     const session = open()

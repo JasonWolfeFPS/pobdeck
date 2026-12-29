@@ -187,6 +187,14 @@ export class NoteSession {
     this.#announce()
   }
 
+  /** The owner tagged or moved it, which made this version. Its words are the same. */
+  organised(version: number) {
+    // Any other version means that someone else changed it as well, and that is still to be read.
+    if (this.#saved?.version !== version - 1) return
+    this.#saved = { ...this.#saved, version }
+    this.#announce()
+  }
+
   /** Lets go of what was typed, once it is kept somewhere else. */
   discard() {
     this.#mine = this.#saved ? contentOf(this.#saved) : { ...EMPTY }

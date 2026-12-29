@@ -7,6 +7,7 @@ import { CommandError } from './commands/errors.js'
 import { readSettings } from './commands/settings.js'
 import type { DeckEnv } from './env.js'
 import { moduleOfCommand } from './registry.js'
+import { forResults } from './tool-schemas.js'
 
 /**
  * Newer clients name themselves on every request. Older ones do so only when they connect,
@@ -35,7 +36,12 @@ export async function handleMcp(
 
   const handler = createMcpHandler(
     () => {
-      const server = new McpServer({ name: 'pobdeck', title: 'BotDeck', version })
+      const server = new McpServer(
+        { name: 'pobdeck', title: 'BotDeck', version },
+        // Nothing here stays connected to say that the tools have changed, so do not promise it.
+        // A client that believed it could keep an old list for good.
+        { capabilities: { tools: { listChanged: false } } },
+      )
       for (const command of offered) {
         server.registerTool(
           command.name,
@@ -43,7 +49,7 @@ export async function handleMcp(
             title: command.title,
             description: command.description,
             inputSchema: command.input,
-            outputSchema: command.output,
+            outputSchema: forResults(command.output),
             annotations: {
               readOnlyHint: command.access === 'read',
               destructiveHint: command.access === 'write' && command.destructive,

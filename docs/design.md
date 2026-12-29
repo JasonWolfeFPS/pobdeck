@@ -261,4 +261,4 @@ All browser tests were in Chromium.
 - Update a live deck to a release that changes the database.
 - Have French, German and Spanish speakers check the translations.
 - Import a deck's own export, which would make it a backup that can be restored.
-- A compact layout, module settings, and switching a module off.
+- A compact layout, and module settings.

@@ -59,7 +59,10 @@ function WidgetNote({ note }: { note: Note }) {
   }
   const remove = () =>
     run(async () => {
-      await runCommand('notes_organise', { action: 'delete', notes: [note.id] })
+      await runCommand('notes_organise', {
+        action: 'delete',
+        notes: [`${note.id}@${note.version}`],
+      })
       await refresh()
     })
 

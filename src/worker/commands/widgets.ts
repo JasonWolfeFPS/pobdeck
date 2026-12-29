@@ -115,22 +115,32 @@ export const widgetType: RecordType<WidgetData> = {
   ],
   visible: `${DASHBOARD_ID} IN (SELECT id FROM dashboards WHERE deleted_at IS NULL)`,
   belongsTo: { types: ['dashboard'], id: () => DASHBOARD_ID, of: ({ dashboard }) => dashboard },
-  async checkRestore(db, back) {
+  needsRoom: (now, before) => sizeOf(before.settings) > sizeOf(now.settings),
+  async checkRestore(db, back, draft) {
     const groups = Map.groupBy(back, ({ data }) => data.dashboard)
     const [dashboards, widgets] = await Promise.all([
       findRecords(db, dashboardType, [...groups.keys()]),
       loadWidgets(db),
     ])
-    for (const { id, deletedAt } of dashboards) {
+    const mine = new Map(widgets.map((widget) => [widget.id, widget]))
+    const others = widgets.filter(({ id }) => !back.some((widget) => widget.id === id))
+    for (const { id, deletedAt } of draft.after(dashboardType, dashboards)) {
       if (deletedAt !== null) {
         throw new CommandError('conflict', 'Its dashboard is in the trash. Restore that first.')
       }
-      const there = widgets.filter(({ data }) => data.dashboard === id).length
+      const there = others.filter(({ data }) => data.dashboard === id).length
       if (there + groups.get(id)!.length > MAX_WIDGETS) {
         throw new CommandError('conflict', `A dashboard holds up to ${MAX_WIDGETS} widgets.`)
       }
     }
-    await checkSize(db, sizeOf(back.map(({ data }) => data.settings)))
+    const adding = back.map(({ id, data }) => {
+      const live = mine.get(id)
+      return sizeOf(data.settings) - (live ? sizeOf(live.data.settings) : 0)
+    })
+    await checkSize(
+      db,
+      adding.reduce((sum, size) => sum + size, 0),
+    )
   },
 }
 

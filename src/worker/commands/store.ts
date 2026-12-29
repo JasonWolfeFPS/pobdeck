@@ -62,8 +62,13 @@ export interface RecordType<Data extends object = object> {
   checkAgent?(before: StoredRecord<Data> | null, after: StoredRecord<Data>): void
   /** What undoing a change goes back to, if some of it must stay as it is now. */
   undone?(now: Data, before: Data): Data
-  /** Refuses to bring these back, all in one change, if they have nowhere to go. */
-  checkRestore?(db: D1Database, back: StoredRecord<Data>[]): Promise<void>
+  /**
+   * Refuses to bring these back, all in one change, if they have nowhere to go. `draft` has the rest
+   * of the change, which may bring back what they belong to.
+   */
+  checkRestore?(db: D1Database, back: StoredRecord<Data>[], draft: Draft): Promise<void>
+  /** Whether undoing an edit needs the same check, as when it opens a finished task again. */
+  needsRoom?(now: Data, before: Data): boolean
   /** Refuses to move these live records to the trash, all in one change, if some must stay. */
   checkTrash?(db: D1Database, ids: string[]): Promise<void>
 }
@@ -415,6 +420,16 @@ export class Draft {
       .map(({ type, after }) => ({ type: type.name, id: after.id }))
   }
 
+  /** These as they will be after this change. */
+  after(type: { name: string }, records: StoredRecord[]): StoredRecord[] {
+    return records.map(
+      (record) =>
+        this.#changes.find(
+          (change) => change.type.name === type.name && change.after.id === record.id,
+        )?.after ?? record,
+    )
+  }
+
   has(type: { name: string }, id: string): boolean {
     return this.#changes.some((change) => change.type.name === type.name && change.after.id === id)
   }
@@ -709,3 +724,18 @@ function writeRecord(db: D1Database, { type, before, after }: Change): D1Prepare
       JSON.stringify(after.createdBy),
     )
 }
+
+/**
+ * Splits an id sent as `id@version`. Agents keep the list of tools they read, sometimes for months,
+ * so a version that a tool starts to need goes here and not in a new setting they cannot see.
+ */
+export function readTarget(text: string): { id: string; version: number | undefined } {
+  const [, id, version] = /^(.+)@(\d{1,9})$/.exec(text) ?? []
+  return id === undefined ? { id: text, version: undefined } : { id, version: Number(version) }
+}
+
+export const needVersion = (id: string, readWith: string) =>
+  new CommandError(
+    'invalid_input',
+    `Nothing was saved. Put the version you last read after the id, such as ${id}@3. ${readWith} gives the versions.`,
+  )

@@ -57,6 +57,18 @@ describe('a new deck', () => {
   })
 })
 
+describe('undoing the examples', () => {
+  it('can itself be undone, though some belong to others', async () => {
+    const { activityId } = await fill()
+    const before = await read()
+    const undone = await ok<{ activityId: string }>('undo', { activityId })
+    await ok('undo', { activityId: undone.activityId })
+    const deck = await read()
+    expect(idsOf(deck)).toEqual(idsOf(before))
+    expect(deck.modules.habits.dueToday).toMatchObject([{ streak: 9 }, { done: true }])
+  })
+})
+
 describe('a deck in use', () => {
   it('never gets examples, even if everything on it has been deleted', async () => {
     const { tasks } = await ok<any>('tasks_add', { tasks: [{ title: 'Mine' }] })

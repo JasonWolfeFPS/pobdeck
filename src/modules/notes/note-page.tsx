@@ -27,7 +27,7 @@ import { NoteHistory } from './note-history.js'
 import { addressOf, pagesAround, type Note, type Page, type Tag, type Template } from './notes.js'
 import { ParentPicker } from './parent-picker.js'
 import type { NoteSession } from './saving.js'
-import { useSession, useSessionState } from './session.js'
+import { useSession, useSessionState, whenOrganised } from './session.js'
 import { PageLink } from './page-link.js'
 import { openNew } from './sidebar.js'
 import { NoteTags, useOrganise } from './tags-input.js'
@@ -135,9 +135,12 @@ function OpenNote({
 
   const remove = () =>
     run(async () => {
+      await whenOrganised()
       await session.save()
-      if (session.getState().saved) {
-        await runCommand('notes_organise', { action: 'delete', notes: [id] })
+      const { saved } = session.getState()
+      if (saved) {
+        const notes = [`${id}@${saved.version}`]
+        await runCommand('notes_organise', { action: 'delete', notes })
       }
       // Only now, because if that failed then the words are still wanted.
       session.discard()

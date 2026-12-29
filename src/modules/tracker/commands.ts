@@ -41,6 +41,7 @@ export const itemType: RecordType<ItemData> = {
   schema: itemData,
   title: ({ title }) => title,
   notSearched: ['$.status', '$.doneAt', '$.url'],
+  needsRoom: (now, before) => now.status === 'done' && before.status !== 'done',
   checkRestore: (db, back) =>
     checkRoom(db, itemType, {
       adding: back.filter(({ data }) => data.status !== 'done').length,

@@ -64,13 +64,13 @@ export const commentType: RecordType<CommentData> = {
       throw new CommandError('conflict', 'Only the owner can ask for this again, on the page.')
     }
   },
-  async checkRestore(db, back) {
+  async checkRestore(db, back, draft) {
     const groups = Map.groupBy(back, ({ data }) => data.type)
     await Promise.all(
       [...groups].map(async ([name, group]) => {
-        const items = await findRecords(db, typeOf(name), [
-          ...new Set(group.map(({ data }) => data.item)),
-        ])
+        const type = typeOf(name)
+        const ids = [...new Set(group.map(({ data }) => data.item))]
+        const items = draft.after(type, await findRecords(db, type, ids))
         if (items.some(({ deletedAt }) => deletedAt !== null)) {
           throw new CommandError(
             'conflict',

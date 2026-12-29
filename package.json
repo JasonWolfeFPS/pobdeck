@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "npm run db:gather && npm run db:migrate:local && vite",
     "build": "vite build",
+    "tools:release": "node scripts/release-tools.mjs",
     "room:update": "node scripts/update-room.mjs",
     "icons": "node scripts/gather-icons.ts",
     "types": "wrangler types",

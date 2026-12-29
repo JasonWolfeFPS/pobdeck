@@ -7,7 +7,7 @@ import { useDeck } from '../../app/deck.js'
 import { ColourLabel } from '../../app/fields.js'
 import { viewOf, type Tag } from './notes.js'
 import type { NoteSession } from './saving.js'
-import { useSessionState } from './session.js'
+import { tellSessions, useSessionState } from './session.js'
 
 /** Changes notes without changing their words, then shows the result everywhere. */
 export function useOrganise() {
@@ -15,7 +15,13 @@ export function useOrganise() {
   const { busy, error, run } = useAction()
   const organise = (notes: string[], changes: object) =>
     run(async () => {
-      await runCommand('notes_organise', { action: 'change', notes, ...changes })
+      const change = runCommand<{ notes?: { id: string; version: number }[] }>('notes_organise', {
+        action: 'change',
+        notes,
+        ...changes,
+      })
+      await tellSessions(change)
+      await change
       await refresh()
     })
   return { busy, error, organise }

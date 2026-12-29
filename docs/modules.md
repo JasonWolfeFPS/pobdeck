@@ -1,6 +1,6 @@
 # Modules
 
-A module is a folder in `src/modules`. The build finds it, so adding one needs no changes elsewhere, apart from [the name of a screen](#screens).
+A module is a folder in `src/modules`. The build finds it, so adding one needs no changes elsewhere, apart from its name in `src/shared/pages.ts`: in `PAGES` if it has [a screen](#screens), and in `SWITCHES` if not, so that [it can be turned off](#turning-a-module-off).
 
 | File               | Purpose                                                                                                                                                                                                                                                                             |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -9,7 +9,7 @@ A module is a folder in `src/modules`. The build finds it, so adding one needs n
 | `gallery.tsx`      | Shows the owner each widget type where they choose one. See [The widget gallery](#the-widget-gallery).                                                                                                                                                                              |
 | `migrations/*.sql` | Creates the module's tables. Optional.                                                                                                                                                                                                                                              |
 
-`src/modules/deck` has widgets only. `src/modules/notes` has its own records and commands too. `src/modules/tasks`, `src/modules/habits`, `src/modules/tracker`, `src/modules/calendar` and `src/modules/images` also have a screen. Everything that `ui.tsx` imports is in the page's first download, so import only what widgets need. Load pages with `lazyScreen`, and dialogs and setting editors with `lazyView`, both from `src/app/lazy.tsx`. Put a dialog that a widget opens in a `LazyDialog`, so that a failed download can be tried again. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
+`src/modules/deck` has widgets only. `src/modules/live` has its own records and commands too. `src/modules/notes`, `src/modules/tasks`, `src/modules/habits`, `src/modules/tracker`, `src/modules/calendar` and `src/modules/images` also have a screen. Everything that `ui.tsx` imports is in the page's first download, so import only what widgets need. Load pages with `lazyScreen`, and dialogs and setting editors with `lazyView`, both from `src/app/lazy.tsx`. Put a dialog that a widget opens in a `LazyDialog`, so that a failed download can be tried again. Browser files must end in `.tsx`, because the Worker's type check includes every `.ts` file in a module. The contract is `DeckModule` in `src/worker/modules.ts`.
 
 ## Commands
 
@@ -22,6 +22,8 @@ Give each record type a table with the same columns as `notes` in `migrations/00
 D1 limits how many queries one request can make, to 50 on the free plan. A [batch counts as one](https://developers.cloudflare.com/d1/platform/limits/). Read several records with `findRecords`, not one at a time. `arrange` changes the order of records that have an `order`.
 
 For a record with a file, set `hasFile` on its type and call `draft.attach` when creating it. The file is served at `/files/<table>/<id>`, and is deleted when the record is deleted for good. Set `maxBytes` on the command if the page sends more than 64 KB.
+
+Agents keep the list of tools they read, and nobody can tell them all to reload it, so a tool must go on taking what it took before. Add optional settings, and never remove or rename one, make one needed, or narrow what it takes. If a tool starts to need something, let its refusal say what to send, in a form that the old settings can carry, as `readTarget` does with `id@version`. `npm test` compares every tool with the last release. After changing the version in `package.json`, run `npm run tools:release` to remember its tools.
 
 To keep the list of tools short, use one command with an `action` for adding, changing and deleting. `editTarget` and `needTarget` in `src/worker/commands/edit.ts` help with that. Use `orNull` for a value that can be none, because some agents send an empty string.
 
@@ -70,7 +72,7 @@ The page can be translated. Wrap its own words in `t` from `src/app/language.tsx
 Some words come from the Worker, which always writes English. The page looks up their translation when it shows them:
 
 - **Widgets:** the titles, descriptions and labels in `module.ts`. For a second meaning of a setting's title or label, use a key ending in `|setting`, as in `Open|setting`.
-- **Summaries in the activity log:** write each in full, with at most one number, as in `counted(count, 'Added a task', `Added ${count} tasks`)`. The key has `{count}` in place of the number.
+- **Summaries in the activity log:** write each in full, with at most one number, as in `counted(count, 'Added a task', 'Added {count} tasks')`.
 - **Field names in the history:** the key is the field's name and `|field`, as in `due|field`.
 
 The code compiles without these. Tests find missing words for widgets and field names, but not for summaries or errors, so look at those in another language.
@@ -133,4 +135,4 @@ Once a migration is committed, add a new one instead of changing it. The build f
 
 ## Not in the contract yet
 
-Module settings and switching a module off. Tasks needed neither, because its columns and categories are records.
+Module settings. Tasks did not need any, because its columns and categories are records.

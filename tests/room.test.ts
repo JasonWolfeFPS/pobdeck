@@ -106,6 +106,21 @@ describe('the room', () => {
     expect(data.settings.character).toContain('coat trim')
   })
 
+  it('does not send agents the file back when they add or change the widget', async () => {
+    const said = (name: string, result: Record<string, unknown>) =>
+      JSON.stringify(commands.find((each) => each.name === name)!.forAgents!(result))
+    const settings = { character: fox }
+    const added = await ok<Added & Record<string, unknown>>('widgets_add', {
+      widgets: [{ type: 'room', settings }],
+    })
+    const { id, version } = added.widgets[0]!
+    const updated = await ok<Record<string, unknown>>('widget_update', { id, version, settings })
+    for (const answer of [said('widgets_add', added), said('widget_update', updated)]) {
+      expect(answer).toContain('Fox. For the whole file')
+      expect(answer).not.toContain('coat trim')
+    }
+  })
+
   it('leaves the file out of search', async () => {
     await add({ character: fox })
     expect(await (await command('search', { query: 'raincoat' })).json()).toMatchObject({

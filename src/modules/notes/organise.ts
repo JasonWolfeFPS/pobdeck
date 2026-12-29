@@ -6,7 +6,13 @@ import { LABEL_COLOURS } from '../../shared/colours.js'
 import { defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { orNull } from '../../worker/commands/nullable.js'
-import { findExisting, findRecords, type Draft } from '../../worker/commands/store.js'
+import {
+  findExisting,
+  findRecords,
+  type Draft,
+  needVersion,
+  readTarget,
+} from '../../worker/commands/store.js'
 import {
   checkPlace,
   NOTE,
@@ -41,7 +47,7 @@ export const notesOrganise = defineWrite({
   name: 'notes_organise',
   title: 'Tag, move, archive or delete notes',
   description:
-    'Organise several notes at once without changing their words. change adds and removes tags, moves, reorders, archives or favourites them, or makes one a template. delete moves them to the trash, with any pages inside them. edit_tag renames, moves or recolours a tag on every note that has it, or adds one. delete_tag deletes a tag and those inside it, and keeps the notes. One undo reverses it all.',
+    'Organise several notes at once without changing their words. change adds and removes tags, moves, reorders, archives or favourites them, or makes one a template. delete moves them to the trash, with any pages inside them, and needs the version last read of each, as id@version. edit_tag renames, moves or recolours a tag on every note that has it, or adds one. delete_tag deletes a tag and those inside it, and keeps the notes. One undo reverses it all.',
   input: z.object({
     action: z.enum(['change', 'delete', 'edit_tag', 'delete_tag']),
     notes: z
@@ -49,7 +55,9 @@ export const notesOrganise = defineWrite({
       .min(1)
       .max(MAX_NOTES)
       .optional()
-      .describe('Ids of the notes, for change and delete.'),
+      .describe(
+        'Ids of the notes, for change and delete. To delete, put the version you last read after each id, such as id@3. A change needs none, as it keeps what others have changed.',
+      ),
     addTags: z
       .array(tagPath)
       .max(MAX_TAGS_EACH)
@@ -109,9 +117,14 @@ export const notesOrganise = defineWrite({
     }
 
     if (!given) throw new CommandError('invalid_input', 'Say which notes.')
-    const ids = [...new Set(given)]
+    const versions = new Map(given.map(readTarget).map(({ id, version }) => [id, version]))
+    const ids = [...versions.keys()]
     const [records, pages] = await Promise.all([findRecords(db, NOTE, ids), readPages(db, tags)])
-    for (const record of records) draft.check(NOTE, record, record.version)
+    for (const record of records) {
+      const version = versions.get(record.id)
+      if (action === 'delete' && version === undefined) throw needVersion(record.id, 'notes_list')
+      draft.check(NOTE, record, version ?? record.version)
+    }
 
     if (action === 'delete') {
       const all = withInside(pages, ids)

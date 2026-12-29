@@ -61,7 +61,7 @@ export const trashRestore = defineWrite({
       throw new CommandError('conflict', 'This {type} is not in the trash.', { type: name })
     }
     const after = draft.set(type, before, { data: before.data, deletedAt: null })
-    await type.checkRestore?.(db, [after])
+    await type.checkRestore?.(db, [after], draft)
     if (type.nested) await checkNesting(db, type, [after])
     return { summary: `Restored a ${name}`, result: { type: name, id, version: after.version } }
   },

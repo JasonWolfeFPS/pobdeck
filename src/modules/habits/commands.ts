@@ -12,6 +12,8 @@ import {
   findRecord,
   findRecords,
   recordFields,
+  needVersion,
+  readTarget,
 } from '../../worker/commands/store.js'
 import {
   checkInId,
@@ -266,7 +268,7 @@ export const habitsCheckIn = defineWrite({
   name: 'habits_check_in',
   title: 'Check in to habits',
   description:
-    'Record doing one or more habits, today or on an earlier day, as a single change. Each sets the total for that day instead of adding to it, so sending the same one twice is safe. To add one more, read today’s count with habits_list and send one higher. Send count 0 to clear a day. A habit whose streak reaches 30 days becomes established, and is then checked every two weeks. When habits_list says checkDue, ask the owner if it is on track and send onTrack: true or false on its own. False goes back to following it each day or week.',
+    'Record doing one or more habits, today or on an earlier day, as a single change. Each sets the total for that day instead of adding to it, so sending the same one twice is safe. To add one more, read today’s count with habits_list and send one higher. Send count 0 to clear a day. A habit whose streak reaches 30 days becomes established, and is then checked every two weeks. When habits_list says checkDue, ask the owner if it is on track and send onTrack: true or false on its own, with the version you last read after the habit’s id, such as id@3. False goes back to following it each day or week.',
   input: z.object({
     checkIns: z
       .array(
@@ -291,7 +293,11 @@ export const habitsCheckIn = defineWrite({
   }),
   output: z.object({ habits: z.array(progressSchema) }),
   destructive: true,
-  async prepare({ checkIns }, { db, now }, draft) {
+  async prepare({ checkIns: given }, { db, now }, draft) {
+    const checkIns = given.map((each) => {
+      const { id, version } = readTarget(each.habit)
+      return { ...each, habit: id, version }
+    })
     const ids = [...new Set(checkIns.map(({ habit }) => habit))]
     const [today, records] = await Promise.all([
       readToday(db, now),
@@ -304,12 +310,14 @@ export const habitsCheckIn = defineWrite({
     if (new Set(answers.map(({ habit }) => habit)).size < answers.length) {
       throw new CommandError('invalid_input', 'Say once for each habit if it is on track.')
     }
-    for (const { habit, date, count, onTrack } of answers) {
+    for (const { habit, date, count, onTrack, version } of answers) {
       const record = habits.get(habit)!
       const { name, established } = record.data
       if (date !== undefined || count !== undefined) {
         throw new CommandError('invalid_input', 'Send onTrack without a date or count.')
       }
+      if (version === undefined) throw needVersion(habit, 'habits_list')
+      draft.check(habitType, record, version)
       if (!established) {
         throw new CommandError(
           'conflict',

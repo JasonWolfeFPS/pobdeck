@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { contrast } from '../src/shared/theme.js'
+import { MAX_THEMES } from '../src/worker/commands/themes.js'
 import { ok, refused, testEnv } from './helpers.js'
 
 const light = {
@@ -180,6 +181,28 @@ describe('themes', () => {
       )
     },
   )
+
+  it('are deleted and restored when nothing uses them, up to the limit', async () => {
+    const edit = (input: object) => ok<{ theme: Theme; activityId: string }>('theme_edit', input)
+    const { id } = (await edit({ action: 'add', ...forest })).theme
+    const all = async () => (await ok<{ themes: Theme[] }>('themes_list', {})).themes
+    const isThere = async () => (await all()).some((theme) => theme.id === id)
+    await refused('theme_edit', { action: 'delete', id, version: 2 }, 409, /version 1/)
+    const { activityId } = await edit({ action: 'delete', id, version: 1 })
+    expect(await isThere()).toBe(false)
+    await ok('undo', { activityId })
+    expect(await isThere()).toBe(true)
+    await edit({ action: 'delete', id, version: 3 })
+
+    let last = ''
+    for (let count = 0; count < MAX_THEMES; count++) {
+      last = (await edit({ action: 'add', ...forest })).theme.id
+    }
+    await refused('trash_restore', { type: 'theme', id }, 409, /holds up to/)
+    await edit({ action: 'delete', id: last, version: 1 })
+    await ok('trash_restore', { type: 'theme', id })
+    expect(await isThere()).toBe(true)
+  })
 
   it('cannot be deleted while in use, and Fun takes over if one goes', async () => {
     const added = await ok<{ theme: Theme; activityId: string }>('theme_edit', {

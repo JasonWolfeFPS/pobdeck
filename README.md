@@ -605,47 +605,47 @@ It needs a connection to open. If you lose it while writing a note, your words a
 
 ## MCP tools
 
-| Tool                | What it does                                                                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `deck_overview`     | Reads every dashboard, recent notes, tasks due soon, today's habits, tracked items, comments that wait, trash count, settings and theme |
-| `dashboard_edit`    | Adds, renames or deletes a dashboard, or clears the examples of a new deck                                                              |
-| `search`            | Finds anything on the deck that contains the words given                                                                                |
-| `record_read`       | Reads the whole of one item, with its comments                                                                                          |
-| `widget_types`      | Lists the kinds of widget and the settings each takes, with advice on layout. With `type`, gives one kind and any guide to it           |
-| `widgets_add`       | Adds one or more widgets                                                                                                                |
-| `widget_update`     | Changes a widget's title, settings or look, or moves it to another dashboard                                                            |
-| `widget_delete`     | Moves a widget to the trash                                                                                                             |
-| `dashboard_arrange` | Moves and resizes widgets, on the desktop or phone layout                                                                               |
-| `notes_list`        | Reads recent notes, one note with its blocks, or the titles, tags and templates of all of them                                          |
-| `notes_add`         | Adds a note, or a day's note, with an optional title, icon, cover, tags, template and the note it is inside                             |
-| `notes_update`      | Changes a note, all at once or single blocks of it, or moves it                                                                         |
-| `notes_organise`    | Tags, moves, orders, archives or deletes several notes at once, edits tags and sets templates                                           |
-| `tasks_list`        | Reads tasks, with the board's columns, the categories, counts and today's date                                                          |
-| `tasks_add`         | Adds one or more tasks                                                                                                                  |
-| `tasks_update`      | Edits, moves, completes or reopens one or more tasks                                                                                    |
-| `tasks_delete`      | Moves one or more tasks to the trash                                                                                                    |
-| `task_board_edit`   | Adds, renames, moves or deletes a column of the board, or a category                                                                    |
-| `habits_list`       | Reads habits, with progress, streaks and recent check-ins                                                                               |
-| `habits_add`        | Adds a habit                                                                                                                            |
-| `habits_update`     | Edits or moves a habit                                                                                                                  |
-| `habits_delete`     | Moves a habit to the trash                                                                                                              |
-| `habits_check_in`   | Records doing one or more habits, today or on earlier days                                                                              |
-| `tracker_list`      | Reads tracked items, by status or group, with counts                                                                                    |
-| `tracker_save`      | Adds or updates up to 50 tracked items as one change                                                                                    |
-| `tracker_delete`    | Moves a tracked item to the trash                                                                                                       |
-| `calendar_list`     | Reads what is on between two dates, from the owner's events and the calendars they follow                                               |
-| `events_edit`       | Adds, changes or deletes up to 30 of the owner's events as one change                                                                   |
-| `live_read`         | Reads what other services say, through connections the owner has set up, recorded values, and the weather for a town                    |
-| `comment_edit`      | Comments on an item, or marks comments as dealt with, waiting again or deleted                                                          |
-| `images_list`       | Reads the names, descriptions and ids of images                                                                                         |
-| `image_edit`        | Adds an image from the web or as data, changes its words or deletes it                                                                  |
-| `activity_list`     | Lists recent changes, who made them and whether they can be undone, or shows what one replaced                                          |
-| `undo`              | Undoes one change, whoever made it                                                                                                      |
-| `trash_list`        | Lists deleted items                                                                                                                     |
-| `trash_restore`     | Puts a deleted item back                                                                                                                |
-| `settings_update`   | Sets the deck's name, theme, light or dark, language, the time zone and when a new day starts                                           |
-| `themes_list`       | Lists the themes and their colours                                                                                                      |
-| `theme_edit`        | Adds, changes or deletes a custom theme. Its text must be readable                                                                      |
+| Tool                | What it does                                                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deck_overview`     | Reads every dashboard, recent notes, tasks due soon, today's habits, tracked items, comments that wait, trash count, settings and theme              |
+| `dashboard_edit`    | Adds, renames or deletes a dashboard, or clears the examples of a new deck                                                                           |
+| `search`            | Finds anything on the deck that contains the words given                                                                                             |
+| `record_read`       | Reads the whole of one item, with its comments                                                                                                       |
+| `widget_types`      | Lists the kinds of widget and the settings each takes, with advice on layout. With `type`, gives one kind and any guide to it                        |
+| `widgets_add`       | Adds one or more widgets                                                                                                                             |
+| `widget_update`     | Changes a widget's title, settings or look, or moves it to another dashboard                                                                         |
+| `widget_delete`     | Moves a widget to the trash                                                                                                                          |
+| `dashboard_arrange` | Moves and resizes widgets, on the desktop or phone layout                                                                                            |
+| `notes_list`        | Reads recent notes, one note with its blocks, or the titles, tags and templates of all of them                                                       |
+| `notes_add`         | Adds a note, or a day's note, with an optional title, icon, cover, tags, template and the note it is inside                                          |
+| `notes_update`      | Changes a note, all at once or single blocks of it, or moves it                                                                                      |
+| `notes_organise`    | Tags, moves, orders, archives or deletes several notes at once, edits tags and sets templates                                                        |
+| `tasks_list`        | Reads tasks, with the board's columns, the categories, counts and today's date                                                                       |
+| `tasks_add`         | Adds one or more tasks                                                                                                                               |
+| `tasks_update`      | Edits, moves, completes or reopens one or more tasks                                                                                                 |
+| `tasks_delete`      | Moves one or more tasks to the trash                                                                                                                 |
+| `task_board_edit`   | Adds, renames, moves or deletes a column of the board, or a category                                                                                 |
+| `habits_list`       | Reads habits, with progress, streaks and recent check-ins                                                                                            |
+| `habits_add`        | Adds a habit                                                                                                                                         |
+| `habits_update`     | Edits or moves a habit                                                                                                                               |
+| `habits_delete`     | Moves a habit to the trash                                                                                                                           |
+| `habits_check_in`   | Records doing one or more habits, today or on earlier days                                                                                           |
+| `tracker_list`      | Reads tracked items, by status or group, with counts                                                                                                 |
+| `tracker_save`      | Adds or updates up to 50 tracked items as one change                                                                                                 |
+| `tracker_delete`    | Moves a tracked item to the trash                                                                                                                    |
+| `calendar_list`     | Reads what is on between two dates, from the owner's events and the calendars they follow                                                            |
+| `events_edit`       | Adds, changes or deletes up to 30 of the owner's events as one change                                                                                |
+| `live_read`         | Reads what other services say, through connections the owner has set up, recorded values, and the weather for a town                                 |
+| `comment_edit`      | Comments on an item, or marks comments as dealt with, waiting again or deleted                                                                       |
+| `images_list`       | Reads the names, descriptions and ids of images                                                                                                      |
+| `image_edit`        | Adds an image from the web or as data, changes its words or deletes it                                                                               |
+| `activity_list`     | Lists recent changes, who made them and whether they can be undone, or shows what one replaced                                                       |
+| `undo`              | Undoes one change, whoever made it                                                                                                                   |
+| `trash_list`        | Lists deleted items                                                                                                                                  |
+| `trash_restore`     | Puts a deleted item back                                                                                                                             |
+| `settings_update`   | Sets the deck's name, theme, light or dark, language, time zone, when a new day starts, which modules and pages show and in what order, and comments |
+| `themes_list`       | Lists the themes and their colours                                                                                                                   |
+| `theme_edit`        | Adds, changes or deletes a custom theme. Its text must be readable                                                                                   |
 
 The endpoint is `/mcp`, using streamable HTTP. `/mcp/read` offers only the tools that change nothing. Use it for an agent that should not edit the deck. It limits which tools the agent is given, but its sign-in would also work at `/mcp`, so it is not protection against an agent you do not trust.
 
@@ -653,7 +653,7 @@ The same goes for the few things only the page offers, such as deleting for good
 
 Every tool that writes takes `dryRun: true`, which checks the change and returns its result without saving. Ids in the result of a dry run are not kept. The page and the tools call the same commands, defined in `src/worker/commands` and in each folder of `src/modules`. To add your own widgets or tools, see [Modules](docs/modules.md).
 
-Every write is logged with its state before and after, so it can be undone until the same item changes again. Editing and deleting need the version last read, except for comments, whose words never change, and are refused if someone else has changed the item since.
+Every write is logged with its state before and after, so it can be undone until the same item changes again. Editing and deleting need the version last read, which `notes_organise` and an `onTrack` answer take after the id, as `id@version`, and are refused if someone else has changed the item since. There are two exceptions: comments, whose words never change, and tagging, moving or archiving notes, which keeps whatever else has changed.
 
 Deleted items stay in the trash until you delete them for good under **History** on the page. That also removes every saved version of them, and cannot be undone. Agents are not given a tool for it. Cloudflare keeps its own [database backups](https://developers.cloudflare.com/d1/reference/time-travel/) for 7 days on the free plan or 30 on the paid one, so the text can still be recovered from those until they expire.
 

@@ -38,7 +38,9 @@ export const checkIn = (habit: Habit, date: string, count: number) =>
   runCommand('habits_check_in', { checkIns: [{ habit: habit.id, date, count }] })
 
 export const answerCheck = (habit: Habit, onTrack: boolean) =>
-  runCommand('habits_check_in', { checkIns: [{ habit: habit.id, onTrack }] })
+  runCommand('habits_check_in', {
+    checkIns: [{ habit: `${habit.id}@${habit.version}`, onTrack }],
+  })
 
 /** What one tick means: all of a daily habit, or one time for a weekly one. */
 export const dailyGoal = ({ every, target }: HabitFields) => (every === 'week' ? 1 : target)

@@ -28,6 +28,7 @@ export const TAG: RecordType<TagData> = {
   nested: true,
   title: ({ name }) => name,
   notSearched: ['$'],
+  needsRoom: (now, before) => !sameName(now.name, before.name),
   async checkRestore(db, back) {
     const tags = new Tags([...(await readTags(db)).all, ...back])
     if (tags.all.length > MAX_TAGS) throw full()

@@ -244,13 +244,18 @@ describe('established habits', () => {
     const overview = await ok<{ modules: { habits: { dueToday: object[] } } }>('deck_overview', {})
     expect(overview.modules.habits.dueToday).toMatchObject([{ id, checkDue: true }])
 
-    const { habits } = await checkIn({ habit: id, onTrack: true })
+    const { habits } = await checkIn({ habit: `${id}@${(await one()).version}`, onTrack: true })
     expect(habits[0]).toMatchObject({
       checkDue: false,
       streak: 33,
       established: { since: addDays(today, -14), lastCheck: today, nextCheck: addDays(today, 14) },
     })
-    await refused('habits_check_in', { checkIns: [{ habit: id, onTrack: true }] }, 409, /already/)
+    await refused(
+      'habits_check_in',
+      { checkIns: [{ habit: `${id}@${habits[0]!.version}`, onTrack: true }] },
+      409,
+      /already/,
+    )
   })
 
   it('go back to every day when not on track, and need 30 new days', async () => {
@@ -258,13 +263,13 @@ describe('established habits', () => {
     const { id } = await add('Read')
     await checkIn(...back(today, id, 1, 40))
     expect((await one()).established).not.toBeNull()
-    const { habits } = await checkIn({ habit: id, onTrack: false })
+    const { habits } = await checkIn({ habit: `${id}@${(await one()).version}`, onTrack: false })
     expect(habits[0]).toMatchObject({ established: null, checkDue: false, dueToday: true })
     await checkIn({ habit: id })
     expect(await one()).toMatchObject({ established: null, streak: 41 })
     await refused(
       'habits_check_in',
-      { checkIns: [{ habit: id, onTrack: true }] },
+      { checkIns: [{ habit: `${id}@${(await one()).version}`, onTrack: true }] },
       409,
       /not established/,
     )
@@ -293,7 +298,17 @@ describe('established habits', () => {
   it('refuse a check with a date, or two for one habit', async () => {
     const { today } = await list()
     const { id } = await add('Read', { established: true })
-    const check = { habit: id, onTrack: false }
+    const { version } = await one()
+    const check = { habit: `${id}@${version}`, onTrack: false }
+    const unread = { habit: id, onTrack: false }
+    await refused(
+      'habits_check_in',
+      { checkIns: [unread] },
+      400,
+      /version you last read after the id/,
+    )
+    const stale = { ...check, habit: `${id}@${version + 1}` }
+    await refused('habits_check_in', { checkIns: [stale] }, 409, /version 1/)
     await refused(
       'habits_check_in',
       { checkIns: [{ ...check, date: today }] },

@@ -71,6 +71,32 @@ describe.each<[Era, string]>([
     await client.close()
   })
 
+  it('is not promised word of changes, or told that results never gain anything', async () => {
+    const client = await connect(era)
+    expect(client.getServerCapabilities()?.tools?.listChanged).toBe(false)
+    const { tools } = await client.listTools()
+    for (const { outputSchema } of tools) {
+      expect(outputSchema).toMatchObject({ type: 'object' })
+      expect(JSON.stringify(outputSchema)).not.toMatch(/"additionalProperties":false|"enum":/)
+    }
+    await client.close()
+  })
+
+  it('is told what to send by a refusal, with nothing that an old list of tools lacks', async () => {
+    const client = await connect(era)
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const { content, isError } = await client.callTool({ name, arguments: args })
+      return { isError, text: JSON.stringify(content) }
+    }
+    const { note } = await (await command('notes_add', { text: 'Old' })).json<any>()
+    const refused = await call('notes_organise', { action: 'delete', notes: [note.id] })
+    expect(refused).toMatchObject({ isError: true })
+    expect(refused.text).toContain(`${note.id}@3. notes_list gives the versions.`)
+    const done = await call('notes_organise', { action: 'delete', notes: [`${note.id}@1`] })
+    expect(done.isError).toBeFalsy()
+    await client.close()
+  })
+
   it('is not offered the tools of a module that is off, until it is on again', async () => {
     const tools = async () => {
       const client = await connect(era)
@@ -118,7 +144,7 @@ describe.each<[Era, string]>([
     expect(JSON.stringify(stale.content)).toContain('version 2')
 
     await call('undo', { activityId: edited.data.activityId })
-    await call('notes_organise', { action: 'delete', notes: [note.id] })
+    await call('notes_organise', { action: 'delete', notes: [`${note.id}@3`] })
     const [item] = (await call('trash_list', {})).data.items
     await call('trash_restore', { type: item.type, id: item.id })
     expect((await call('notes_list', {})).data).toMatchObject({

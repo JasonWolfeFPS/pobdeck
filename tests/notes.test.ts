@@ -99,7 +99,7 @@ describe('pages', () => {
     await add({ title: 'Other' })
     const { changed, activityId } = await run('notes_organise', {
       action: 'delete',
-      notes: [top.id],
+      notes: [`${top.id}@1`],
     })
     expect(changed).toBe(3)
     expect((await run('notes_list', {})).noteCount).toBe(1)
@@ -107,10 +107,27 @@ describe('pages', () => {
     expect((await run('notes_list', {})).noteCount).toBe(4)
   })
 
+  it('needs the version last read to delete, and not to tag', async () => {
+    const [note, other] = [await add({ title: 'Plans' }), await add({ title: 'Other' })]
+    await run('notes_update', { id: note.id, version: 1, text: 'From someone else' })
+    const remove = (...notes: string[]) => ({ action: 'delete', notes })
+    // An agent with an old list of tools learns what to do from this.
+    await refused('notes_organise', remove(note.id), 400, new RegExp(`such as ${note.id}@3`))
+    await refused('notes_organise', remove(`${other.id}@1`, note.id), 400, /notes_list/)
+    await refused('notes_organise', remove(`${other.id}@1`, `${note.id}@1`), 409, /version 2/)
+    expect((await run('notes_list', {})).noteCount).toBe(2)
+
+    const tag = { action: 'change', notes: [note.id], addTags: ['work'] }
+    await refused('notes_organise', { ...tag, notes: [`${note.id}@1`] }, 409, /version 2/)
+    const { notes } = await run('notes_organise', tag)
+    expect(notes).toEqual([{ id: note.id, version: 3 }])
+    expect((await run('notes_organise', remove(`${other.id}@1`, `${note.id}@3`))).changed).toBe(2)
+  })
+
   it('shows a restored page at the top if the one around it is still deleted', async () => {
     const top = await add({ title: 'Trips' })
     const inside = await add({ title: 'Rome', parent: top.id })
-    await run('notes_organise', { action: 'delete', notes: [top.id] })
+    await run('notes_organise', { action: 'delete', notes: [`${top.id}@1`] })
     await run('trash_restore', { type: 'note', id: inside.id })
     const { pages } = await run('notes_list', { outline: true })
     expect(pages).toMatchObject([{ title: 'Rome', parent: null }])
@@ -252,7 +269,10 @@ describe('organising', () => {
     await statement.bind(top.id, JSON.stringify(numbers)).run()
     const notes = numbers.slice(0, 100).map((number) => `n${number}`)
     expect((await organise({ notes, addTags: ['many'] })).changed).toBe(100)
-    const { changed, activityId } = await organise({ action: 'delete', notes: [top.id] })
+    const { changed, activityId } = await organise({
+      action: 'delete',
+      notes: [`${top.id}@1`],
+    })
     expect(changed).toBe(201)
     await run('undo', { activityId })
     expect((await run('notes_list', { tag: 'many' })).found).toBe(100)
@@ -301,8 +321,20 @@ describe('blocks', () => {
     expect(result.blocks.map(({ text }: any) => text)).toEqual(['One', 'Three'])
     const stale = await command('notes_update', { id: note.id, version: 2, edits })
     expect(stale.status).toBe(404)
+    const [one, three] = result.blocks
+    const more = await run('notes_update', {
+      id: note.id,
+      version: 2,
+      edits: [
+        { action: 'delete', block: one.id },
+        { action: 'insert', after: three.id, text: 'Four' },
+        { action: 'insert', after: 'start', text: 'Zero' },
+      ],
+    })
+    expect(more.note.text).toBe('Zero\n\nThree\n\nFour')
+    expect(more.blocks).toHaveLength(3)
     for (const bad of [[{ action: 'replace', text: 'x' }], [{ action: 'insert' }]]) {
-      const refused = await command('notes_update', { id: note.id, version: 2, edits: bad })
+      const refused = await command('notes_update', { id: note.id, version: 3, edits: bad })
       expect(refused.status).toBe(400)
     }
   })

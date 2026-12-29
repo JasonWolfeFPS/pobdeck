@@ -261,7 +261,7 @@ export const undo = defineWrite({
     if (changes.length === 0) {
       throw new CommandError('conflict', 'This entry has no saved history to undo.')
     }
-    await Promise.all(
+    const checks = await Promise.all(
       [...Map.groupBy(changes, (change) => change.record_type)].map(async ([name, group]) => {
         const type = recordType(name)
         const ids = group.map((change) => change.record_id)
@@ -283,17 +283,23 @@ export const undo = defineWrite({
           const deletedAt = before ? before.deletedAt : now
           const parent = type.belongsTo
           const comesBack =
-            current.deletedAt !== null || (parent && parent.of(data) !== parent.of(current.data))
+            current.deletedAt !== null ||
+            (parent && parent.of(data) !== parent.of(current.data)) ||
+            type.needsRoom?.(current.data, data)
           const after = draft.set(type, current, { data, deletedAt })
           if (deletedAt === null && comesBack) back.push(after)
           if (deletedAt === null && type.nested) placed.push(after)
           if (deletedAt !== null && current.deletedAt === null) gone.push(current.id)
         }
-        if (back.length > 0) await type.checkRestore?.(db, back)
-        if (placed.length > 0) await checkNesting(db, type, placed)
-        if (gone.length > 0) await type.checkTrash?.(db, gone)
+        return async () => {
+          if (back.length > 0) await type.checkRestore?.(db, back, draft)
+          if (placed.length > 0) await checkNesting(db, type, placed)
+          if (gone.length > 0) await type.checkTrash?.(db, gone)
+        }
       }),
     )
+    // Once all of it is in the draft, because an item can come back with what it belongs to.
+    await Promise.all(checks.map((check) => check()))
     return { summary: describeUndo(row), undoes: activityId, result: { undone: activityId } }
   },
 })

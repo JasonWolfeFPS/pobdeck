@@ -221,7 +221,7 @@ describe('a request on an item that was deleted', () => {
   it('does not wait again on a daily note that an agent adds again', async () => {
     const { note } = await ok<any>('notes_add', { daily: '2026-07-01', text: 'Mine' })
     await comment('note', note.id, 'Send this')
-    await ok('notes_organise', { action: 'delete', notes: [note.id] })
+    await ok('notes_organise', { action: 'delete', notes: [`${note.id}@${note.version}`] })
     await asAgent('notes_add', { daily: '2026-07-01', text: 'From the agent' })
     expect(await waiting()).toEqual([])
   })

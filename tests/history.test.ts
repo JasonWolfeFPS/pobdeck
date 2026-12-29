@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { DetailsButton } from '../src/app/history-details-button.js'
 import { THEME_COLOURS } from '../src/shared/theme.js'
 import { Draft } from '../src/worker/commands/store.js'
+import { MAX_OPEN } from '../src/modules/tasks/limits.js'
 import { recordTypes } from '../src/worker/commands/types.js'
 import { command, configuredEnv, ok, refused, send, signToken, testEnv } from './helpers.js'
 
@@ -24,7 +25,10 @@ const add = (text: string) => ok<Written>('notes_add', { text })
 const edit = ({ note }: Written, text: string) =>
   ok<Written>('notes_update', { id: note.id, version: note.version, text })
 const remove = async ({ note }: Written) => ({
-  ...(await ok<Written>('notes_organise', { action: 'delete', notes: [note.id] })),
+  ...(await ok<Written>('notes_organise', {
+    action: 'delete',
+    notes: [`${note.id}@${note.version}`],
+  })),
   note,
 })
 const undo = ({ activityId }: { activityId: string }) =>
@@ -102,7 +106,7 @@ describe('the trash', () => {
 
     const { id } = deleted.note
     await refused('notes_update', { id, version: 2, text: 'x' }, 409, /in the trash/)
-    await refused('notes_organise', { action: 'delete', notes: [id] }, 409, /in the trash/)
+    await refused('notes_organise', { action: 'delete', notes: [`${id}@2`] }, 409, /in the trash/)
 
     await ok('trash_restore', { type: 'note', id })
     expect(await overview()).toMatchObject({ noteCount: 2, trashCount: 0 })
@@ -126,7 +130,7 @@ describe('undo', () => {
     const current = (await overview()).notes[0]!
     const deleted = await ok<Written>('notes_organise', {
       action: 'delete',
-      notes: [current.id],
+      notes: [`${current.id}@${current.version}`],
     })
     await undo(deleted)
     expect(await overview()).toMatchObject({ noteCount: 1, trashCount: 0 })
@@ -138,6 +142,49 @@ describe('undo', () => {
     const restored = await ok<Written>('trash_restore', { type: 'note', id: other.note.id })
     await undo(restored)
     expect(await overview()).toMatchObject({ noteCount: 1, trashCount: 1 })
+  })
+
+  it('counts the size of a widget that gets its long text back', async () => {
+    const long = 'x'.repeat(3_900)
+    const { widgets } = await ok<any>('widgets_add', {
+      widgets: [{ type: 'text', settings: { text: long } }],
+    })
+    const { id, version } = widgets[0]
+    const shorter = await ok<Written>('widget_update', { id, version, settings: { text: 'x' } })
+    // Others take almost all of the room.
+    await testEnv.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5)
+       INSERT INTO widgets (id, data, version, created_at, created_by, updated_at, updated_by)
+       SELECT 'big-' || i, json_set(data, '$.settings.text', ?1), 1,
+         created_at, created_by, updated_at, updated_by FROM widgets, n WHERE id = ?2`,
+    )
+      .bind('x'.repeat(999_500), id)
+      .run()
+    await refused('undo', { activityId: shorter.activityId }, 409, /hold too much/)
+  })
+
+  it('keeps to the limits when it opens a finished task, or takes back a name', async () => {
+    const { tasks } = await ok<any>('tasks_add', { tasks: [{ title: 'Done' }] })
+    const { id } = tasks[0]
+    const finished = await ok<Written>('tasks_update', { tasks: [{ id, version: 1, done: true }] })
+    await testEnv.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${MAX_OPEN})
+       INSERT INTO tasks (id, data, version, created_at, created_by, updated_at, updated_by)
+       SELECT 'full-' || i, json_set(data, '$.column', 'todo'), 1,
+         created_at, created_by, updated_at, updated_by FROM tasks, n WHERE id = ?1`,
+    )
+      .bind(id)
+      .run()
+    await refused('undo', { activityId: finished.activityId }, 409, /open tasks/)
+
+    await ok('notes_add', { text: 'x', tags: ['old'] })
+    const renamed = await ok<Written>('notes_organise', {
+      action: 'edit_tag',
+      tag: 'old',
+      newPath: 'new',
+    })
+    await ok('notes_add', { text: 'y', tags: ['old'] })
+    await refused('undo', { activityId: renamed.activityId }, 409, /old/)
   })
 
   it('can itself be undone, again and again', async () => {

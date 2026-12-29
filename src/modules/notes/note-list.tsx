@@ -182,6 +182,9 @@ export function NoteList({
       {selecting && data && (
         <SelectionBar
           chosen={chosen}
+          asShown={data.notes
+            .filter(({ id }) => chosen.includes(id))
+            .map(({ id, version }) => `${id}@${version}`)}
           tags={tags}
           isArchive={view === 'archive'}
           onAll={() => setSelected(data.notes.map(({ id }) => id))}
@@ -233,12 +236,15 @@ export function NoteList({
 
 function SelectionBar({
   chosen,
+  asShown,
   tags,
   isArchive,
   onAll,
   onDone,
 }: {
   chosen: string[]
+  /** With their versions, so that one that has changed since is not deleted. */
+  asShown: string[]
   tags: Tag[]
   isArchive: boolean
   onAll: () => void
@@ -290,7 +296,7 @@ function SelectionBar({
         title={t('Notes inside these are deleted too')}
         onClick={() =>
           void deleting.run(async () => {
-            await runCommand('notes_organise', { action: 'delete', notes: chosen })
+            await runCommand('notes_organise', { action: 'delete', notes: asShown })
             onDone()
             await refresh()
           })

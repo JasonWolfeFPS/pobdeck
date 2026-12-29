@@ -20,7 +20,7 @@ import {
   type StoredRecord,
 } from './store.js'
 
-const MAX_THEMES = 50
+export const MAX_THEMES = 50
 
 const colour = z
   .string()

@@ -62,6 +62,7 @@ export const taskType: RecordType<TaskData> = {
   schema: taskData,
   title: ({ title }) => title,
   notSearched: ['$.column', '$.category', '$.priority', '$.completed', '$.repeat'],
+  needsRoom: (now, before) => now.column === DONE && before.column !== DONE,
   checkRestore: (db, back) =>
     checkRoom(db, taskType, {
       adding: back.filter(({ data }) => data.column !== DONE).length,

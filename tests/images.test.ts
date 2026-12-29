@@ -66,7 +66,14 @@ it('keeps the file until the image is deleted for good', async () => {
   await ok('image_edit', { action: 'delete', id: image.id, version: 1 })
   expect(await stored()).toEqual([`images/${image.id}`])
   await ok('trash_restore', { type: 'image', id: image.id })
-  await ok('image_edit', { action: 'delete', id: image.id, version: 3 })
+  const { activityId } = await ok<{ activityId: string }>('image_edit', {
+    action: 'delete',
+    id: image.id,
+    version: 3,
+  })
+  await ok('undo', { activityId })
+  expect((await get(image.address)).status).toBe(200)
+  await ok('image_edit', { action: 'delete', id: image.id, version: 5 })
   await ok('trash_erase', { items: [{ type: 'image', id: image.id }] })
   expect(await stored()).toEqual([])
 })

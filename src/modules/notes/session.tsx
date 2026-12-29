@@ -159,6 +159,20 @@ export function useUnsaved(): { id: string; title: string }[] {
 }
 export const isStarted = (id: string) => sessions.has(id)
 
+let organising: Promise<unknown> = Promise.resolve()
+/** Tells open notes of the versions that a change to their tags or place makes. */
+export function tellSessions(change: Promise<{ notes?: { id: string; version: number }[] }>) {
+  organising = change.then(
+    ({ notes = [] }) => {
+      for (const { id, version } of notes) sessions.get(id)?.organised(version)
+    },
+    () => {},
+  )
+  return organising
+}
+/** Resolves when no such change is on its way. */
+export const whenOrganised = () => organising
+
 /** The session for a note, once the note has been read or if it is a new one. */
 export function useSession(id: string, note: Note | undefined): NoteSession | null {
   const [session, setSession] = useState<NoteSession | null>(() => sessions.get(id) ?? null)
