@@ -39,7 +39,8 @@ Ce guide couvre l'essentiel : installer le deck, connecter un agent et le mettre
 
 ## Ce qu'il fait
 
-- **Tableaux de bord :** des widgets pour du texte, des listes, des nombres, des graphiques, des liens, des images, des pages intégrées et votre propre HTML, avec une disposition pour l'ordinateur, une autre pour le téléphone, et des thèmes personnalisés.
+- **Tableaux de bord :** des widgets pour du texte, des listes, des nombres, des graphiques, des liens, des images, des pages intégrées et votre propre HTML, avec une disposition pour l'ordinateur, une pour le téléphone, une pour les écrans larges, et des thèmes personnalisés.
+- **Espaces :** une seule barre latérale pour les tableaux de bord et les pages, dans l'ordre de votre choix. Ajoutez-y vos propres espaces, comme vos recettes ou les tâches du travail.
 - **Notes :** un éditeur mis en forme qui enregistre au fil de la frappe, avec étiquettes, liens, historique, notes du jour, modèles, mode affichage sur un seul écran, import et export en Markdown.
 - **Calendrier :** vos événements à côté de ceux des calendriers que vous suivez, comme Google ou Outlook.
 - **Tâches :** une liste et un tableau, avec échéances, répétitions, étapes et catégories à choisir dès l’ajout.
