@@ -11,7 +11,7 @@ import { MAX_TEXT, MAX_TITLE } from './limits.js'
 import { Cover } from './note-body.js'
 import type { NoteSession, SessionState } from './saving.js'
 import { startNote, useSessionState } from './session.js'
-import { addressOf } from './notes.js'
+import { addressOf, useNoteAddress } from './notes.js'
 
 /** The title and text of a note, saved as they are typed. */
 export function NoteEditor({
@@ -153,6 +153,7 @@ const MESSAGES: Record<SessionState['status'], Message> = {
 
 export function SaveStatus({ session }: { session: NoteSession }) {
   const { status, error, saved, mine } = useSessionState(session)
+  const noteAddress = useNoteAddress()
   const isTrouble = status !== 'saved' && status !== 'saving'
   return (
     <div className="deck-save-status">
@@ -188,7 +189,7 @@ export function SaveStatus({ session }: { session: NoteSession }) {
           onClick={() => {
             const id = startNote({}, undefined, mine)
             session.discard()
-            window.location.hash = addressOf(id)
+            window.location.hash = noteAddress(id)
           }}
         >
           {t('Save as a new note')}

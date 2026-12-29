@@ -1,6 +1,6 @@
 import { t, type Message } from '../../app/language.js'
 import { ChevronLeft, Ellipsis, Maximize2, Minimize2, PanelRight, Presentation } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { Comments } from '../../app/comments.js'
@@ -24,7 +24,16 @@ import { fileName, writeFile } from './files.js'
 import { openDisplay } from './note-display.js'
 import { NoteEditor, SaveStatus } from './note-editor.js'
 import { NoteHistory } from './note-history.js'
-import { addressOf, pagesAround, type Note, type Page, type Tag, type Template } from './notes.js'
+import {
+  addressOf,
+  HomeContext,
+  pagesAround,
+  useNoteAddress,
+  type Note,
+  type Page,
+  type Tag,
+  type Template,
+} from './notes.js'
 import { ParentPicker } from './parent-picker.js'
 import type { NoteSession } from './saving.js'
 import { useSession, useSessionState, whenOrganised } from './session.js'
@@ -90,12 +99,15 @@ const TEMPLATE_CHOICES: [Template, Message][] = [
   ['none', 'Stop using as a template'],
 ]
 
-export const BackButton = () => (
-  <a href="#/notes" className="pds-button pds-button-sm deck-back">
-    <ChevronLeft aria-hidden="true" />
-    {t('Notes')}
-  </a>
-)
+export function BackButton() {
+  const home = useContext(HomeContext)
+  return (
+    <a href={home.address} className="pds-button pds-button-sm deck-back">
+      <ChevronLeft aria-hidden="true" />
+      {home.name ?? t('Notes')}
+    </a>
+  )
+}
 
 function OpenNote({
   session,
@@ -111,6 +123,8 @@ function OpenNote({
   full: Full
 }) {
   const { id } = session
+  const home = useContext(HomeContext)
+  const noteAddress = useNoteAddress()
   const { refresh } = useDeck()
   const { saved, mine } = useSessionState(session)
   const [isNew] = useState(saved === null)
@@ -144,7 +158,9 @@ function OpenNote({
       }
       // Only now, because if that failed then the words are still wanted.
       session.discard()
-      window.location.hash = note?.parent ? addressOf(note.parent) : '#/notes'
+      // From a place of its own, it goes back there.
+      window.location.hash =
+        note?.parent && home.name === null ? addressOf(note.parent) : home.address
       await refresh()
     })
   const beside = pages.filter(
@@ -201,7 +217,7 @@ function OpenNote({
               className="pds-button pds-button-sm pds-icon-button"
               aria-label={t('Display mode')}
               title={t('Display mode')}
-              onClick={() => openDisplay(id)}
+              onClick={() => openDisplay(noteAddress(id))}
             >
               <Presentation aria-hidden="true" />
             </button>
@@ -223,8 +239,10 @@ function OpenNote({
               label={t('More for this note')}
               className="pds-button pds-button-sm pds-icon-button"
               items={[
-                ...(phone ? [{ label: t('Display mode'), run: () => openDisplay(id) }] : []),
-                { label: t('Add a note inside'), run: () => openNew({ parent: id }) },
+                ...(phone
+                  ? [{ label: t('Display mode'), run: () => openDisplay(noteAddress(id)) }]
+                  : []),
+                { label: t('Add a note inside'), run: () => openNew({ parent: id }, noteAddress) },
                 {
                   label: t(note?.favourite ? 'Take out of favourites' : 'Add to favourites'),
                   run: () => void organise([id], { favourite: !note?.favourite }),
@@ -276,7 +294,7 @@ function OpenNote({
             <ol className="deck-trail">
               {around.map((page) => (
                 <li key={page.id}>
-                  <a className="deck-link" href={addressOf(page.id)}>
+                  <a className="deck-link" href={noteAddress(page.id)}>
                     {page.title}
                   </a>
                 </li>

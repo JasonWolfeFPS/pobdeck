@@ -12,18 +12,20 @@ import { PageIcon } from '../../app/page-icon.js'
 import { useRemembered } from '../../app/remembered.js'
 import { withoutMarks } from '../../shared/markdown.js'
 import { Files } from './import.js'
+import { Cover } from './note-body.js'
 import { addressOf, type Note, type Tag } from './notes.js'
 import { ParentPicker } from './parent-picker.js'
 import { TagDialog } from './tag-dialog.js'
 import { TagBox, useOrganise } from './tags-input.js'
 
-const SORTS = { changed: 'Last changed', created: 'Newest', title: 'Title' } satisfies Record<
-  string,
-  Message
->
+export const SORTS = {
+  changed: 'Last changed',
+  created: 'Newest',
+  title: 'Title',
+} satisfies Record<string, Message>
 /** As many as one request can read. Past that, words or a tag find the rest. */
-const MOST = 100
-const FEW = 30
+export const MOST = 100
+export const FEW = 30
 const TITLES: Record<string, Message> = {
   favourites: 'Favourites',
   daily: 'Daily notes',
@@ -325,6 +327,10 @@ interface Shown {
   tags: Tag[]
   today: string
   current: boolean
+  /** Where it opens, if that is not with all the notes. */
+  href?: string
+  /** Whether a card has the picture at the top of the note, or its icon if there is none. */
+  covers?: boolean
   selected?: boolean
   onSelect?: (on: boolean) => void
 }
@@ -344,7 +350,7 @@ const colourOf = (tags: Tag[], path: string) =>
   tags.find((tag) => tag.path === path)?.colour ?? 'grey'
 
 /** The design system's ListRow. */
-function NoteRow({ note, tags, today, current, selected, onSelect }: Shown) {
+export function NoteRow({ note, tags, today, current, href, selected, onSelect }: Shown) {
   const { name, start } = describeNote(note)
   const content = (
     <>
@@ -384,7 +390,7 @@ function NoteRow({ note, tags, today, current, selected, onSelect }: Shown) {
     </label>
   ) : (
     <a
-      href={addressOf(note.id)}
+      href={href ?? addressOf(note.id)}
       className="pds-list-row"
       aria-current={current ? 'page' : undefined}
     >
@@ -394,10 +400,15 @@ function NoteRow({ note, tags, today, current, selected, onSelect }: Shown) {
 }
 
 /** The name and first lines of a note, to open it by. */
-function NoteCard({ note, tags, today, selected, onSelect }: Shown) {
+export function NoteCard({ note, tags, today, href, covers, selected, onSelect }: Shown) {
   const { name, start } = describeNote(note)
   const content = (
     <>
+      {covers && (
+        <span className="deck-note-card-cover">
+          {note.cover ? <Cover id={note.cover} /> : <PageIcon icon={note.icon || 'note'} />}
+        </span>
+      )}
       <span className="deck-note-card-title">
         <PageIcon icon={note.icon} />
         <span>{name}</span>
@@ -416,7 +427,7 @@ function NoteCard({ note, tags, today, selected, onSelect }: Shown) {
   )
   if (!onSelect) {
     return (
-      <a href={addressOf(note.id)} className="pds-card deck-note-card">
+      <a href={href ?? addressOf(note.id)} className="pds-card deck-note-card">
         {content}
       </a>
     )

@@ -57,6 +57,48 @@ export default defineModule({
       settings: z.strictObject({}),
     },
   ],
+  place: {
+    description:
+      'A collection of notes with one tag, or inside one note, such as recipes. It has cards with their covers or a list, a search, and a filter for the tags inside its own. A new note there gets the tag, and goes inside the note.',
+    settings: z.strictObject({
+      tag: z
+        .string()
+        .max(100)
+        .default('')
+        .describe(
+          'Its notes have this tag, or one inside it.' +
+            ' For agents: a tag id, from notes_list with outline.',
+        )
+        .meta({ title: 'Tag', editor: 'note_tag' }),
+      parent: z
+        .string()
+        .max(100)
+        .default('')
+        .describe(
+          'New notes go inside this note. Without a tag, the collection is what is inside it.' +
+            ' For agents: a note id, from notes_list.',
+        )
+        .meta({ title: 'Inside the note', editor: 'note' }),
+      view: z
+        .enum(['cards', 'list'])
+        .default('cards')
+        .meta({ title: 'Opens as', labels: { cards: 'Cards', list: 'List' } }),
+      sort: z
+        .enum(['title', 'changed', 'created'])
+        .default('title')
+        .meta({
+          title: 'Order',
+          labels: { title: 'Title', changed: 'Last changed', created: 'Newest' },
+        }),
+      add: z
+        .string()
+        .trim()
+        .max(30)
+        .default('')
+        .describe('Such as New recipe. Leave empty for New note.')
+        .meta({ title: 'Words on the button that adds one' }),
+    }),
+  },
   // The start of each is enough to choose from, and notes can be long.
   async overview({ db }) {
     const { tags, pages } = await readTagsAndPages(db)

@@ -30,8 +30,8 @@ import { PageLink } from './page-link.js'
 import { startNote, useUnsaved } from './session.js'
 import { useOrganise } from './tags-input.js'
 
-export const openNew = (start: object = {}) => {
-  window.location.hash = addressOf(startNote(start))
+export const openNew = (start: object = {}, noteAddress = addressOf) => {
+  window.location.hash = noteAddress(startNote(start))
 }
 
 /** What starts folded can be opened, and stays as it was left. */
@@ -129,7 +129,7 @@ export function Sidebar({
         onClick={(event) => {
           if (event.ctrlKey || event.metaKey || event.shiftKey) return
           event.preventDefault()
-          void run(() => openDay(today, pages, refresh))
+          void run(() => openDay(today, pages, refresh, addressOf))
         }}
       >
         <Sun aria-hidden="true" className="deck-button-icon" />

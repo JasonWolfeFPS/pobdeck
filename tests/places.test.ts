@@ -23,6 +23,14 @@ const update = (version: number, changes: object) =>
   ok<{ activityId: string; settings: Settings }>('settings_update', { version, ...changes })
 const addDashboard = async (name: string) =>
   (await ok<{ dashboard: { id: string } }>('dashboard_edit', { action: 'add', name })).dashboard.id
+const addRecipes = async (version: number) =>
+  (
+    await update(version, {
+      places: [
+        { page: 'notes', name: 'Recipes', settings: { tag: 'some-tag', add: 'New recipe' } },
+      ],
+    })
+  ).settings.places.at(-1)!
 
 describe('the order of places', () => {
   it('starts with dashboards, then pages, then History and Settings', () => {
@@ -113,5 +121,101 @@ describe('the side bar', () => {
     await update(2, { placeOrder: ['notes'] })
     await ok('trash_restore', { type: 'dashboard', id: work })
     expect((await read()).placeOrder.slice(0, 3)).toEqual(['notes', 'tasks', work])
+  })
+})
+
+describe('places', () => {
+  it('are the pages until some are added, changed and removed', async () => {
+    expect((await read()).places.map(({ id }) => id)).toEqual([
+      'calendar',
+      'tasks',
+      'notes',
+      'habits',
+      'tracker',
+      'images',
+    ])
+    const recipes = await addRecipes(1)
+    expect(recipes.id).toMatch(/^place-/)
+    expect(recipes).toMatchObject({
+      page: 'notes',
+      name: 'Recipes',
+      shown: true,
+      settings: { tag: 'some-tag', parent: '', view: 'cards', sort: 'title', add: 'New recipe' },
+    })
+
+    // Only what is sent changes.
+    const change = { id: recipes.id, name: 'Cooking', settings: { view: 'list' } }
+    await update(2, { places: [change], placeOrder: [recipes.id] })
+    const changed = await read()
+    expect(changed.placeOrder[0]).toBe(recipes.id)
+    expect(changed.places.at(-1)).toMatchObject({
+      name: 'Cooking',
+      settings: { tag: 'some-tag', view: 'list', add: 'New recipe' },
+    })
+
+    const { activityId } = await update(3, { places: [{ id: recipes.id, remove: true }] })
+    const removed = await read()
+    expect(removed.places).toHaveLength(6)
+    expect(removed.placeOrder).not.toContain(recipes.id)
+    await ok('undo', { activityId })
+    const back = await read()
+    expect(back.places.at(-1)).toMatchObject({ id: recipes.id, name: 'Cooking' })
+    expect(back.placeOrder[0]).toBe(recipes.id)
+  })
+
+  it('can show the same page several times', async () => {
+    const { settings } = await update(1, {
+      places: [
+        { page: 'tasks', name: 'Work', settings: { category: 'work', view: 'board' } },
+        { page: 'tasks', name: 'Home', settings: { category: 'home' } },
+      ],
+    })
+    expect(settings.places.slice(-2)).toMatchObject([
+      { page: 'tasks', name: 'Work', settings: { category: 'work', view: 'board' } },
+      { page: 'tasks', name: 'Home', settings: { category: 'home', view: 'list' } },
+    ])
+    expect(settings.places[1]).toMatchObject({ id: 'tasks', settings: {} })
+  })
+
+  it('give a usual page another name and icon, and leave it out', async () => {
+    const habits = async () => (await read()).places.find(({ id }) => id === 'habits')!
+    const change = { id: 'habits', name: 'Rituals', icon: 'flame', shown: false }
+    await update(1, { places: [change] })
+    expect(await habits()).toMatchObject(change)
+    expect((await read()).pages).toContainEqual({ page: 'habits', shown: false })
+    await update(2, { places: [{ id: 'habits', name: null, shown: true }] })
+    expect(await habits()).toMatchObject({ icon: 'flame', shown: true })
+    expect(await habits()).not.toHaveProperty('name')
+  })
+
+  it('are checked before they are saved', async () => {
+    const refuse = (place: object, status: number, message: RegExp) =>
+      refused('settings_update', { version: 1, places: [place] }, status, message)
+    await refuse({ page: 'habits', name: 'Mine' }, 400, /only be in the side bar once/)
+    await refuse({ page: 'notes' }, 400, /page and a name/)
+    await refuse({ page: 'notes', name: 'x', settings: { colour: 'red' } }, 400, /not valid/)
+    await refuse({ id: 'notes', remove: true }, 400, /usual page/)
+    await refuse({ id: 'notes', settings: { tag: 'x' } }, 400, /usual page/)
+    await refuse({ id: 'place-gone', name: 'x' }, 404, /no place/)
+    const recipes = await addRecipes(1)
+    const moved = { id: recipes.id, page: 'tasks' }
+    await refused('settings_update', { version: 2, places: [moved] }, 400, /cannot change/)
+  })
+})
+
+describe('pages that can be added', () => {
+  interface Listed {
+    places?: { page: string; settings: { properties: Record<string, { title?: string }> } }[]
+  }
+
+  it('are listed with their settings, unless their module is off', async () => {
+    const { places = [] } = await ok<Listed>('widget_types', {})
+    expect(places.map(({ page }) => page).sort()).toEqual(['notes', 'tasks'])
+    for (const { settings } of places) {
+      for (const field of Object.values(settings.properties)) expect(field.title).toBeTruthy()
+    }
+    expect(await ok<Listed>('widget_types', { type: 'text' })).not.toHaveProperty('places')
+    await update(1, { modulesOff: ['notes'] })
+    expect((await ok<Listed>('widget_types', {})).places).toMatchObject([{ page: 'tasks' }])
   })
 })

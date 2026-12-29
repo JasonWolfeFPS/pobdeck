@@ -1381,6 +1381,26 @@
     outline: 2px solid var(--pds-ring);
     outline-offset: 2px;
   }
+  /* The same height with a picture or without, so that the names line up. */
+  .deck-note-card-cover {
+    display: grid;
+    place-items: center;
+    height: 9rem;
+    overflow: hidden;
+    border-radius: var(--pds-radius-card);
+    background: var(--pds-muted);
+    color: var(--pds-muted-foreground);
+    font: var(--pds-type-metric);
+  }
+  .deck-note-card-cover > .deck-cover {
+    height: 100%;
+    border-radius: 0;
+  }
+  .deck-collection {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pds-space-4);
+  }
   .deck-note-card-title {
     display: flex;
     gap: var(--pds-space-2);
@@ -1598,6 +1618,12 @@
     content: '/' / '';
     margin-inline-end: var(--pds-space-2);
     color: var(--pds-muted-foreground);
+  }
+  /* Tall enough to press. */
+  .deck-trail .deck-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--pds-space-6);
   }
   .deck-note-title {
     display: flex;

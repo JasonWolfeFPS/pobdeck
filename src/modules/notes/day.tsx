@@ -5,7 +5,7 @@ import { CommandFailure, runCommand } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
 import { addDays } from '../../shared/dates.js'
 import { dailyId, longDate } from './daily.js'
-import { addressOf, type Note, type Page } from './notes.js'
+import { useNoteAddress, type Note, type Page } from './notes.js'
 
 /** Such as Tuesday 22 December 2026, in the language of the page. */
 function nameOf(day: string) {
@@ -15,7 +15,12 @@ function nameOf(day: string) {
 }
 
 /** Opens the note for a day, and starts it if there is none. */
-export async function openDay(day: string, pages: Page[], refresh: () => Promise<void>) {
+export async function openDay(
+  day: string,
+  pages: Page[],
+  refresh: () => Promise<void>,
+  noteAddress: (id: string) => string,
+) {
   const id = dailyId(day)
   if (!pages.some((page) => page.id === id)) {
     try {
@@ -29,13 +34,14 @@ export async function openDay(day: string, pages: Page[], refresh: () => Promise
     }
     await refresh()
   }
-  window.location.hash = addressOf(id)
+  window.location.hash = noteAddress(id)
 }
 
 export function DayBar({ day }: { day: string }) {
   const { today } = useDeck()
+  const noteAddress = useNoteAddress()
   const link = (date: string, label: string) => (
-    <a className="pds-button pds-button-sm pds-button-outline" href={addressOf(dailyId(date))}>
+    <a className="pds-button pds-button-sm pds-button-outline" href={noteAddress(dailyId(date))}>
       {label}
     </a>
   )
@@ -51,6 +57,7 @@ export function DayBar({ day }: { day: string }) {
 /** Looking through days does not fill the deck with empty notes. */
 export function NoDay({ day, pages }: { day: string; pages: Page[] }) {
   const { refresh } = useDeck()
+  const noteAddress = useNoteAddress()
   const { busy, error, run } = useAction()
   return (
     <>
@@ -61,7 +68,7 @@ export function NoDay({ day, pages }: { day: string; pages: Page[] }) {
         type="button"
         className="pds-button pds-button-primary justify-self-start"
         disabled={busy}
-        onClick={() => void run(() => openDay(day, pages, refresh))}
+        onClick={() => void run(() => openDay(day, pages, refresh, noteAddress))}
       >
         {t(busy ? 'Starting…' : 'Start one')}
       </button>
@@ -72,6 +79,7 @@ export function NoDay({ day, pages }: { day: string; pages: Page[] }) {
 
 export function TemplateHint({ note }: { note: Note }) {
   const { refresh } = useDeck()
+  const noteAddress = useNoteAddress()
   const { busy, error, run } = useAction()
   return (
     <div className="deck-panel grid gap-2">
@@ -94,7 +102,7 @@ export function TemplateHint({ note }: { note: Note }) {
               const id = crypto.randomUUID()
               await runCommand('notes_add', { id, from: note.id })
               await refresh()
-              window.location.hash = addressOf(id)
+              window.location.hash = noteAddress(id)
             })
           }
         >

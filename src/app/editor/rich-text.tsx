@@ -3,9 +3,10 @@ import { Extension } from '@tiptap/core'
 import { Slice } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
-import { useEffect, useImperativeHandle, useRef, useState, type RefObject } from 'react'
+import { useContext, useEffect, useImperativeHandle, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { ErrorMessage } from '../action.js'
+import { LinkContext } from '../link-context.js'
 import { isTooHard } from '../../shared/markdown-tree.js'
 import { merge } from '../../shared/merge.js'
 import { addPicture, linkTargets, makeTask } from '../modules.js'
@@ -97,9 +98,9 @@ const picturesIn = (data: DataTransfer | null) =>
   [...(data?.files ?? [])].filter(({ type }) => type.startsWith('image/'))
 
 /** Goes to a page of the deck here, and to any other in a new tab. */
-function follow(link: HTMLAnchorElement) {
+function follow(link: HTMLAnchorElement, goesTo: (address: string) => string) {
   const address = link.getAttribute('href') ?? ''
-  if (address.startsWith('#')) window.location.hash = address
+  if (address.startsWith('#')) window.location.hash = goesTo(address)
   else if (/^(https?|mailto):/i.test(address)) window.open(address, '_blank', 'noopener')
 }
 
@@ -116,6 +117,7 @@ export default function RichText({
   handle,
   from,
 }: RichTextProps) {
+  const goesTo = useContext(LinkContext)
   const [start] = useState(() => toEditor(value))
   /** The text that the editor was last given, to compare what it holds with. */
   const given = useRef<{ value: string; saved: string; write: (markdown: string) => string }>(null)
@@ -178,7 +180,7 @@ export default function RichText({
         const link = (event.target as HTMLElement).closest?.('a')
         if (!link || event.button !== 0 || !view.state.selection.empty) return false
         event.preventDefault()
-        follow(link)
+        follow(link, goesTo)
         return true
       },
       handlePaste: (_view, event) => {

@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import type { Actor } from '../../app/api.js'
 import { useCommand } from '../../app/deck.js'
 import type { LabelColour } from '../../shared/colours.js'
@@ -51,9 +52,28 @@ export interface Tag {
 
 export const usePages = () =>
   useCommand<{ pages: Page[]; tags: Tag[] }>('notes_list', { outline: true })
-export const addressOf = (id: string) => `#/notes/${id}`
-/** The same note alone on the screen. */
-export const displayOf = (id: string) => `${addressOf(id)}/display`
+const NOTES = '#/notes'
+/** The address of a note that works everywhere, for links in text and from other pages. */
+export const addressOf = (id: string) => `${NOTES}/${id}`
+/** Where a note was opened from: all of the notes, or a place that has some of them. */
+export const HomeContext = createContext<{ address: string; name: string | null }>({
+  address: NOTES,
+  name: null,
+})
+/** Gives the address that opens a note without leaving the place that this is in. */
+export function useNoteAddress() {
+  const { address } = useContext(HomeContext)
+  return (id: string) => `${address}/${id}`
+}
+/** The same note alone on the screen, given its address in any place. */
+export const displayOf = (address: string) => `${address}/display`
+
+const TO_A_NOTE = /^#\/notes\/([\w-]+)(?:\/display)?$/
+/** Where a link goes from a place: to the same note there, and to anything else as it is. */
+export function linkWithin(home: string, link: string): string {
+  const id = TO_A_NOTE.exec(link)?.[1]
+  return id === undefined || isView(id) ? link : home + link.slice(NOTES.length)
+}
 
 /** A list of notes in place of one note: all of them, some, or those with a tag. */
 export const viewOf = (view: 'favourites' | 'daily' | 'templates' | 'archive' | `tag:${string}`) =>

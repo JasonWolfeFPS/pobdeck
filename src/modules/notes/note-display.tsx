@@ -1,12 +1,12 @@
 import { X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import { useCommand } from '../../app/deck.js'
 import { t } from '../../app/language.js'
 import { Markdown } from '../../app/markdown.js'
 import { PageIcon } from '../../app/page-icon.js'
 import { withoutMarks } from '../../shared/markdown.js'
-import { addressOf, displayOf, type Note } from './notes.js'
+import { displayOf, HomeContext, useNoteAddress, type Note } from './notes.js'
 import type { NoteSession } from './saving.js'
 import { useSession, useSessionState } from './session.js'
 
@@ -21,26 +21,27 @@ const TRIES = 6
 const COLUMN_PX = 272
 
 /** Opens a note to be read from across a room, with the whole screen where the browser allows it. */
-export function openDisplay(id: string) {
+export function openDisplay(address: string) {
   // An iPhone has no such thing, and it is only an extra.
   document.documentElement.requestFullscreen?.().catch(() => {})
-  window.location.hash = displayOf(id)
+  window.location.hash = displayOf(address)
 }
 
 /** A note alone on the screen, in the largest text that fits without scrolling. */
 export function NoteDisplay({ id }: { id: string }) {
   const { data, error, code } = useCommand<{ notes: Note[] }>('notes_list', { id })
   const session = useSession(id, data?.notes[0])
+  const address = useNoteAddress()(id)
   useStayAwake()
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
-      window.location.hash = addressOf(id)
+      window.location.hash = address
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [id])
+  }, [address])
   useEffect(
     () => () => {
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
@@ -50,7 +51,7 @@ export function NoteDisplay({ id }: { id: string }) {
 
   const close = (
     <a
-      href={addressOf(id)}
+      href={address}
       className="pds-button pds-icon-button"
       aria-label={t('Close display mode')}
       title={t('Close display mode')}
@@ -77,6 +78,7 @@ export function NoteDisplay({ id }: { id: string }) {
 function Shown({ session, children }: { session: NoteSession; children: React.ReactNode }) {
   const { title, icon, text } = useSessionState(session).mine
   const page = useRef<HTMLDivElement>(null)
+  const { name } = useContext(HomeContext)
 
   useLayoutEffect(() => {
     const frame = page.current!
@@ -100,7 +102,7 @@ function Shown({ session, children }: { session: NoteSession; children: React.Re
   return (
     <article className="deck-display">
       <header>
-        <h1 className="sr-only">{t('Notes')}</h1>
+        <h1 className="sr-only">{name ?? t('Notes')}</h1>
         {/* The text's own headings start at the third level. */}
         <h2 className={title ? undefined : 'sr-only'}>
           <PageIcon icon={icon} />
