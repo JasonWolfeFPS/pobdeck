@@ -38,7 +38,7 @@ test('an event past midnight is drawn on both days', () => {
   expect(place([late], '2026-12-23')).toEqual([[0, 60, 0, 1]])
   const midnight = event('22:00', '00:00', '2026-12-22', '2026-12-23')
   expect(place([midnight], '2026-12-23')).toEqual([])
-  expect(place([event('23:50', '23:55')])).toEqual([[1430, 10, 0, 1]])
+  expect(place([event('23:50', '23:55')])).toEqual([[1410, 30, 0, 1]])
 })
 
 test('events without a time, or longer than a day, are not against the hours', () => {

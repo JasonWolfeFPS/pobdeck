@@ -30,6 +30,7 @@ import { openDisplay } from './display.js'
 import { Empty } from './empty.js'
 import { fillNewDeck } from './examples.js'
 import { t } from './language.js'
+import { NameDialog, PlaceDialog } from './lazy-dialogs.js'
 import { LazyDialog, lazyScreen, lazyView, loadTheRest } from './lazy.js'
 import { moduleTitle, resultTypes, setModulesOff } from './modules.js'
 import { mount } from './mount.js'
@@ -51,10 +52,6 @@ const ThemeDialog = lazyView(() => import('./theme-dialog.js').then((module) => 
 const AddWidgetDialog = lazyView(() =>
   import('./widget-dialogs.js').then((module) => module.AddWidgetDialog),
 )
-const NameDialog = lazyView(() =>
-  import('./dashboard-dialogs.js').then((module) => module.NameDialog),
-)
-const PlaceDialog = lazyView(() => import('./place-dialog.js').then((module) => module.PlaceDialog))
 const Palette = lazyView(() => import('./palette.js').then((module) => module.Palette))
 
 /** Pages that are not a module's. */
@@ -130,10 +127,10 @@ function App() {
   const refresh = loader.refresh
 
   useEffect(() => {
-    if (loader.seen === null && loader.waiting === 0) void loader.refresh()
+    if (loader.seen === null && !loader.isLoading) void loader.refresh()
     const stopListening = onAsked(() => void loader.refresh())
     const checkIfShown = () => {
-      if (!document.hidden && loader.waiting === 0) void loader.check()
+      if (!document.hidden && !loader.isLoading) void loader.check()
     }
     const checkIfDue = () => {
       const now = Date.now()

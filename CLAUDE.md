@@ -1,7 +1,7 @@
 # BotDeck
 
 Open-source, self-hosted life dashboard. The owner edits it in the browser; AI agents
-edit it over MCP. One owner per deployment. Full spec: `docs/PRD.md`.
+edit it over MCP. One owner per deployment. Original requirements: `docs/PRD.md`.
 Decisions, test results and what is still open: `docs/design.md`. Adding to it: `docs/modules.md`.
 
 ## Stack

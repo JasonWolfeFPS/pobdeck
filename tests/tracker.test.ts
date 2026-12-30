@@ -109,3 +109,9 @@ it('refuses a request with text the owner could not see', async () => {
   const flag = `\u{1F3F4}${[...'gbeng'].map((one) => String.fromCodePoint(0xe0000 + one.charCodeAt(0))).join('')}\u{E007F}`
   await save({ ...item, request: `Call them\n❤️‍🔥 👨‍👩‍👧 ${flag} می‌خواهم` })
 })
+
+it('counts what needs the owner for the side bar', async () => {
+  expect(await ok('tracker_count', {})).toEqual({ needsYou: 0 })
+  await save(...examples)
+  expect(await ok('tracker_count', {})).toEqual({ needsYou: 2 })
+})

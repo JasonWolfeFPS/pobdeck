@@ -636,6 +636,19 @@
     text-align: end;
     color: var(--pds-foreground);
   }
+  /* Keeps what has the keyboard clear of the buttons that stay at the foot of a phone. */
+  @media (max-width: 47.99rem) {
+    html:has(.pds-bottom-nav) {
+      scroll-padding-bottom: calc(
+        var(--pds-space-16) + var(--pds-space-4) + env(safe-area-inset-bottom)
+      );
+    }
+    html:has(.deck-new-note) {
+      scroll-padding-bottom: calc(
+        var(--pds-space-16) * 2 + var(--pds-space-4) + env(safe-area-inset-bottom)
+      );
+    }
+  }
   @media (min-width: 48rem) {
     html:has(.deck-edit-bar) {
       scroll-padding-top: calc(
@@ -1267,6 +1280,9 @@
   }
   /* One thing at a time on a phone: the list, or a note with nothing above it. */
   @media (max-width: 47.99rem) {
+    html:has(.deck-note-bar) {
+      scroll-padding-top: calc(var(--pds-control-md) + var(--pds-space-4));
+    }
     .deck-shell:has(.deck-notes[data-open]) > .pds-bottom-nav {
       display: none;
     }
@@ -1958,18 +1974,20 @@
   }
   .deck-hours-body > li {
     position: absolute;
-    padding: 1px 2px;
+    padding-inline: 2px;
   }
   .deck-hours-body > li > button {
     width: 100%;
     height: 100%;
     padding: 2px var(--pds-space-2);
+    /* A gap from the next that can still be pressed, because half an hour is only 24px tall. */
+    border-block: 1px solid transparent;
     overflow: hidden;
     display: flex;
     flex-flow: row wrap;
     align-content: flex-start;
     column-gap: var(--pds-space-1);
-    background: color-mix(in srgb, var(--pds-tone) 14%, var(--pds-surface));
+    background: color-mix(in srgb, var(--pds-tone) 14%, var(--pds-surface)) padding-box;
     border-inline-start: 3px solid var(--pds-tone);
     border-radius: var(--pds-radius-xs);
     font: var(--pds-type-caption);
@@ -1978,7 +1996,7 @@
     cursor: pointer;
   }
   .deck-hours-body > li > button:hover {
-    background: color-mix(in srgb, var(--pds-tone) 24%, var(--pds-surface));
+    background: color-mix(in srgb, var(--pds-tone) 24%, var(--pds-surface)) padding-box;
   }
   .deck-hours-body > li > button:focus-visible {
     outline: 2px solid var(--pds-ring);
@@ -3049,9 +3067,6 @@
     border-radius: var(--pds-radius-card);
     pointer-events: none;
   }
-  .deck-room-view:not(:focus-visible) + .deck-room-keys {
-    display: none;
-  }
   .deck-room-loading {
     position: absolute;
     inset: 0;
@@ -3368,15 +3383,9 @@
   .deck-dialog::backdrop {
     background: var(--pds-overlay);
   }
-  .deck-dialog-lg {
-    width: min(100% - var(--pds-space-8), 68rem);
-    max-width: none;
-  }
   .deck-dialog-xl {
     width: min(100% - var(--pds-space-8), 78rem);
     max-width: none;
-  }
-  :is(.deck-dialog-lg, .deck-dialog-xl) {
     overflow: hidden;
   }
   .deck-dialog-frame {
@@ -3621,6 +3630,8 @@
   .deck-cells {
     max-height: 20rem;
     overflow: auto;
+    /* Keeps what has the keyboard clear of the names of the columns. */
+    scroll-padding-top: var(--pds-space-12);
     border: 1px solid var(--pds-input-border);
     border-radius: var(--pds-radius-panel);
     scrollbar-width: thin;

@@ -81,7 +81,7 @@ function SetupGuide() {
   return (
     <main className="mx-auto grid max-w-2xl gap-8 p-4 sm:p-8">
       <header>
-        <h1 className="deck-page-title">{t('Set up your deck')}</h1>
+        <h1>{t('Set up your deck')}</h1>
         <p className="mt-4">
           {t(
             'This deck is locked until Cloudflare Access protects it and it can check your sign-in. It shows no data until then.',

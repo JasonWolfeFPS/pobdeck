@@ -64,7 +64,8 @@ export async function readFeeds(db: D1Database, withEvents = true) {
     prepareListRecords(db, FEED, 'live', MAX_FEEDS),
     db.prepare(
       `SELECT record_id, checked_at, changed_at, error, ${withEvents ? 'events' : "'[]' AS events"}
-       FROM calendar_sources`,
+       FROM calendar_sources
+       WHERE record_id IN (SELECT id FROM calendar_feeds WHERE deleted_at IS NULL)`,
     ),
   ])
   const feeds = parseRows(FEED, feedRows!.results as Row[])

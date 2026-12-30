@@ -4,7 +4,7 @@
 
 Un tableau de bord personnel, libre et auto-hébergé. Vous le modifiez dans le navigateur, et les agents d'IA le modifient par MCP. Chaque installation a un seul propriétaire et fonctionne dans son propre compte Cloudflare, derrière Cloudflare Access.
 
-**Venez avec l'assistant de votre choix.** Claude, ChatGPT et les dots d'OpenAI, Microsoft 365 Copilot et Muse ont chacun leurs instructions ci-dessous, et vous pouvez en connecter plusieurs. D'autres devraient convenir, s'ils savent utiliser un serveur MCP distant avec une connexion OAuth.
+**Venez avec l'assistant de votre choix.** Claude, ChatGPT et les dots d'OpenAI, Microsoft 365 Copilot, Grok Bot, Muse et Twin ont chacun leurs instructions ci-dessous, et vous pouvez en connecter plusieurs. D'autres devraient convenir, s'ils savent utiliser un serveur MCP distant avec une connexion OAuth.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.webp">
@@ -137,13 +137,17 @@ Une fois le deck déployé, ouvrez son adresse, qui se termine par `workers.dev`
 1. Dans le tableau de bord Cloudflare, ouvrez **Workers & Pages**, votre Worker, puis son onglet **Access**. Vérifiez que la protection couvre **All traffic** avec la règle **Cloudflare account**. Sinon, choisissez **Protect this Worker behind Access** et faites ces choix. Si votre compte Cloudflare a d'autres membres, modifiez la règle dans Zero Trust pour n'autoriser que votre adresse e-mail.
 2. Ouvrez **Zero Trust > Access controls > Applications** et modifiez la nouvelle application. Dans l'onglet **Advanced settings**, activez **Managed OAuth**. Sous **Allowed redirect URIs**, ajoutez les adresses des agents que vous utilisez :
 
-   | Agent                 | Adresse de redirection                                                                             |
-   | --------------------- | -------------------------------------------------------------------------------------------------- |
-   | Claude                | `https://claude.ai/api/mcp/auth_callback`                                                          |
-   | ChatGPT et dots       | `https://chatgpt.com/connector/oauth/*` et `https://chatgpt.com/connector_platform_oauth_redirect` |
-   | Microsoft 365 Copilot | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`                                      |
-   | Muse                  | `https://agent.meta.ai/api/hatch/oauth/callback` et `https://muse.ai/api/hatch/oauth/callback`     |
-   | Claude Code           | Aucune. Activez plutôt **Allow localhost clients** dans le même onglet                             |
+   | Agent                 | Adresse de redirection                                                                                                                                                                                                                    |
+   | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | Claude                | `https://claude.ai/api/mcp/auth_callback`                                                                                                                                                                                                 |
+   | ChatGPT et dots       | `https://chatgpt.com/connector/oauth/*` et `https://chatgpt.com/connector_platform_oauth_redirect`                                                                                                                                        |
+   | Microsoft 365 Copilot | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`                                                                                                                                                                             |
+   | Grok Bot              | `grokbot://mcp/oauth/callback`, `cursor://anysphere.cursor-mcp/oauth/callback`, `https://www.cursor.com/agents/mcp/oauth/callback`, `https://www.cursor.com/bot/mcp/oauth/callback` et `https://grok.com/connectors-oauth-exchange-code/` |
+   | Muse                  | `https://agent.meta.ai/api/hatch/oauth/callback` et `https://muse.ai/api/hatch/oauth/callback`                                                                                                                                            |
+   | Twin                  | `https://build.twin.so/oauth/callback`                                                                                                                                                                                                    |
+   | Claude Code           | Aucune. Activez plutôt **Allow localhost clients** dans le même onglet                                                                                                                                                                    |
+
+   Grok Bot envoie plusieurs adresses à la fois, et Cloudflare les refuse toutes s'il en manque une. Ajoutez-les toutes, et activez **Allow localhost clients** et **Allow loopback clients** dans le même onglet. Il passe par les connexions de Cursor, d'où certaines de ces adresses.
 
 3. Revenez au Worker. Sous **Settings > Variables and Secrets**, ajoutez ces deux secrets, puis déployez la modification :
 
@@ -163,7 +167,9 @@ L'adresse à donner à l'agent est celle de votre deck suivie de `/mcp`. Vous po
 - **Claude :** dans [Connectors](https://claude.ai/customize/connectors), ajoutez un connecteur personnalisé avec cette adresse, puis connectez-le.
 - **ChatGPT et dots :** ajoutez le deck [sur le site de ChatGPT](https://chatgpt.com/plugins), et non dans l'application. Voyez [les étapes en anglais](README.md#chatgpt-and-openai-dots).
 - **Microsoft 365 Copilot :** ajoutez l'adresse comme serveur MCP dans Copilot Chat. Un compte professionnel peut demander l'accord d'un administrateur.
+- **Grok Bot :** ajoutez un serveur MCP personnalisé avec l'adresse. S'il répond qu'un `redirect_uri` n'est pas autorisé, il manque une de ses adresses de l'étape 3.
 - **Muse :** ajoutez un connecteur personnalisé avec cette adresse et choisissez OAuth. Quand il sait lire le deck, [demandez-lui de créer un hook](#créer-le-hook-dans-muse) pour qu'il remarque vos modifications.
+- **Twin :** ajoutez un serveur MCP personnalisé avec l'adresse, puis connectez-vous quand il le demande.
 - **Claude Code :** lancez `claude mcp add --transport http botdeck <adresse>`, puis `/mcp` dans une session pour vous connecter.
 
 Si un agent n'arrive pas à se connecter, utilisez **Vérifier la connexion** sous **Réglages > Agents**.

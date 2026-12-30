@@ -28,9 +28,11 @@ export const TAG: RecordType<TagData> = {
   nested: true,
   title: ({ name }) => name,
   notSearched: ['$'],
-  needsRoom: (now, before) => !sameName(now.name, before.name),
+  needsRoom: (now, before) => !sameName(now.name, before.name) || now.parent !== before.parent,
   async checkRestore(db, back) {
-    const tags = new Tags([...(await readTags(db)).all, ...back])
+    const returning = new Set(back.map(({ id }) => id))
+    const others = (await readTags(db)).all.filter(({ id }) => !returning.has(id))
+    const tags = new Tags([...others, ...back])
     if (tags.all.length > MAX_TAGS) throw full()
     for (const { id, data } of back) {
       const beside = tags.all.filter((tag) => tags.live(tag.data.parent) === tags.live(data.parent))

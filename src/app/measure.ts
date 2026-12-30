@@ -1,5 +1,19 @@
 import { useLayoutEffect, useState, type RefObject } from 'react'
 
+/** Runs something just before the page is drawn, however often it is asked for until then. */
+export function oncePerFrame(run: () => void) {
+  let frame = 0
+  return {
+    ask: () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0
+        run()
+      })
+    },
+    cancel: () => cancelAnimationFrame(frame),
+  }
+}
+
 /** One layout unit is `--pds-space-1`, a quarter of the page's base text size. */
 const UNITS_PER_REM = 4
 const unitInPixels = () =>
@@ -49,11 +63,14 @@ export function useNaturalHeights(
     for (const item of root.querySelectorAll('[data-widget], .deck-widget-body > *')) {
       sizes.observe(item)
     }
-    const content = new MutationObserver(measure)
+    // Many parts can change before the page is next drawn, and one look then is enough.
+    const later = oncePerFrame(measure)
+    const content = new MutationObserver(later.ask)
     content.observe(root, { childList: true, characterData: true, subtree: true })
     return () => {
       sizes.disconnect()
       content.disconnect()
+      later.cancel()
     }
   }, [grid, key, editing])
   return heights

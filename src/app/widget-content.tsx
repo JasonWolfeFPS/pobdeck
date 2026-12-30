@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import type { Widget } from './api.js'
 import { Boundary } from './boundary.js'
 import { useCutOff } from './cut-off.js'
@@ -13,8 +13,17 @@ import {
   widgetComponents,
 } from './modules.js'
 
-/** A widget's title and what it shows, for inside its box. */
-export function WidgetContent({ widget, fallback }: { widget: Widget; fallback?: ReactNode }) {
+/**
+ * A widget's title and what it shows, for inside its box. Arranging a dashboard draws it many times
+ * without changing its widgets, which are new objects each time the deck is read.
+ */
+export const WidgetContent = memo(function WidgetContent({
+  widget,
+  fallback,
+}: {
+  widget: Widget
+  fallback?: ReactNode
+}) {
   const Component = widgetComponents[widget.type]
   const module = moduleOfWidget(widget.type)
   const address =
@@ -58,7 +67,7 @@ export function WidgetContent({ widget, fallback }: { widget: Widget; fallback?:
       )}
     </>
   )
-}
+})
 
 /** A widget as it looks on a dashboard, only to look at. */
 export function WidgetPicture({ widget, fallback }: { widget: Widget; fallback: ReactNode }) {

@@ -1,19 +1,18 @@
-import { ArrowUpDown, LayoutGrid, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useCallback, useDeferredValue, useState, type ReactNode } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import { ChangePlace } from '../../app/change-place.js'
 import { useCommand, useDeck, type ScreenPlace } from '../../app/deck.js'
 import { Empty } from '../../app/empty.js'
 import { ColourLabel } from '../../app/fields.js'
-import { t, type Message } from '../../app/language.js'
+import { t } from '../../app/language.js'
 import { LinkContext } from '../../app/link-context.js'
-import { Menu } from '../../app/menu.js'
 import { PageHeader } from '../../app/page-header.js'
 import { useHash } from '../../app/window.js'
 import { displayOf } from '../../shared/display.js'
 import { useCollectionLook } from './collection-look.js'
 import { NoteDisplay } from './note-display.js'
-import { FEW, MOST, NoteCard, NoteRow, SORTS } from './note-list.js'
+import { FEW, ListControls, MoreNotes, MOST, NoteItems } from './note-list.js'
 import { NotePage } from './note-page.js'
 import {
   HomeContext,
@@ -155,6 +154,7 @@ function Collection({
     tags,
     today,
     current: false,
+    covers: true,
     href: `${home}/${note.id}`,
   })
 
@@ -174,36 +174,16 @@ function Collection({
       </PageHeader>
       <div className="deck-collection">
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="search"
-            className="pds-input flex-1"
-            aria-label={t('Search {title}', { title: place.name })}
-            placeholder={t('Search')}
-            maxLength={200}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
+          <ListControls
+            search={{
+              label: t('Search {title}', { title: place.name }),
+              value: query,
+              onChange: setQuery,
+            }}
+            sort={{ value: sort, onChange: setSort }}
+            mode={mode}
+            onMode={setMode}
           />
-          <Menu
-            label={t('Sort by')}
-            className="pds-button pds-icon-button"
-            items={Object.entries<Message>(SORTS).map(([value, label]) => ({
-              label: t(label),
-              checked: value === sort,
-              run: () => setSort(value as keyof typeof SORTS),
-            }))}
-          >
-            <ArrowUpDown aria-hidden="true" />
-          </Menu>
-          <button
-            type="button"
-            className="pds-button pds-icon-button deck-toggle"
-            aria-label={t('Show as cards')}
-            title={t(mode === 'cards' ? 'Show as a list' : 'Show as cards')}
-            aria-pressed={mode === 'cards'}
-            onClick={() => setMode(mode === 'cards' ? 'list' : 'cards')}
-          >
-            <LayoutGrid aria-hidden="true" />
-          </button>
         </div>
         {within.length > 0 && (
           <nav aria-label={t('Tags')}>
@@ -235,27 +215,9 @@ function Collection({
         )}
         <ErrorMessage error={error} />
         {data?.found === 0 && <p>{t(searched ? 'Nothing found.' : 'No notes here.')}</p>}
-        <ul className={mode === 'cards' ? 'deck-note-cards' : 'deck-note-rows'}>
-          {data?.notes.map((note) => (
-            <li key={note.id}>
-              {mode === 'cards' ? <NoteCard {...look(note)} covers /> : <NoteRow {...look(note)} />}
-            </li>
-          ))}
-        </ul>
+        <NoteItems notes={data?.notes} mode={mode} look={look} />
         {data && data.found > data.notes.length && (
-          <div className="flex flex-wrap items-center gap-3">
-            {limit < MOST ? (
-              <button
-                type="button"
-                className="pds-button pds-button-outline"
-                onClick={() => setLimit(MOST)}
-              >
-                {t('Show more')}
-              </button>
-            ) : (
-              <p className="pds-hint">{t('Search to find the rest.')}</p>
-            )}
-          </div>
+          <MoreNotes canShowMore={limit < MOST} onMore={() => setLimit(MOST)} />
         )}
       </div>
     </>

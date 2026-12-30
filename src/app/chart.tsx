@@ -1,3 +1,4 @@
+import { useEscape } from './escape.js'
 import { locale, plural, t } from './language.js'
 import { LiveStatus } from './live-status.js'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
@@ -124,6 +125,8 @@ function LineChart({ points, unit, reach }: { points: Point[]; unit: string; rea
     }
     setActive(nearest)
   }
+
+  useEscape(active !== null, () => setActive(null))
 
   function handleKey(event: KeyboardEvent) {
     const next = { ArrowLeft: marked - 1, ArrowRight: marked + 1, Home: 0, End: last }[event.key]

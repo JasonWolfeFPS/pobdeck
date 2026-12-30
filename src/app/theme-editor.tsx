@@ -200,6 +200,7 @@ export function ThemeEditor({
                           maxLength={7}
                           spellCheck={false}
                           aria-describedby={`${id}-hint`}
+                          aria-invalid={!isColour(colours[name])}
                           value={colours[name]}
                           onChange={({ target }) => setColour(name, target.value.trim())}
                         />

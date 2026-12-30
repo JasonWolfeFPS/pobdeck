@@ -95,6 +95,35 @@ describe('the owner’s events', () => {
   })
 })
 
+it('finds an old event that repeats, a long one, and nothing that is over', async () => {
+  const repeat = { every: 1, unit: 'week' }
+  await edit(
+    { action: 'add', title: 'Class', date: '2020-01-06', repeat },
+    { action: 'add', title: 'Trip', date: '2026-06-20', endDate: '2026-07-10' },
+    { action: 'add', title: 'Over', date: '2026-06-01' },
+    { action: 'add', title: 'To come', date: '2026-08-01' },
+  )
+  const { events } = await list('2026-07-06', '2026-07-08')
+  expect(events.map(({ title }: { title: string }) => title).sort()).toEqual(['Class', 'Trip'])
+})
+
+it('leaves the notes of the owner’s own events out for the page, and not for agents', async () => {
+  await edit({ action: 'add', title: 'Dentist', date: '2026-07-02', note: 'Bring the form' })
+  const days = ['2026-07-01', '2026-07-07'] as const
+  expect((await list(...days)).events).toMatchObject([{ title: 'Dentist', note: '' }])
+  expect((await list(...days, { query: 'form' })).events).toHaveLength(1)
+  const agent = await executeCommand(
+    commands.find(({ name }) => name === 'calendar_list')!,
+    { from: days[0], to: days[1] },
+    {
+      db: testEnv.DB,
+      files: null,
+      actor: { subject: 'x', name: 'x', via: 'mcp', client: null },
+    },
+  )
+  expect(agent).toMatchObject({ events: [{ note: 'Bring the form' }] })
+})
+
 describe('calendar feeds', () => {
   it('show with the owner’s events, on their clock', async () => {
     site(() => new Response(MEETING))

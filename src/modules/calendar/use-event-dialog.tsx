@@ -5,7 +5,10 @@ import type { Feed, Shown } from './events.js'
 const FeedEventDialog = lazyView(() =>
   import('./event-dialog.js').then((module) => module.FeedEventDialog),
 )
-const OwnEvent = lazyView(() => import('./event-dialog.js').then((module) => module.OwnEvent))
+/** One of the deck's own events, by its id. */
+export const OwnEvent = lazyView(() =>
+  import('./event-dialog.js').then((module) => module.OwnEvent),
+)
 
 /** Opens an event from any list of them. */
 export function useEventDialog(feeds: Feed[]) {

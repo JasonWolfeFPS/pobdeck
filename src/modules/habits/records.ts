@@ -150,13 +150,15 @@ export async function readHistory(
     return { habit, counts, isKept, ...streaks(habit.data, counts, today, from) }
   })
   const long = measured.filter(({ reachesStart }) => reachesStart).map(({ habit }) => habit.id)
+  const limit = addDays(today, -MAX_STREAK_DAYS)
   const older =
-    long.length > 0 ? await readCounts(db, long, '', pending) : new Map<string, Counts>()
+    long.length > 0
+      ? await readCounts(db, long, startOfWeek(limit), pending)
+      : new Map<string, Counts>()
   return measured.map(({ habit, counts, isKept, current, best }) => {
     const all = older.get(habit.id)
     if (!all?.size) return { habit, counts, isKept, streak: current, bestStreak: best }
     const oldest = [...all].flatMap(([date, count]) => (count > 0 ? date : [])).sort()[0] ?? today
-    const limit = addDays(today, -MAX_STREAK_DAYS)
     const first = startOfWeek(oldest > limit ? oldest : limit)
     const streak = streaks(habit.data, all, today, first, { onlyCurrent: true }).current
     return { habit, counts, isKept, streak, bestStreak: Math.max(best, streak) }

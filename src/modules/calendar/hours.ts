@@ -34,7 +34,8 @@ export function sideBySide<Event extends Timed>(events: Event[], day: string): P
   const placed = events
     .filter((event) => !isAllDay(event))
     .map((event) => {
-      const top = event.date < day ? 0 : minutes(event.time)
+      // One just before midnight is drawn a little early, because it would be too small to press.
+      const top = event.date < day ? 0 : Math.min(minutes(event.time), DAY - SHORTEST)
       const end = event.endDate > day ? DAY : event.endTime ? minutes(event.endTime) : top + USUAL
       const height = Math.min(DAY, Math.max(end, top + SHORTEST)) - top
       return { event, top, height, left: 0, width: 1 }

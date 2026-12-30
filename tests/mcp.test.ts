@@ -1,7 +1,8 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import fox from '../src/modules/room/muse-room/scene/characters/fox.json'
 import { commands } from '../src/worker/commands/index.js'
-import { command, countSaved, ORIGIN, send, signToken } from './helpers.js'
+import { command, countSaved, ORIGIN, send, signToken, testEnv } from './helpers.js'
 
 type Era = 'legacy' | 'auto'
 
@@ -254,6 +255,52 @@ describe.each<[Era, string]>([
     expect(await countSaved()).toBe(0)
     await client.close()
   })
+})
+
+it('says which tools can reach other sites', async () => {
+  const client = await connect('auto')
+  const { tools } = await client.listTools()
+  const reaching = tools.filter(({ annotations }) => annotations?.openWorldHint)
+  expect(reaching.map(({ name }) => name).sort()).toEqual([
+    'image_edit',
+    'live_read',
+    'widget_update',
+    'widgets_add',
+  ])
+  await client.close()
+})
+
+it('tells an agent nothing about what went wrong inside', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const client = await connect('auto')
+  await testEnv.DB.exec('ALTER TABLE tracked_items RENAME TO tracked_items_away')
+  try {
+    const failed = await client.callTool({ name: 'tracker_list', arguments: {} })
+    expect(failed).toMatchObject({
+      isError: true,
+      content: [{ type: 'text', text: 'The deck could not complete this.' }],
+    })
+    expect(JSON.stringify(failed)).not.toContain('tracked_items')
+    expect(log).toHaveBeenCalled()
+  } finally {
+    await testEnv.DB.exec('ALTER TABLE tracked_items_away RENAME TO tracked_items')
+    log.mockRestore()
+    await client.close()
+  }
+})
+
+it('gives an agent the short form of what the page gets in full', async () => {
+  const character = JSON.stringify(fox)
+  const widgets = [{ type: 'room', settings: { character } }]
+  const page = await (await command('widgets_add', { widgets })).json<any>()
+  expect(page.widgets[0].settings.character.length).toBeGreaterThan(1000)
+  const client = await connect('auto')
+  const reply = await client.callTool({ name: 'widgets_add', arguments: { widgets } })
+  const [widget] = (reply.structuredContent as any).widgets
+  expect(JSON.stringify(widget).length).toBeLessThan(2000)
+  // The text says the same, for clients that read only that.
+  expect(JSON.parse((reply.content as any)[0].text)).toEqual(reply.structuredContent)
+  await client.close()
 })
 
 it('accepts MCP requests from its own address but not from another site', async () => {

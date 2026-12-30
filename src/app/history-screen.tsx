@@ -28,12 +28,20 @@ interface Filters {
 }
 
 export function HistoryScreen({ path }: { path: string }) {
-  const trash = useCommand<{ items: TrashItem[] }>('trash_list', { limit: 100 })
+  return path === 'trash' ? <TrashPage /> : <History />
+}
+
+function TrashPage() {
+  const { data, error } = useCommand<{ items: TrashItem[] }>('trash_list', { limit: 100 })
+  return <Trash items={data && data.items} error={error} />
+}
+
+function History() {
+  const trash = useCommand<{ total: number }>('trash_count')
   const [who, setWho] = useState<Who>('everyone')
   const [kind, setKind] = useState('')
-  const items = trash.data?.items ?? []
+  const deleted = trash.data?.total ?? 0
 
-  if (path === 'trash') return <Trash items={trash.data && items} error={trash.error} />
   const filters: Filters = { ...(who !== 'everyone' && { by: who }), ...(kind && { type: kind }) }
   return (
     <>
@@ -67,7 +75,9 @@ export function HistoryScreen({ path }: { path: string }) {
         <a href="#/history/trash" className="pds-button pds-button-outline">
           <Trash2 aria-hidden="true" />
           {t('Trash')}
-          {items.length > 0 && <span className="pds-filter-count">{items.length}</span>}
+          {deleted > 0 && (
+            <span className="pds-filter-count">{deleted.toLocaleString(locale())}</span>
+          )}
         </a>
       </PageHeader>
       <ErrorMessage error={trash.error} />

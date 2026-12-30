@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { AgendaEvent } from '../../app/agenda.js'
 import { useDeck } from '../../app/deck.js'
+import { useHeadRoom } from '../../app/head-room.js'
 import { t } from '../../app/language.js'
 import { dayPages } from '../../app/modules.js'
 import { datePart, describeTime, describeTimes } from '../../app/times.js'
@@ -70,6 +71,7 @@ function Hours({ from, events, timeZone, onOpen }: Props) {
   const clock = useClock(timeZone)
   const box = useRef<HTMLDivElement>(null)
   const hours = useRef<HTMLDivElement>(null)
+  useHeadRoom(box, '.deck-hours-head')
   const days = daysFrom(from, 7)
   const early = events
     .filter((event) => !isAllDay(event))

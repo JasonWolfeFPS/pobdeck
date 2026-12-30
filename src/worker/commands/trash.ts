@@ -1,7 +1,15 @@
 import { z } from 'zod'
-import { defineRead, defineWrite } from './define.js'
+import { definePageOnly, defineRead, defineWrite } from './define.js'
 import { CommandError } from './errors.js'
-import { actorSchema, checkNesting, findRecord, listRecords, readActor } from './store.js'
+import {
+  actorSchema,
+  checkNesting,
+  findRecord,
+  parseRows,
+  prepareListRecords,
+  readActor,
+  type Row,
+} from './store.js'
 import { recordType, recordTypes } from './types.js'
 import { shorten } from './text.js'
 
@@ -28,20 +36,42 @@ export const trashList = defineRead({
     ),
   }),
   async run({ limit }, { db }) {
-    const lists = await Promise.all(
-      listedTypes.map(async (type) =>
-        (await listRecords(db, type, 'trash', limit)).map((record) => ({
-          type: type.name,
-          id: record.id,
-          title: shorten(type.title(record.data)),
-          deletedAt: record.deletedAt!,
-          deletedBy: readActor(record.updatedBy),
-        })),
-      ),
+    const found = await db.batch<Row>(
+      listedTypes.map((type) => prepareListRecords(db, type, 'trash', limit)),
+    )
+    const lists = listedTypes.map((type, index) =>
+      parseRows(type, found[index]!.results).map((record) => ({
+        type: type.name,
+        id: record.id,
+        title: shorten(type.title(record.data)),
+        deletedAt: record.deletedAt!,
+        deletedBy: readActor(record.updatedBy),
+      })),
     )
     const items = lists.flat().sort((a, b) => b.deletedAt.localeCompare(a.deletedAt))
     return { items: items.slice(0, limit) }
   },
+})
+
+export const prepareTrashCount = (db: D1Database) =>
+  db.prepare(
+    listedTypes.length === 0
+      ? 'SELECT 0 AS total'
+      : `SELECT ${listedTypes
+          .map(({ table }) => `(SELECT COUNT(*) FROM ${table} WHERE deleted_at IS NOT NULL)`)
+          .join(' + ')} AS total`,
+  )
+
+/** For the button on the History page, which needs none of the items. */
+export const trashCount = definePageOnly({
+  name: 'trash_count',
+  title: 'Count the trash',
+  description: 'How many deleted items there are.',
+  input: z.object({}),
+  output: z.object({ total: z.number().int() }),
+  run: async (_input, { db }) => ({
+    total: (await prepareTrashCount(db).first<number>('total')) ?? 0,
+  }),
 })
 
 export const trashRestore = defineWrite({

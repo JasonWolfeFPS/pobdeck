@@ -113,7 +113,7 @@ export function TaskRows({
   edit: (task: Task) => void
 }) {
   return (
-    <ul className="deck-task-rows">
+    <ul>
       {tasks.map((task) => (
         <TaskRow
           key={task.id}

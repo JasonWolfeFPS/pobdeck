@@ -4,10 +4,9 @@ import { PLACE_ID, type PagePlace } from '../shared/pages.js'
 import type { Settings } from './api.js'
 import { useDeck } from './deck.js'
 import { t } from './language.js'
-import { LazyDialog, lazyView } from './lazy.js'
+import { PlaceDialog } from './lazy-dialogs.js'
+import { LazyDialog } from './lazy.js'
 import { allPlaces, type Place } from './places.js'
-
-const PlaceDialog = lazyView(() => import('./place-dialog.js').then((module) => module.PlaceDialog))
 
 /** Everything in the side bar, in one order: dashboards, pages, added places, History and Settings. */
 export function SideBarSettings({

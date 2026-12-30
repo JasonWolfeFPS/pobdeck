@@ -1,12 +1,13 @@
 import { inSentence, plural, t, type Message } from '../../app/language.js'
 import { ArrowUpDown, LayoutGrid, ListChecks, Settings2 } from 'lucide-react'
-import { useDeferredValue, useEffect, useState, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { WaitingComments } from '../../app/waiting-comments.js'
 import { useCommand, useDeck } from '../../app/deck.js'
 import { ColourLabel } from '../../app/fields.js'
 import { describeWhen } from '../../app/format.js'
+import { useHeadRoom } from '../../app/head-room.js'
 import { Menu } from '../../app/menu.js'
 import { PageIcon } from '../../app/page-icon.js'
 import { useRemembered } from '../../app/remembered.js'
@@ -82,6 +83,8 @@ export function NoteList({
     },
   )
   const isGone = view.startsWith('tag:') && !tag
+  const box = useRef<HTMLDivElement>(null)
+  useHeadRoom(box, '.deck-list-bar')
   useEffect(() => {
     if (data && !isGone) onNotes(data.notes.map(({ id }) => id))
   }, [data, onNotes, isGone])
@@ -111,7 +114,7 @@ export function NoteList({
   })
 
   return (
-    <div className="deck-notes-list" data-mode={mode}>
+    <div ref={box} className="deck-notes-list" data-mode={mode}>
       <header className="deck-list-bar">
         <div>
           {before}
@@ -132,39 +135,17 @@ export function NoteList({
           {after}
         </div>
         <div>
-          <input
-            type="search"
-            className="pds-input"
-            aria-label={t('Search {title}', { title: tag ? title : inSentence(title) })}
-            placeholder={t('Search')}
-            maxLength={200}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
+          <ListControls
+            search={{
+              label: t('Search {title}', { title: tag ? title : inSentence(title) }),
+              value: query,
+              onChange: setQuery,
+            }}
+            // Daily notes are always in the order of their days.
+            sort={view === 'daily' ? undefined : { value: sort, onChange: setSort }}
+            mode={mode}
+            onMode={onMode}
           />
-          {/* Daily notes are always in the order of their days. */}
-          {view !== 'daily' && (
-            <Menu
-              label={t('Sort by')}
-              className="pds-button pds-icon-button"
-              items={Object.entries<Message>(SORTS).map(([value, label]) => ({
-                label: t(label),
-                checked: value === sort,
-                run: () => setSort(value as keyof typeof SORTS),
-              }))}
-            >
-              <ArrowUpDown aria-hidden="true" />
-            </Menu>
-          )}
-          <button
-            type="button"
-            className="pds-button pds-icon-button deck-toggle"
-            aria-label={t('Show as cards')}
-            title={t(mode === 'cards' ? 'Show as a list' : 'Show as cards')}
-            aria-pressed={mode === 'cards'}
-            onClick={() => onMode(mode === 'cards' ? 'list' : 'cards')}
-          >
-            <LayoutGrid aria-hidden="true" />
-          </button>
           <button
             type="button"
             className="pds-button pds-icon-button deck-toggle"
@@ -206,32 +187,115 @@ export function NoteList({
                 )}
         </p>
       )}
-      <ul className={mode === 'cards' ? 'deck-note-cards' : 'deck-note-rows'}>
-        {data?.notes.map((note) => (
-          <li key={note.id}>
-            {mode === 'cards' ? <NoteCard {...look(note)} /> : <NoteRow {...look(note)} />}
-          </li>
-        ))}
-      </ul>
+      <NoteItems notes={data?.notes} mode={mode} look={look} />
       {data && data.found > data.notes.length && (
-        <div className="flex flex-wrap items-center gap-3">
-          {limit < MOST && (
-            <button
-              type="button"
-              className="pds-button pds-button-outline"
-              onClick={() => setLimit(MOST)}
-            >
-              {t('Show more')}
-            </button>
-          )}
-          <p className="pds-hint">
-            {t('{shown} of {total}.', { shown: data.notes.length, total: data.found })}{' '}
-            {limit === MOST && t('Search to find the rest.')}
-          </p>
-        </div>
+        <MoreNotes
+          canShowMore={limit < MOST}
+          onMore={() => setLimit(MOST)}
+          count={t('{shown} of {total}.', { shown: data.notes.length, total: data.found })}
+        />
       )}
       {!view && <Files />}
       {editing && tag && <TagDialog tag={tag} onClose={() => setEditing(false)} />}
+    </div>
+  )
+}
+
+/** What is above any list of notes: a search, their order, and how they are shown. */
+export function ListControls({
+  search,
+  sort,
+  mode,
+  onMode,
+}: {
+  search: { label: string; value: string; onChange: (value: string) => void }
+  /** Left out for a list with an order of its own. */
+  sort: { value: keyof typeof SORTS; onChange: (value: keyof typeof SORTS) => void } | undefined
+  mode: Mode
+  onMode: (mode: Mode) => void
+}) {
+  return (
+    <>
+      <input
+        type="search"
+        className="pds-input flex-1"
+        aria-label={search.label}
+        placeholder={t('Search')}
+        maxLength={200}
+        value={search.value}
+        onChange={(event) => search.onChange(event.target.value)}
+      />
+      {sort && (
+        <Menu
+          label={t('Sort by')}
+          className="pds-button pds-icon-button"
+          items={Object.entries<Message>(SORTS).map(([value, label]) => ({
+            label: t(label),
+            checked: value === sort.value,
+            run: () => sort.onChange(value as keyof typeof SORTS),
+          }))}
+        >
+          <ArrowUpDown aria-hidden="true" />
+        </Menu>
+      )}
+      <button
+        type="button"
+        className="pds-button pds-icon-button deck-toggle"
+        aria-label={t('Show as cards')}
+        title={t(mode === 'cards' ? 'Show as a list' : 'Show as cards')}
+        aria-pressed={mode === 'cards'}
+        onClick={() => onMode(mode === 'cards' ? 'list' : 'cards')}
+      >
+        <LayoutGrid aria-hidden="true" />
+      </button>
+    </>
+  )
+}
+
+export function NoteItems({
+  notes = [],
+  mode,
+  look,
+}: {
+  notes: Note[] | undefined
+  mode: Mode
+  look: (note: Note) => Shown
+}) {
+  const Item = mode === 'cards' ? NoteCard : NoteRow
+  return (
+    <ul className={mode === 'cards' ? 'deck-note-cards' : 'deck-note-rows'}>
+      {notes.map((note) => (
+        <li key={note.id}>
+          <Item {...look(note)} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Below a list that does not have all of them. */
+export function MoreNotes({
+  canShowMore,
+  onMore,
+  count,
+}: {
+  canShowMore: boolean
+  onMore: () => void
+  /** How many are shown, unless the page says so elsewhere. */
+  count?: string
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {canShowMore && (
+        <button type="button" className="pds-button pds-button-outline" onClick={onMore}>
+          {t('Show more')}
+        </button>
+      )}
+      {(count || !canShowMore) && (
+        <p className="pds-hint">
+          {count} {!canShowMore && t('Search to find the rest.')}
+        </p>
+      )}
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { hasHidden } from '../../shared/hidden-text.js'
 import { MARKDOWN } from '../../shared/markdown.js'
 import { OPEN_STATUSES, STATUSES } from '../../shared/tracker.js'
-import { defineRead, defineWrite } from '../../worker/commands/define.js'
+import { definePageOnly, defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { orNull } from '../../worker/commands/nullable.js'
 import { readToday } from '../../worker/commands/settings.js'
@@ -92,6 +92,24 @@ const count = (items: StoredRecord<ItemData>[]) =>
       ]),
     ),
   )
+
+/** For the number beside Tracker in the side bar, which is on every page. */
+export const trackerCount = definePageOnly({
+  name: 'tracker_count',
+  title: 'Count the items that need the owner',
+  description: 'How many tracked items need the owner.',
+  input: z.object({}),
+  output: z.object({ needsYou: z.number().int() }),
+  async run(_input, { db }) {
+    const total = await db
+      .prepare(
+        `SELECT COUNT(*) AS total FROM tracked_items
+         WHERE deleted_at IS NULL AND data ->> 'status' = 'needs_you'`,
+      )
+      .first<number>('total')
+    return { needsYou: total ?? 0 }
+  },
+})
 
 export const trackerList = defineRead({
   name: 'tracker_list',

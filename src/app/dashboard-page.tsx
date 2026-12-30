@@ -21,6 +21,7 @@ import { Empty } from './empty.js'
 import { ClearExamplesDialog } from './examples.js'
 import { Segments } from './filter-group.js'
 import { t, type Message } from './language.js'
+import { NameDialog } from './lazy-dialogs.js'
 import { LazyDialog, lazyView } from './lazy.js'
 import { PageHeader } from './page-header.js'
 import { datePart } from './times.js'
@@ -34,9 +35,6 @@ const LAYOUT_CHOICES: { value: Layout; label: Message; icon: LucideIcon }[] = [
 
 const DeleteDialog = lazyView(() =>
   import('./dashboard-dialogs.js').then((module) => module.DeleteDialog),
-)
-const NameDialog = lazyView(() =>
-  import('./dashboard-dialogs.js').then((module) => module.NameDialog),
 )
 
 export function DashboardPage({

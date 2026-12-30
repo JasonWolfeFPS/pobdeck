@@ -31,7 +31,7 @@ import {
   themeSchema,
   themesList,
 } from './themes.js'
-import { listedTypes, trashList, trashRestore } from './trash.js'
+import { prepareTrashCount, trashCount, trashList, trashRestore } from './trash.js'
 import {
   briefly,
   dashboardArrange,
@@ -43,15 +43,6 @@ import {
   widgetTypesList,
   widgetUpdate,
 } from './widgets.js'
-
-const prepareTrashCount = (db: D1Database) =>
-  db.prepare(
-    listedTypes.length === 0
-      ? 'SELECT 0 AS total'
-      : `SELECT ${listedTypes
-          .map(({ table }) => `(SELECT COUNT(*) FROM ${table} WHERE deleted_at IS NOT NULL)`)
-          .join(' + ')} AS total`,
-  )
 
 const pageOutput = {
   dashboards: z.array(dashboardWithWidgets),
@@ -191,6 +182,7 @@ export const commands: readonly Command[] = [
   activityNewest,
   undo,
   trashList,
+  trashCount,
   trashRestore,
   trashErase,
   settingsUpdate,

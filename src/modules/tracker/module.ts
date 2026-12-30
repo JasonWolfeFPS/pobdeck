@@ -2,14 +2,21 @@ import { z } from 'zod'
 import { OPEN_STATUSES } from '../../shared/tracker.js'
 import { anyRecord, defineModule, overflow } from '../../worker/modules.js'
 import { examples } from './examples.js'
-import { itemType, trackerDelete, trackerList, trackerOverview, trackerSave } from './commands.js'
+import {
+  itemType,
+  trackerCount,
+  trackerDelete,
+  trackerList,
+  trackerOverview,
+  trackerSave,
+} from './commands.js'
 
 export default defineModule({
   name: 'tracker',
   title: 'Tracker',
   examples,
   recordTypes: [anyRecord(itemType)],
-  commands: [trackerList, trackerSave, trackerDelete],
+  commands: [trackerList, trackerSave, trackerDelete, trackerCount],
   widgets: [
     {
       type: 'tracker_attention',

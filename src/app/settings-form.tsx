@@ -162,7 +162,7 @@ function Field(props: FieldProps) {
   const text = { ...common, value: String(value), minLength: schema.minLength }
   return (
     <div className="grid gap-2">
-      <label htmlFor={id} className="pds-label">
+      <label id={`${id}-label`} htmlFor={id} className="pds-label">
         {label}
       </label>
       {schema.editor === 'markdown' ? (
@@ -180,6 +180,7 @@ function Field(props: FieldProps) {
           value={String(value)}
           onChange={onChange}
           required={required}
+          describedBy={common['aria-describedby']}
           values={values}
         />
       ) : schema.optionsFrom ? (

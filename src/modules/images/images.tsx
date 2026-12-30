@@ -94,11 +94,13 @@ export function ImagePicker({
   value,
   onChange,
   required,
+  describedBy,
 }: {
   id: string
   value: string
   onChange: (value: string) => void
   required: boolean
+  describedBy?: string | undefined
 }) {
   const { data, error } = useImages()
   const images = data?.images ?? []
@@ -111,7 +113,7 @@ export function ImagePicker({
         id={id}
         className="pds-input"
         required={required}
-        aria-describedby={hintId}
+        aria-describedby={describedBy ? `${describedBy} ${hintId}` : hintId}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >

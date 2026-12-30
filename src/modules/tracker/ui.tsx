@@ -1,18 +1,17 @@
+import { useCommand } from '../../app/deck.js'
 import { plural, t } from '../../app/language.js'
 import { Radar } from 'lucide-react'
 import { ErrorMessage } from '../../app/action.js'
 import type { Widget } from '../../app/api.js'
 import type { ModuleUi } from '../../app/deck.js'
 import { Heading, Icon } from '../../app/icons.js'
-import { lazyScreen, lazyView } from '../../app/lazy.js'
+import { lazyScreen } from '../../app/lazy.js'
 import { LoadRecord } from '../../app/record.js'
 import { FilterWidget, useFilter } from './filter.js'
-import { groupItems, ItemList, useItemDialog } from './item-list.js'
+import { groupItems, ItemDialog, ItemList, useItemDialog } from './item-list.js'
 import { groupLook, MAX_OPEN, saveItem, useTracker, type ItemFields } from './items.js'
 
 const TrackerScreen = lazyScreen(() => import('./screen.js').then((module) => module.TrackerScreen))
-const ItemDialog = lazyView(() => import('./item-dialog.js').then((module) => module.ItemDialog))
-
 const NAMED = 2
 
 function AttentionWidget() {
@@ -106,9 +105,9 @@ function ItemResult({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 function useBadge() {
-  const { data } = useTracker({ limit: 1 })
+  const { data } = useCommand<{ needsYou: number }>('tracker_count')
   if (!data) return null
-  const count = data.counts.needs_you
+  const count = data.needsYou
   return { count, label: plural(count, '{count} needs you', '{count} need you') }
 }
 

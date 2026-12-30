@@ -145,6 +145,7 @@ function PathInput({
   error,
   mode,
   missing,
+  describedBy,
 }: {
   id: string
   value: string
@@ -153,6 +154,7 @@ function PathInput({
   error: string | null
   mode: Mode
   missing: string
+  describedBy?: string | undefined
 }) {
   const [open, setOpen] = useState(false)
   const found = parsePath(value) === null ? undefined : pick(data, value)
@@ -160,6 +162,7 @@ function PathInput({
     <div className="grid gap-2">
       <input
         id={id}
+        aria-describedby={describedBy}
         className="pds-input"
         maxLength={500}
         autoComplete="off"

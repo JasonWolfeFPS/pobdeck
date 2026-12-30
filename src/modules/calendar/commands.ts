@@ -109,7 +109,7 @@ export const calendarList = defineRead({
     more: z.boolean().describe(`True if there were more than ${MAX_SHOWN}, so ask for fewer days.`),
     calendars: z.array(feedSchema),
   }),
-  async run({ query, ...range }, { db, now }) {
+  async run({ query, ...range }, { db, now, byOwner }) {
     const settings = await readSettings(db)
     const { timeZone } = settings
     const today = todayIn(settings, new Date(now))
@@ -122,7 +122,14 @@ export const calendarList = defineRead({
     }
     const [own, feeds] = await Promise.all([
       listRecords(db, EVENT, 'live', MAX_EVENTS, {
-        where: `data ->> 'date' <= ?3 AND (data ->> 'repeat' IS NOT NULL OR data ->> 'endDate' >= ?2)`,
+        // Two lists, because each can then come from an index.
+        where: `seq IN (
+          SELECT seq FROM calendar_events
+          WHERE deleted_at IS NULL AND data ->> 'repeat' IS NOT NULL AND data ->> 'date' <= ?3
+          UNION
+          SELECT seq FROM calendar_events
+          WHERE deleted_at IS NULL AND data ->> 'endDate' >= ?2 AND data ->> 'date' <= ?3
+        )`,
         orderBy: 'seq',
         bind: [from, to],
       }),
@@ -160,7 +167,11 @@ export const calendarList = defineRead({
       timeZone,
       from,
       to,
-      events: found.sort(inOrder).slice(0, MAX_SHOWN),
+      events: found
+        .sort(inOrder)
+        .slice(0, MAX_SHOWN)
+        // The page reads one of the owner's own in full when it is opened, and shows no notes before.
+        .map((event) => (byOwner && event.id !== null ? { ...event, note: '' } : event)),
       more: found.length > MAX_SHOWN,
       calendars: feeds.map(({ feed }) => feed),
     }

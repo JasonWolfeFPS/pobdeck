@@ -37,13 +37,14 @@ export class DeckLoader<TOverview extends LoaderOverview> {
   /** Something typed here has been saved since. */
   behind = false
   failed = false
-  waiting = 0
   /** When somebody last used the page, or something on the deck changed. */
   busyAt: number
   askedAt = 0
 
   private settings: LoaderSettings | null = null
-  private loading: Promise<void> = Promise.resolve()
+  private running: Promise<void> | null = null
+  /** The load that starts after the running one. Everything asked for meanwhile shares it. */
+  private next: { force: boolean; done: Promise<void> } | null = null
   private readonly now: () => number
 
   constructor(private readonly deps: DeckLoaderDeps<TOverview>) {
@@ -91,15 +92,33 @@ export class DeckLoader<TOverview extends LoaderOverview> {
     }
   }
 
+  /** Whether a load is running, or about to. */
+  get isLoading() {
+    return this.running !== null || this.next !== null
+  }
+
   // One load at a time, so an older answer cannot replace a newer one.
-  private enqueue(force: boolean) {
-    this.waiting++
-    this.loading = this.loading
-      .then(() => this.load(force))
-      .finally(() => {
-        this.waiting--
-      })
-    return this.loading
+  private enqueue(force: boolean): Promise<void> {
+    if (this.next) {
+      this.next.force ||= force
+      return this.next.done
+    }
+    if (!this.running) return this.start(force)
+    // The running one may have read the deck before the change that this is for.
+    const done = this.running.then(() => {
+      const wanted = this.next!.force
+      this.next = null
+      return this.start(wanted)
+    })
+    this.next = { force, done }
+    return done
+  }
+
+  private start(force: boolean): Promise<void> {
+    this.running = this.load(force).finally(() => {
+      this.running = null
+    })
+    return this.running
   }
 
   /** Forces a direct `page_overview` load (cold boot and write handlers). */

@@ -2,9 +2,8 @@ import { SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { useDeck, type ScreenPlace } from './deck.js'
 import { t } from './language.js'
-import { LazyDialog, lazyView } from './lazy.js'
-
-const PlaceDialog = lazyView(() => import('./place-dialog.js').then((module) => module.PlaceDialog))
+import { PlaceDialog } from './lazy-dialogs.js'
+import { LazyDialog } from './lazy.js'
 
 /** The button in the header of a place that was added, for what it shows and what it is called. */
 export function ChangePlace({ place }: { place: ScreenPlace }) {

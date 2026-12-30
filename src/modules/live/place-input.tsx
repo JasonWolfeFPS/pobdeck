@@ -9,7 +9,7 @@ const PAUSE_MS = 350
 type Found = { places: string[] } | { error: string } | null
 
 /** Finds a place by its name. What is chosen has its position too, which the owner need not see. */
-export const PlaceInput: SettingEditor = ({ id, value, onChange }) => {
+export const PlaceInput: SettingEditor = ({ id, value, onChange, describedBy }) => {
   const listId = useId()
   const chosen = readPlace(value)?.name ?? ''
   const [text, setText] = useState(chosen)
@@ -112,6 +112,7 @@ export const PlaceInput: SettingEditor = ({ id, value, onChange }) => {
         aria-expanded={places.length > 0}
         aria-controls={listId}
         aria-autocomplete="list"
+        aria-describedby={describedBy}
         aria-activedescendant={current ? optionId(index) : undefined}
         maxLength={100}
         autoComplete="off"

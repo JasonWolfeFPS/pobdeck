@@ -241,6 +241,17 @@ describe('organising', () => {
     await refused('notes_organise', taken, 409, /already a tag/)
   })
 
+  it('does not undo moving a tag onto another one', async () => {
+    await add({ title: 'A', tags: ['work/urgent'] })
+    const move = { action: 'edit_tag', tag: 'work/urgent', newPath: 'home/urgent' }
+    const moved = await organise(move)
+    await add({ title: 'B', tags: ['work/urgent'] })
+    await refused('undo', { activityId: moved.activityId }, 409, /another tag called urgent/)
+    await organise({ action: 'delete_tag', tag: 'work/urgent' })
+    await run('undo', { activityId: moved.activityId })
+    expect(await titles({ tag: 'work/urgent' })).toEqual(['A'])
+  })
+
   it('leaves the archive out, with what is inside it', async () => {
     const top = await add({ title: 'Old trip', tags: ['travel'] })
     await add({ title: 'Packing', parent: top.id })

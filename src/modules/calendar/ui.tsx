@@ -4,18 +4,16 @@ import { ErrorMessage } from '../../app/action.js'
 import { Agenda } from '../../app/agenda.js'
 import type { Widget } from '../../app/api.js'
 import { useDeck, type ModuleUi } from '../../app/deck.js'
-import { lazyScreen, lazyView } from '../../app/lazy.js'
+import { lazyScreen } from '../../app/lazy.js'
 import { datePart } from '../../app/times.js'
 import { addDays } from '../../shared/dates.js'
 import { isOver, toItem, useCalendar, useClock } from './events.js'
 import { Month, monthRange } from './month.js'
-import { useEventDialog } from './use-event-dialog.js'
+import { OwnEvent, useEventDialog } from './use-event-dialog.js'
 
 const CalendarScreen = lazyScreen(() =>
   import('./screen.js').then((module) => module.CalendarScreen),
 )
-const OwnEvent = lazyView(() => import('./event-dialog.js').then((module) => module.OwnEvent))
-
 /** What is on from today, for some number of days. */
 function Coming({ days, count, empty }: { days: number; count: number; empty: string }) {
   const { today } = useDeck()

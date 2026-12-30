@@ -190,6 +190,72 @@ describe('DeckLoader boot, refresh, and background checks', () => {
   })
 })
 
+describe('DeckLoader when much is asked for at once', () => {
+  /** Each command waits until it is let go. */
+  function slowLoader() {
+    const calls: string[] = []
+    const letGo: (() => void)[] = []
+    const loader = new DeckLoader<LoaderOverview>({
+      runCommand: async <Result>(name: string) => {
+        calls.push(name)
+        await new Promise<void>((resolve) => letGo.push(resolve))
+        return (name === 'page_overview' ? makeOverview() : { ids: ['act-1'] }) as Result
+      },
+      applyLanguage: async () => {},
+      fillNewDeck: async () => false,
+      applyOverview: async () => {},
+      bumpRevision: () => {},
+      onToday: () => {},
+      onSuccess: () => {},
+      onError: () => {},
+      isOwn: () => false,
+      isQuiet: () => false,
+    })
+    return { calls, letGo, loader }
+  }
+
+  it('shares one load after the running one, which each change waits for', async () => {
+    const { calls, letGo, loader } = slowLoader()
+    const first = loader.refresh()
+    const finished: string[] = []
+    const later = ['a', 'b', 'c'].map((name) => loader.refresh().then(() => finished.push(name)))
+    expect(calls).toEqual(['page_overview'])
+    letGo[0]!()
+    await first
+    // The running one may be older than what they changed.
+    expect(finished).toEqual([])
+    expect(loader.isLoading).toBe(true)
+    await vi.waitFor(() => expect(calls).toHaveLength(2))
+    letGo[1]!()
+    await Promise.all(later)
+    expect(calls).toEqual(['page_overview', 'page_overview'])
+    expect(loader.isLoading).toBe(false)
+  })
+
+  it('reads the deck if a check that is waiting is joined by a change', async () => {
+    const { calls, letGo, loader } = slowLoader()
+    const first = loader.refresh()
+    const rest = Promise.all([loader.check(), loader.refresh()])
+    letGo[0]!()
+    await first
+    await vi.waitFor(() => expect(calls).toHaveLength(2))
+    letGo[1]!()
+    await rest
+    expect(calls).toEqual(['page_overview', 'page_overview'])
+  })
+
+  it('never runs two at once, though one is asked for as another ends', async () => {
+    const { calls, letGo, loader } = slowLoader()
+    const again = loader.refresh().then(() => loader.refresh())
+    const waiting = loader.refresh()
+    letGo[0]!()
+    await vi.waitFor(() => expect(calls).toHaveLength(2))
+    letGo[1]!()
+    await Promise.all([again, waiting])
+    expect(calls).toHaveLength(2)
+  })
+})
+
 describe('SharedRequests', () => {
   it('shares a request that is on its way, and keeps nothing once it has arrived', async () => {
     const requests = new SharedRequests()

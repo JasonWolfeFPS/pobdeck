@@ -114,6 +114,13 @@ describe('the trash', () => {
     await refused('trash_restore', { type: 'note', id }, 409, /not in the trash/)
   })
 
+  it('counts them for the page', async () => {
+    expect(await ok('trash_count', {})).toEqual({ total: 0 })
+    const { note } = await ok<Written>('notes_add', { text: 'Gone' })
+    await ok('notes_organise', { action: 'delete', notes: [`${note.id}@1`] })
+    expect(await ok('trash_count', {})).toEqual({ total: 1 })
+  })
+
   it('refuses unknown kinds and ids', async () => {
     await refused('trash_restore', { type: 'activity', id: 'x' }, 400, /./)
     await refused('trash_restore', { type: 'note', id: 'x' }, 404, /no note/)

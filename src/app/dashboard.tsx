@@ -264,12 +264,16 @@ export function Dashboard({
     let latest: Drag | null = null
     const start = boxOf(widget)
     let pointer = { x: clientX, y: clientY }
+    let reached = { across: 0, down: 0 }
 
     const follow = () => {
       const across = Math.round((pointer.x - clientX) / column)
       const down = Math.round((pointer.y - clientY + window.scrollY - startScroll) / row)
       // A click without moving opens the single-pointer controls instead of resizing or moving.
       if (!latest && !across && !down) return
+      // It moves a column or row at a time, so most movements change nothing.
+      if (latest && across === reached.across && down === reached.down) return
+      reached = { across, down }
       latest = preview(widget.id, mode, shift(start, mode, columns, across, down))
     }
     const controller = new AbortController()

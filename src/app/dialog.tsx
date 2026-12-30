@@ -4,7 +4,6 @@ import { t } from './language.js'
 
 const SIZES = {
   md: '',
-  lg: 'deck-dialog-lg',
   xl: 'deck-dialog-xl',
   side: 'deck-dialog-side',
   sheet: 'deck-dialog-sheet',
@@ -30,6 +29,7 @@ export function Dialog({
   children: (close: () => void) => ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const titleId = useId()
   // Closing through the element returns keyboard focus to where it was.
   const close = () => dialog.current?.close()
@@ -38,8 +38,17 @@ export function Dialog({
     if (!dialog.current?.open) dialog.current?.showModal()
   }, [])
 
+  // Going a step on or back takes away the button that did it, which would lose the keyboard's place.
+  const isStep = onBack !== undefined
+  const wasStep = useRef(isStep)
+  useEffect(() => {
+    if (wasStep.current === isStep) return
+    wasStep.current = isStep
+    if (!dialog.current?.contains(document.activeElement)) heading.current?.focus()
+  }, [isStep])
+
   // A wide one is as tall as the window allows, and its parts scroll by themselves.
-  const wide = size === 'lg' || size === 'xl'
+  const wide = size === 'xl'
 
   return (
     <dialog
@@ -63,7 +72,7 @@ export function Dialog({
               <ArrowLeft aria-hidden="true" />
             </button>
           )}
-          <h2 id={titleId} className="pds-dialog-title">
+          <h2 ref={heading} id={titleId} className="pds-dialog-title" tabIndex={-1}>
             {title}
           </h2>
           {tools}

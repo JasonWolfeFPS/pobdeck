@@ -334,3 +334,24 @@ describe('the day', () => {
     expect(await countSaved()).toBe(saved)
   })
 })
+
+it('counts what is due for the side bar', async () => {
+  const { today } = await ok<List>('tasks_list', {})
+  const board = (values: object) =>
+    ok<{ category: Named }>('task_board_edit', { kind: 'category', ...values })
+  const { category } = await board({ action: 'add', name: 'Home' })
+  await ok('tasks_add', {
+    tasks: [
+      { title: 'Late', due: addDays(today, -1), category: category.id },
+      { title: 'Today', due: today },
+      { title: 'Later', due: addDays(today, 1) },
+      { title: 'Whenever' },
+      { title: 'Finished', due: today, column: 'done' },
+    ],
+  })
+  expect(await ok('tasks_due_count', {})).toEqual({ due: 2 })
+  expect(await ok('tasks_due_count', { category: category.id })).toEqual({ due: 1 })
+  // Its tasks show with no category while it is in the trash.
+  await board({ action: 'delete', id: category.id, version: 1 })
+  expect(await ok('tasks_due_count', { category: category.id })).toEqual({ due: 0 })
+})

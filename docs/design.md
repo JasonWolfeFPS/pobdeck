@@ -1,8 +1,8 @@
 # How BotDeck works
 
-The decisions behind the code, what was tested, and what is still open. For what it is meant to do, see the [requirements](PRD.md). To add to it, see [Modules](modules.md).
+The decisions behind the code, what was tested, and what is still open. For what version 1 was meant to do, see the [original requirements](PRD.md). To add to it, see [Modules](modules.md).
 
-Last updated 29 December 2026. The build plans and trial reports that this replaces are in the Git history.
+Last updated 30 December 2026. The build plans and trial reports that this replaces are in the Git history.
 
 ## The whole deck
 
@@ -135,7 +135,7 @@ With our conversion, the differences were in form only and no words were lost. `
 - The repeat rules are our own, because that is much less code to run. Tests compare them with ical.js on 600 random rules.
 - Windows time zone names are translated. A zone that Outlook made up is matched by its offsets in winter and summer.
 - Rules that repeat by the hour, by week number or by day of the year are shown once only.
-- Feed addresses are in a table of their own, with nothing in the history. Only the page can add a feed. Agents can do everything else, except delete for good or email the owner's agent.
+- Feed addresses are in a table of their own, with nothing in the history. Only the page can add, change, refresh or remove a feed. Agents read what is on with `calendar_list`, and change the owner's own events with `events_edit`.
 - Merging the three dashboard tools into `dashboard_edit` made room for the two calendar tools, so there are still 39.
 
 ## Live data

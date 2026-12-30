@@ -1,4 +1,14 @@
-import { addDays, daysBetween, startOfWeek, weekdayOf, type Weekday } from '../../shared/dates.js'
+import {
+  addDays,
+  daysBetween,
+  startOfWeek,
+  toDate,
+  toNumber,
+  WEEKDAYS,
+  weekdayIndex,
+  weekdayOf,
+  type Weekday,
+} from '../../shared/dates.js'
 
 export interface Schedule {
   every: 'day' | 'week'
@@ -14,13 +24,6 @@ export type Counts = ReadonlyMap<string, number>
 
 export const isScheduled = ({ every, weekdays }: Schedule, date: string) =>
   every === 'week' || weekdays.length === 0 || weekdays.includes(weekdayOf(date))
-
-/** The first day of the day or week that a date is in. */
-const periodOf = ({ every }: Schedule, date: string) =>
-  every === 'week' ? startOfWeek(date) : date
-
-const previous = ({ every }: Schedule, period: string) =>
-  addDays(period, every === 'week' ? -7 : -1)
 
 /** How many times it was done in the day or week that a date is in. */
 export function countIn(schedule: Schedule, counts: Counts, date: string): number {
@@ -49,16 +52,29 @@ export function streaks(
   from: string,
   { onlyCurrent = false } = {},
 ) {
-  const now = periodOf(schedule, today)
+  // In numbers, because working out dates from strings is slow for years of them.
+  const weekly = schedule.every === 'week'
+  const step = weekly ? 7 : 1
+  const periodStart = (day: number) => (weekly ? day - weekdayIndex(day) : day)
+  const done = new Map<number, number>()
+  for (const [date, count] of counts) {
+    const period = periodStart(toNumber(date))
+    done.set(period, (done.get(period) ?? 0) + count)
+  }
+  const due = WEEKDAYS.map(
+    (day) => weekly || schedule.weekdays.length === 0 || schedule.weekdays.includes(day),
+  )
+  const now = periodStart(toNumber(today))
+  const oldest = toNumber(from)
+  const since = schedule.established ? periodStart(toNumber(schedule.established.since)) : null
   let current: number | null = null
   let best = 0
   let run = 0
-  let first: string | null = null
-  let last: string | null = null
-  const since = schedule.established ? periodOf(schedule, schedule.established.since) : null
-  for (let period = now; period >= from; period = previous(schedule, period)) {
-    if (!isScheduled(schedule, period)) continue
-    if (countIn(schedule, counts, period) >= schedule.target) {
+  let first: number | null = null
+  let last: number | null = null
+  for (let period = now; period >= oldest; period -= step) {
+    if (!due[weekdayIndex(period)]) continue
+    if ((done.get(period) ?? 0) >= schedule.target) {
       run++
       best = Math.max(best, run)
       if (current === null) {
@@ -71,8 +87,14 @@ export function streaks(
       run = 0
     }
   }
-  const reachesStart = current === null && (run > 0 || (since !== null && since <= from))
-  return { current: current ?? run, best, first, last, reachesStart }
+  const reachesStart = current === null && (run > 0 || (since !== null && since <= oldest))
+  return {
+    current: current ?? run,
+    best,
+    first: first === null ? null : toDate(first),
+    last: last === null ? null : toDate(last),
+    reachesStart,
+  }
 }
 
 /**

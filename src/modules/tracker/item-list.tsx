@@ -7,7 +7,9 @@ import { LazyDialog, lazyView } from '../../app/lazy.js'
 import { addRecent } from '../../app/recent.js'
 import { StatusLabel, type Item } from './items.js'
 
-const ItemDialog = lazyView(() => import('./item-dialog.js').then((module) => module.ItemDialog))
+export const ItemDialog = lazyView(() =>
+  import('./item-dialog.js').then((module) => module.ItemDialog),
+)
 const ItemPanel = lazyView(() => import('./item-dialog.js').then((module) => module.ItemPanel))
 
 /** Opens one item at a time, from any list of them. */

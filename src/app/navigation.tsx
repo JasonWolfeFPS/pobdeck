@@ -3,16 +3,12 @@ import { useState } from 'react'
 import type { Settings } from './api.js'
 import { Dialog } from './dialog.js'
 import { t } from './language.js'
-import { LazyDialog, lazyView } from './lazy.js'
+import { NameDialog, PlaceDialog } from './lazy-dialogs.js'
+import { LazyDialog } from './lazy.js'
 import { Menu } from './menu.js'
 import type { Place } from './places.js'
 import { useRemembered } from './remembered.js'
 import { useMedia } from './window.js'
-
-const NameDialog = lazyView(() =>
-  import('./dashboard-dialogs.js').then((module) => module.NameDialog),
-)
-const PlaceDialog = lazyView(() => import('./place-dialog.js').then((module) => module.PlaceDialog))
 
 /** On a phone, how many places are always in reach. They are the first in the side bar's order. */
 const PHONE_PLACES = 4

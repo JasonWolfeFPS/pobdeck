@@ -5,7 +5,6 @@ import { WEEKDAYS } from '../../shared/dates.js'
 import {
   checkOthers,
   checkRoom,
-  listRecords,
   parseRows,
   prepareListRecords,
   recordFields,
@@ -132,8 +131,8 @@ export const readOpenTasks = async (db: D1Database) =>
   openTasksFromRows((await prepareOpenTasks(db).all<Row>()).results)
 
 /** Most recently completed first. */
-export const readDoneTasks = (db: D1Database, limit: number) =>
-  listRecords(db, taskType, 'live', limit, {
+export const prepareDoneTasks = (db: D1Database, limit: number) =>
+  prepareListRecords(db, taskType, 'live', limit, {
     where: `data ->> 'column' = '${DONE}'`,
     orderBy: `data ->> 'completedAt' DESC`,
   })
@@ -146,10 +145,16 @@ export const prepareCountDoneOn = (db: D1Database, date: string) =>
     )
     .bind(DONE, date)
 
-export async function countDoneOn(db: D1Database, date: string): Promise<number> {
-  const total = await prepareCountDoneOn(db, date).first<number>('total')
-  return total ?? 0
-}
+/** The open tasks that are late and due today, of one category if it is given. */
+export const prepareCountDue = (db: D1Database, today: string, category: string | null) =>
+  db
+    .prepare(
+      `SELECT COUNT(*) AS total FROM tasks
+       WHERE deleted_at IS NULL AND data ->> 'column' <> ?1 AND data ->> 'due' <= ?2
+         AND (?3 IS NULL OR (data ->> 'category' = ?3
+           AND EXISTS (SELECT 1 FROM task_categories WHERE id = ?3 AND deleted_at IS NULL)))`,
+    )
+    .bind(DONE, today, category)
 
 export interface Board {
   columns: StoredRecord<ColumnData>[]

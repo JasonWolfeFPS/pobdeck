@@ -2,7 +2,14 @@ import { z } from 'zod'
 import { anyRecord, defineModule } from '../../worker/modules.js'
 import { examples } from './examples.js'
 import { boardEdit } from './board-commands.js'
-import { tasksAdd, tasksDelete, tasksList, tasksOverview, tasksUpdate } from './commands.js'
+import {
+  tasksAdd,
+  tasksDelete,
+  tasksDueCount,
+  tasksList,
+  tasksOverview,
+  tasksUpdate,
+} from './commands.js'
 import { categoryType, columnType, taskType } from './records.js'
 
 // The form offers these as a choice, from what tasks_list returns.
@@ -24,7 +31,7 @@ export default defineModule({
   title: 'Tasks',
   examples,
   recordTypes: [anyRecord(taskType), anyRecord(columnType), anyRecord(categoryType)],
-  commands: [tasksList, tasksAdd, tasksUpdate, tasksDelete, boardEdit],
+  commands: [tasksList, tasksAdd, tasksUpdate, tasksDelete, boardEdit, tasksDueCount],
   widgets: [
     {
       type: 'tasks_due',

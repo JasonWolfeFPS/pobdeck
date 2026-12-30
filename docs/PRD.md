@@ -1,8 +1,8 @@
-# BotDeck: product requirements
+# BotDeck: original requirements
 
 Written 21 December 2026, and last updated 22 December 2026 · Paul O'Brien (POB)
 
-Everything in version 1 is built, unless this says otherwise. [How BotDeck works](design.md) has the decisions made on the way and what is still to be tested.
+These are the original requirements for version 1, kept as they were. BotDeck has grown since, so some lists here are out of date, such as the modules, the layouts and what only the page can do. For what it does now, see the [README](../README.md). [How BotDeck works](design.md) has the decisions made on the way, and [Modules](modules.md) how to add to it.
 
 ## Summary
 

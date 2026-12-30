@@ -240,6 +240,8 @@ export type SettingEditor = ComponentType<{
   value: string
   onChange: (value: string) => void
   required: boolean
+  /** The id of its hint, if it has one. */
+  describedBy?: string | undefined
   /** In a settings form, the settings beside it and those around the list it is in. */
   values?: Record<string, unknown>
 }>

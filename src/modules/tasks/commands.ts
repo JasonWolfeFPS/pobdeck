@@ -3,27 +3,33 @@ import { DONE, MAX_OPEN } from './limits.js'
 import { z } from 'zod'
 import { MARKDOWN } from '../../shared/markdown.js'
 import { addDays, nextDate, WEEKDAYS, type Repeat } from '../../shared/dates.js'
-import { defineRead, defineWrite } from '../../worker/commands/define.js'
+import { definePageOnly, defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { orNull } from '../../worker/commands/nullable.js'
 import { readToday } from '../../worker/commands/settings.js'
-import { findExisting, findRecords, type Draft, type Row } from '../../worker/commands/store.js'
+import {
+  findExisting,
+  findRecords,
+  parseRows,
+  type Draft,
+  type Row,
+} from '../../worker/commands/store.js'
 import {
   categoriesFromRows,
   categorySchema,
   columnOf,
   columnSchema,
   columnsFromRows,
-  countDoneOn,
   firstColumn,
   openTasksFromRows,
   prepareCategories,
   prepareColumns,
   prepareCountDoneOn,
+  prepareCountDue,
+  prepareDoneTasks,
   prepareOpenTasks,
   PRIORITIES,
   readBoard,
-  readDoneTasks,
   readOpenTasks,
   taskSchema,
   taskType,
@@ -74,14 +80,25 @@ const countsSchema = z.object({
   doneToday: z.number().int(),
 })
 
-async function countTasks(db: D1Database, open: StoredTask[], today: string) {
-  return {
-    open: open.length,
-    overdue: open.filter(({ data }) => data.due !== null && data.due < today).length,
-    today: open.filter(({ data }) => data.due === today).length,
-    doneToday: await countDoneOn(db, today),
-  }
-}
+const countTasks = (open: StoredTask[], today: string, done: D1Result) => ({
+  open: open.length,
+  overdue: open.filter(({ data }) => data.due !== null && data.due < today).length,
+  today: open.filter(({ data }) => data.due === today).length,
+  doneToday: (done.results[0] as { total: number } | undefined)?.total ?? 0,
+})
+
+/** For the number beside Tasks in the side bar, which is on every page. */
+export const tasksDueCount = definePageOnly({
+  name: 'tasks_due_count',
+  title: 'Count the tasks that are due',
+  description: 'How many open tasks are due today or late.',
+  input: z.object({ category: id.optional().describe('Only tasks in this category.') }),
+  output: z.object({ due: z.number().int() }),
+  async run({ category }, { db, now }) {
+    const today = await readToday(db, now)
+    return { due: (await prepareCountDue(db, today, category ?? null).first<number>('total')) ?? 0 }
+  },
+})
 
 export const tasksList = defineRead({
   name: 'tasks_list',
@@ -105,13 +122,21 @@ export const tasksList = defineRead({
   }),
   async run({ status, column, category, dueBy, limit }, { db, now }) {
     const wantsDone = status !== 'open' && dueBy === undefined
-    const [board, today, open, done] = await Promise.all([
-      readBoard(db),
-      readToday(db, now),
-      readOpenTasks(db),
+    const today = await readToday(db, now)
+    const [columnRows, categoryRows, openRows, doneToday, doneRows] = await db.batch<Row>([
+      prepareColumns(db),
+      prepareCategories(db),
+      prepareOpenTasks(db),
+      prepareCountDoneOn(db, today),
       // Read more than asked for when filtering, because the filter comes after.
-      wantsDone ? readDoneTasks(db, category ? MAX_OPEN : limit) : [],
+      ...(wantsDone ? [prepareDoneTasks(db, category ? MAX_OPEN : limit)] : []),
     ])
+    const board = {
+      columns: columnsFromRows(columnRows!.results),
+      categories: categoriesFromRows(categoryRows!.results),
+    }
+    const open = openTasksFromRows(openRows!.results)
+    const done = parseRows(taskType, doneRows?.results ?? [])
     const matches = (task: z.infer<typeof taskSchema>) =>
       (column === undefined || task.column === column) &&
       (category === undefined || task.category === category) &&
@@ -123,7 +148,7 @@ export const tasksList = defineRead({
     const doneTasks = done.map((task) => toTask(board, task)).filter(matches)
     return {
       today,
-      counts: await countTasks(db, open, today),
+      counts: countTasks(open, today, doneToday!),
       columns: board.columns.map(toColumn),
       categories: board.categories.map(toCategory),
       total: openTasks.length,
@@ -498,18 +523,12 @@ export async function tasksOverview(db: D1Database, today: string) {
     categories: categoriesFromRows(categories!.results as Row[]),
   }
   const open = openTasksFromRows(openRows!.results as Row[])
-  const doneToday = (done!.results[0] as { total: number } | undefined)?.total ?? 0
   const due = open
     .filter(({ data }) => data.due !== null && data.due <= addDays(today, 7))
     .sort((a, b) => a.data.due!.localeCompare(b.data.due!))
   return {
     today,
-    counts: {
-      open: open.length,
-      overdue: open.filter(({ data }) => data.due !== null && data.due < today).length,
-      today: open.filter(({ data }) => data.due === today).length,
-      doneToday,
-    },
+    counts: countTasks(open, today, done!),
     dueWithinAWeek: due.slice(0, 20).map((task) => {
       const { id, version, title, due, priority, column } = toTask(board, task)
       return { id, version, title, due, priority, column }

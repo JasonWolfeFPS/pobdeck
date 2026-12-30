@@ -193,7 +193,10 @@ export const activityList = defineRead({
     if (by) filters.push(["json_extract(actor, '$.via') = ?", by === 'owner' ? 'ui' : 'mcp'])
     if (type)
       filters.push([
-        'EXISTS (SELECT 1 FROM changes WHERE activity_id = activity.id AND record_type = ?)',
+        // Newest first finds a common kind soon, but would go through everything for a rare one.
+        (await isRare(db, type))
+          ? 'id IN (SELECT activity_id FROM changes WHERE record_type = ?)'
+          : 'EXISTS (SELECT 1 FROM changes WHERE activity_id = activity.id AND record_type = ?)',
         type,
       ])
     if (before) filters.push(['seq < (SELECT seq FROM activity WHERE id = ?)', before])
@@ -215,6 +218,16 @@ export const activityList = defineRead({
 })
 
 /** The newest activity entry ids and each module's change marker. */
+async function isRare(db: D1Database, type: string): Promise<boolean> {
+  const some = await db
+    .prepare(
+      'SELECT COUNT(*) AS total FROM (SELECT 1 FROM changes WHERE record_type = ?1 LIMIT 500)',
+    )
+    .bind(type)
+    .first<number>('total')
+  return (some ?? 0) < 500
+}
+
 export async function readActivityIds(db: D1Database): Promise<string[]> {
   const [{ results }, ...markers] = await Promise.all([
     db.prepare('SELECT id FROM activity ORDER BY seq DESC LIMIT 10').all<{ id: string }>(),

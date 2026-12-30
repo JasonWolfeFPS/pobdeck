@@ -215,7 +215,7 @@ export function Board({
                     <TaskItem task={task} categories={categories} edit={edit}>
                       <Menu
                         label={t('Move {title}', { title: task.title })}
-                        className="deck-handle deck-board-handle"
+                        className="deck-handle"
                         items={moveItems(task)}
                         buttonProps={{
                           'data-handle': task.id,

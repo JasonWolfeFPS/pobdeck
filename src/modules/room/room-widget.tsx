@@ -2,6 +2,7 @@ import { Ellipsis, Pause, Play, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
 import type { Widget } from '../../app/api.js'
 import { useDeck } from '../../app/deck.js'
+import { useEscape } from '../../app/escape.js'
 import { t, type Message } from '../../app/language.js'
 import { LiveStatus } from '../../app/live-status.js'
 import { Menu, type MenuItem } from '../../app/menu.js'
@@ -105,6 +106,9 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
   const [tries, setTries] = useState(0)
   const [drawn, setDrawn] = useState(false)
   const [speech, setSpeech] = useState('')
+  /** Whether it says what the keys do, over part of the room. Escape puts that away. */
+  const [keysShown, setKeysShown] = useState(false)
+  useEscape(keysShown, () => setKeysShown(false))
   const bubble = useRef<HTMLParagraphElement>(null)
   const keys = useId()
   const onShow = useInUse(holder)
@@ -330,23 +334,25 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
         aria-label={t('A small room where {name} lives', { name })}
         {...(isPicture
           ? { role: 'img' }
-          : { role: 'application', tabIndex: 0, 'aria-describedby': keys })}
+          : {
+              role: 'application',
+              tabIndex: 0,
+              'aria-describedby': keys,
+              onFocus: ({ currentTarget }) => setKeysShown(currentTarget.matches(':focus-visible')),
+              onBlur: () => setKeysShown(false),
+            })}
       />
-      <p id={keys} className="deck-room-keys pds-hint">
+      <p id={keys} className="deck-room-keys pds-hint" hidden={!keysShown}>
         {t('Arrow keys turn the room. Home puts it back.')}
       </p>
-      {!drawn && (
-        <p className="deck-room-loading pds-hint" role="status">
-          {t('Loading…')}
-        </p>
-      )}
+      <LiveStatus visible={!drawn} className="deck-room-loading pds-hint">
+        {!drawn && t('Loading…')}
+      </LiveStatus>
       <p ref={bubble} className="deck-room-bubble" aria-hidden="true" hidden />
       <LiveStatus>{speech}</LiveStatus>
-      {problem && (
-        <p className="deck-room-problem pds-hint" role="status">
-          {t('The character file could not be drawn, so the one before it is still here.')}
-        </p>
-      )}
+      <LiveStatus visible={problem} className="deck-room-problem pds-hint">
+        {problem && t('The character file could not be drawn, so the one before it is still here.')}
+      </LiveStatus>
       {room && !isPicture && (
         <DeckLife id={id} room={room} settings={settings} readNote={readNote} onNote={setHasNote} />
       )}

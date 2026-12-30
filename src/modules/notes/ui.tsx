@@ -246,16 +246,19 @@ function TagPicker({
   id,
   value,
   onChange,
+  describedBy,
 }: {
   id: string
   value: string
   onChange: (value: string) => void
+  describedBy?: string | undefined
 }) {
   const { data } = usePages()
   const tags = data?.tags ?? []
   return (
     <select
       id={id}
+      aria-describedby={describedBy}
       className="pds-input"
       value={value}
       onChange={(event) => onChange(event.target.value)}
@@ -279,17 +282,20 @@ function NotePicker({
   value,
   onChange,
   required,
+  describedBy,
 }: {
   id: string
   value: string
   onChange: (value: string) => void
   required: boolean
+  describedBy?: string | undefined
 }) {
   const { data } = usePages()
   const pages = inTree(data?.pages ?? [])
   return (
     <select
       id={id}
+      aria-describedby={describedBy}
       className="pds-input"
       required={required}
       value={value}
