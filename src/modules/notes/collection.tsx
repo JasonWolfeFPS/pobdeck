@@ -119,8 +119,8 @@ function Collection({
     sort,
     ...(searched && { query: searched }),
     ...(tag && { tag: tag.path }),
-    // With a tag, the note is only where new ones go.
-    ...(!own && holder && { inside: holder.id }),
+    // With a tag, the note is only where new ones go, and is not one of them.
+    ...(holder && (own ? { without: holder.id } : { inside: holder.id })),
   })
 
   if (isGone) {

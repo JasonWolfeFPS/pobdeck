@@ -73,6 +73,19 @@ describe('pages', () => {
     expect(found).toBe(2)
   })
 
+  it('leaves out the page that holds the ones with its tag', async () => {
+    const top = await add({ title: 'Recipes', tags: ['recipes'] })
+    await add({ title: 'Leek soup', parent: top.id, tags: ['recipes/soups'] })
+    await add({ title: 'Risotto', tags: ['recipes'] })
+    const { notes, found } = await run('notes_list', {
+      tag: 'recipes',
+      without: top.id,
+      sort: 'title',
+    })
+    expect(notes.map(({ title }: any) => title)).toEqual(['Leek soup', 'Risotto'])
+    expect(found).toBe(2)
+  })
+
   it('stops pages going too deep', async () => {
     let parent: string | null = null
     for (let depth = 0; depth < 10; depth++) parent = (await add({ title: 'x', parent })).id

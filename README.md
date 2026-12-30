@@ -4,7 +4,7 @@
 
 An open-source, self-hosted life dashboard. You edit it in the browser, and AI agents edit it over MCP. Each deployment has one owner and runs in their own Cloudflare account, behind Cloudflare Access.
 
-**Bring whichever assistant you use.** Claude, ChatGPT and OpenAI dots, Microsoft 365 Copilot and Muse all have steps below, and you can connect several at once. Others should work too, if they can use a remote MCP server that signs in with OAuth.
+**Bring whichever assistant you use.** Claude, ChatGPT and OpenAI dots, Microsoft 365 Copilot, Grok Bot and Muse all have steps below, and you can connect several at once. Others should work too, if they can use a remote MCP server that signs in with OAuth.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.webp">
@@ -73,7 +73,7 @@ Everything in these pictures is made up.
 - **Tracker:** what agents are following for you, and what needs you. You can email a request to an agent that has its own address.
 - **Search:** finds anything on the deck, offers what you opened last, and adds things, from the keyboard.
 - **Languages:** the page is in English, French, German or Spanish.
-- **Agents:** Claude, Microsoft 365 Copilot and Muse have all been tested reading and writing. An OpenAI dot has connected, but has not been seen making a change yet. Every change is logged and can be undone.
+- **Agents:** Claude, Microsoft 365 Copilot and Muse have all been tested reading and writing. An OpenAI dot and Grok Bot have connected, but have not been seen making a change yet. Every change is logged and can be undone.
 
 **Status:** working and in everyday use, but not yet version 1, so expect changes between releases. The deploy button has been tried on a new Cloudflare account. See [what has been tested and what is still open](docs/design.md#what-was-tested).
 
@@ -211,15 +211,18 @@ To update later, run `git pull`, `npm install` and `npm run deploy` in the same 
 1. In the Cloudflare dashboard, open **Workers & Pages**, your Worker, then its **Access** tab. If you turned Access on when you deployed, check that it covers **All traffic** and that its policy is **Cloudflare account**. If not, choose **Protect this Worker behind Access** and set the same. If other people are members of your Cloudflare account, edit the application's policy in Zero Trust to allow only your own email address.
 2. Open **Zero Trust > Access controls > Applications** and edit the new application. On its **Advanced settings** tab, turn on **Managed OAuth**, which lets agents sign in. Under **Allowed redirect URIs**, add the addresses for the agents you use, then save. You can come back and add more later.
 
-   | Agent                 | Redirect URI                                                                                        |
-   | --------------------- | --------------------------------------------------------------------------------------------------- |
-   | Claude                | `https://claude.ai/api/mcp/auth_callback`                                                           |
-   | ChatGPT and dots      | `https://chatgpt.com/connector/oauth/*` and `https://chatgpt.com/connector_platform_oauth_redirect` |
-   | Microsoft 365 Copilot | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`                                       |
-   | Muse                  | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback`     |
-   | Claude Code           | None. Turn on **Allow localhost clients** on the same tab instead                                   |
+   | Agent                 | Redirect URI                                                                                                                                                                                                                               |
+   | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | Claude                | `https://claude.ai/api/mcp/auth_callback`                                                                                                                                                                                                  |
+   | ChatGPT and dots      | `https://chatgpt.com/connector/oauth/*` and `https://chatgpt.com/connector_platform_oauth_redirect`                                                                                                                                        |
+   | Microsoft 365 Copilot | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`                                                                                                                                                                              |
+   | Grok Bot              | `grokbot://mcp/oauth/callback`, `cursor://anysphere.cursor-mcp/oauth/callback`, `https://www.cursor.com/agents/mcp/oauth/callback`, `https://www.cursor.com/bot/mcp/oauth/callback` and `https://grok.com/connectors-oauth-exchange-code/` |
+   | Muse                  | `https://agent.meta.ai/api/hatch/oauth/callback` and `https://muse.ai/api/hatch/oauth/callback`                                                                                                                                            |
+   | Claude Code           | None. Turn on **Allow localhost clients** on the same tab instead                                                                                                                                                                          |
 
    Meta does not document Muse's address, so it may change.
+
+   Grok Bot sends several addresses at once, and Cloudflare refuses them all if one is missing. Add each of them, and turn on **Allow localhost clients** and **Allow loopback clients** on the same tab. It uses Cursor's connections, which is why some of the addresses are Cursor's.
 
 3. Get the two values below, then open the Worker again. Under **Settings > Variables and Secrets**, add them as secrets and deploy the change:
 
@@ -241,6 +244,7 @@ Add the deck to your agent. If you did not list its redirect addresses in [step 
 - **Claude:** open [Connectors](https://claude.ai/customize/connectors), choose **Add > Add custom connector** and enter the address. Keep OAuth as the sign-in method, and choose automatic registration (DCR) if it asks which OAuth client to use. Add it, then choose **Connect**.
 - **ChatGPT and dots:** add it [on the ChatGPT website](#chatgpt-and-openai-dots), not in the app.
 - **Microsoft 365 Copilot:** add the address by hand as an MCP server in Copilot Chat. A work account may need an administrator to approve it.
+- **Grok Bot:** add a custom MCP server with the address. If it says that a `redirect_uri` is not allowed, one of its addresses in step 3 is missing.
 - **Muse:** add a custom connector with the address, and choose OAuth. Once it can read the deck, [ask it to set up a hook](#set-up-the-hook-in-muse), so that it notices what you change.
 - **Claude Code:** run `claude mcp add --transport http botdeck <address>`, then `/mcp` in a session to sign in.
 

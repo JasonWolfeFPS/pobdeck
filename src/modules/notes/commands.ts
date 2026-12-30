@@ -110,6 +110,7 @@ interface Wanted {
   limit: number
   tag?: string | undefined
   inside?: string | undefined
+  without?: string | undefined
   query?: string | undefined
   favourites?: boolean
   archived?: boolean
@@ -134,6 +135,7 @@ export async function readNotes(
     limit,
     tag,
     inside,
+    without,
     query,
     favourites = false,
     archived = false,
@@ -160,6 +162,7 @@ export async function readNotes(
         (!daily || page.day !== null) &&
         (!within || page.tags.some((path) => within.includes(path))) &&
         (!below || below.has(page.id)) &&
+        page.id !== without &&
         (!matches || matches.has(page.id)),
     )
     // Newest first is the order they were read in, for those made in the same moment.
@@ -223,6 +226,12 @@ const notesList = defineRead({
       .max(100)
       .optional()
       .describe('The id of a note. Only notes inside it, at any depth.'),
+    without: z
+      .string()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe('The id of a note to leave out, such as the one that holds the rest.'),
     favourites: z.boolean().default(false),
     archived: z.boolean().default(false).describe('Reads the archive.'),
     templates: z
