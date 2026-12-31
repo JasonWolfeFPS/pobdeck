@@ -125,6 +125,8 @@ export class Tags {
     return found
   }
 
+  withId = (id: string) => this.#byId.get(id)
+
   need(path: string): StoredTag {
     const tag = this.find(path)
     if (!tag) throw new CommandError('not_found', 'There is no tag called {name}.', { name: path })

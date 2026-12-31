@@ -1,7 +1,7 @@
 import { FolderTree, PanelLeft } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ErrorMessage } from '../../app/action.js'
-import type { ScreenPlace } from '../../app/deck.js'
+import { useAhead, type ScreenPlace } from '../../app/deck.js'
 import { Dialog } from '../../app/dialog.js'
 import { ColourLabel } from '../../app/fields.js'
 import { t } from '../../app/language.js'
@@ -12,9 +12,10 @@ import { displayOf } from '../../shared/display.js'
 import { SHARE_PATH } from '../../shared/share.js'
 import { CollectionScreen } from './collection.js'
 import { NoteDisplay } from './note-display.js'
-import { NoteList, type Mode } from './note-list.js'
-import { NotePage } from './note-page.js'
-import { addressOf, isView, usePages, viewOf, type Page, type Tag } from './notes.js'
+import { listOf, NoteList, type Mode } from './note-list.js'
+import { NotePage, useDetails } from './note-page.js'
+import { addressOf, isView, useAroundNote, usePages, viewOf, type Page, type Tag } from './notes.js'
+import { isStarted } from './session.js'
 import { SharedNote } from './shared-note.js'
 import { NewNote, Sidebar } from './sidebar.js'
 
@@ -55,6 +56,19 @@ function AllNotes({ path, title }: { path: string; title: string }) {
       }),
     [view, pages],
   )
+
+  // None of these depends on which notes there are, so they need not wait to hear.
+  const waits = !data && !error && !(display && !isView(path))
+  const opens = isView(path) || path.startsWith(SHARE_PATH) || isStarted(path) ? null : path
+  const [sort] = useRemembered('notes-sort', 'changed')
+  const [details] = useDetails()
+  useAhead([
+    ...(waits && opens ? [['notes_list', { id: opens }] as [string, object]] : []),
+    ...(waits && (opens === null || (!phone && mode === 'list'))
+      ? [['notes_list', listOf(view, { sort })] as [string, object]]
+      : []),
+  ])
+  useAroundNote(waits ? opens : null, details && !phone)
 
   // What was chosen here is kept, for when it closes.
   if (!isView(path) && display) return <NoteDisplay key={path} id={path} />

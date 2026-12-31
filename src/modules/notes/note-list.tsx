@@ -38,6 +38,21 @@ const TITLES: Record<string, Message> = {
 /** How the notes are shown: one line each beside the open note, or as cards with the page. */
 export type Mode = 'list' | 'cards'
 
+/** What to ask for to show a list, before it is known which tags there are. */
+export const listOf = (
+  view: string,
+  { limit = FEW, sort, searched = '' }: { limit?: number; sort: string; searched?: string },
+) => ({
+  limit,
+  sort,
+  ...(searched && { query: searched }),
+  ...(view.startsWith('tag:') && { tag: view.slice('tag:'.length) }),
+  ...(view === 'favourites' && { favourites: true }),
+  ...(view === 'archive' && { archived: true }),
+  ...(view === 'templates' && { templates: true }),
+  ...(view === 'daily' && { daily: true }),
+})
+
 /** Notes with their first lines: all of them, favourites, the archive, or those with a tag. */
 export function NoteList({
   view,
@@ -72,16 +87,7 @@ export function NoteList({
   const [editing, setEditing] = useState(false)
   const { data, error } = useCommand<{ notes: Note[]; found: number; noteCount: number }>(
     'notes_list',
-    {
-      limit,
-      sort,
-      ...(searched && { query: searched }),
-      ...(tag && { tag: tag.path }),
-      ...(view === 'favourites' && { favourites: true }),
-      ...(view === 'archive' && { archived: true }),
-      ...(view === 'templates' && { templates: true }),
-      ...(view === 'daily' && { daily: true }),
-    },
+    listOf(view, { limit, sort, searched }),
   )
   const isGone = view.startsWith('tag:') && !tag
   const box = useRef<HTMLDivElement>(null)

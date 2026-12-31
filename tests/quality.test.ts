@@ -154,6 +154,56 @@ describe('the number of queries', () => {
     expect((await counted('activity_newest', {})).queries).toBeLessThanOrEqual(5)
   })
 
+  it('does not read every note to move, tag or delete one', async () => {
+    const add = async (title: string, parent: string | null = null) =>
+      (await ok<{ note: { id: string } }>('notes_add', { title, text: 'x', parent })).note.id
+    const [from, to] = [await add('From'), await add('To')]
+    const [note] = [await add('Note', from), await add('Other')]
+    const asked: string[] = []
+    const DB = new Proxy(testEnv.DB, {
+      get(target: any, key) {
+        if (key === 'prepare') {
+          return (sql: string) => {
+            asked.push(sql)
+            return target.prepare(sql)
+          }
+        }
+        return target[key].bind(target)
+      },
+    }) as D1Database
+    const change = async (input: object) => {
+      const response = await send(
+        '/api/commands/notes_organise',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Cf-Access-Jwt-Assertion': await signToken(),
+          },
+          body: JSON.stringify(input),
+        },
+        { env: { ...configuredEnv, DB } },
+      )
+      expect(response.status, await response.clone().text()).toBe(200)
+    }
+    await change({ action: 'change', notes: [`${note}@1`], parent: to, addTags: ['a'] })
+    await change({ action: 'delete', notes: [`${to}@1`] })
+    expect(asked.filter((sql) => /FROM notes WHERE deleted_at IS NULL ORDER BY/.test(sql))).toEqual(
+      [],
+    )
+    const inside = asked.filter((sql) => sql.includes('RECURSIVE'))
+    expect(inside.length).toBeGreaterThanOrEqual(3)
+    for (const sql of inside) {
+      const binds = sql.includes('?2') ? ['["a"]', 10] : ['["a"]']
+      const { results } = await testEnv.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`)
+        .bind(...binds)
+        .all<{ detail: string }>()
+      const plan = results.map(({ detail }) => detail).join('\n')
+      expect(plan).toContain('SEARCH notes')
+      expect(plan).not.toContain('SCAN notes')
+    }
+  })
+
   it('uses indexes for trash counts, waiting comments, and tasks done today', async () => {
     const plan = async (sql: string, bind: unknown[] = []) => {
       const { results } = await testEnv.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`)

@@ -92,6 +92,32 @@ describe('pages', () => {
     expect((await command('notes_add', { title: 'x', parent })).status).toBe(409)
   })
 
+  it('deletes every page inside one, and copes with pages inside each other', async () => {
+    const top = await add({ title: 'Top' })
+    const middle = await add({ title: 'Middle', parent: top.id })
+    const low = await add({ title: 'Low', parent: middle.id })
+    const other = await add({ title: 'Other' })
+    // Two moves at the same moment can do this.
+    await testEnv.DB.prepare(`UPDATE notes SET data = json_set(data, '$.parent', ?1) WHERE id = ?2`)
+      .bind(low.id, top.id)
+      .run()
+    const into = { action: 'change', notes: [`${other.id}@1`], parent: low.id }
+    await refused('notes_organise', into, 409, /up to 10 deep/)
+    const { changed } = await run('notes_organise', { action: 'delete', notes: [`${top.id}@1`] })
+    expect(changed).toBe(3)
+    const { notes } = await run('notes_list', {})
+    expect(notes.map(({ id }: any) => id)).toEqual([other.id])
+  })
+
+  it('finds the notes with a tag by its id as well', async () => {
+    const note = await add({ title: 'A', tags: ['work/clients'] })
+    await add({ title: 'B', tags: ['home'] })
+    const { tags } = await run('notes_list', { outline: true })
+    const { id } = tags.find(({ path }: any) => path === 'work')
+    const { notes } = await run('notes_list', { tag: id })
+    expect(notes.map((found: any) => found.id)).toEqual([note.id])
+  })
+
   it('counts the pages inside one that moves', async () => {
     const chain = async (length: number) => {
       const ids: string[] = []

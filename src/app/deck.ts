@@ -51,6 +51,22 @@ const shared = new SharedRequests()
 /** Made-up answers to commands, for showing widgets that have nothing of the owner's to show. */
 export const SampleContext = createContext<Record<string, (input: any) => unknown> | null>(null)
 
+/**
+ * Runs read commands that a part of the page will need once something else has loaded, so that they
+ * do not wait for it. That part then uses `useCommand` with the same input.
+ */
+export function useAhead(wanted: [name: string, input: object][]) {
+  const { revision, today } = useDeck()
+  const list = JSON.stringify(wanted)
+  useEffect(() => {
+    for (const [name, input] of JSON.parse(list) as typeof wanted) {
+      shared.ahead(`${revision} ${today} ${name} ${JSON.stringify(input)}`, () =>
+        runCommand(name, input),
+      )
+    }
+  }, [list, revision, today])
+}
+
 /** Runs a read command, and again whenever the deck changes or a new day starts. */
 export function useCommand<Result>(name: string, input: object = {}) {
   const { revision, today } = useDeck()

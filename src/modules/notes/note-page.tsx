@@ -1,6 +1,6 @@
 import { t, type Message } from '../../app/language.js'
 import { ChevronLeft, Ellipsis, Maximize2, Minimize2, PanelRight, Presentation } from 'lucide-react'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorMessage, useAction } from '../../app/action.js'
 import { runCommand } from '../../app/api.js'
 import { Comments } from '../../app/comments.js'
@@ -17,7 +17,7 @@ import { addRecent } from '../../app/recent.js'
 import { useRemembered } from '../../app/remembered.js'
 import { useIsPhone, useMedia } from '../../app/window.js'
 import { saveFile } from '../../app/save-file.js'
-import { readMarkdown, isTooHard } from '../../shared/markdown-tree.js'
+import { isTooHard, readBlocks } from '../../shared/markdown-tree.js'
 import { withoutMarks } from '../../shared/markdown.js'
 import { dayOf } from './daily.js'
 import { DayBar, NoDay, TemplateHint } from './day.js'
@@ -27,7 +27,9 @@ import { NoteHistory } from './note-history.js'
 import {
   addressOf,
   HomeContext,
+  linksTo,
   pagesAround,
+  useAroundNote,
   useNoteAddress,
   type Note,
   type Page,
@@ -47,6 +49,12 @@ interface Full {
   set: (on: boolean) => void
 }
 
+/** Whether the details are shown beside a note. */
+export function useDetails() {
+  const roomy = useMedia('(min-width: 112rem)')
+  return useRemembered('notes-details', roomy)
+}
+
 /** A note on its own page, open to be written in. */
 export function NotePage({
   id,
@@ -62,6 +70,9 @@ export function NotePage({
   const { data, error, code } = useCommand<{ notes: Note[] }>('notes_list', { id })
   const note = data?.notes[0]
   const session = useSession(id, note)
+  const [details] = useDetails()
+  const phone = useIsPhone()
+  useAroundNote(session || code ? null : id, details && !phone)
   useEffect(() => {
     if (code === 'not_found') session?.lose()
   }, [session, code])
@@ -129,11 +140,10 @@ function OpenNote({
   const { saved, mine } = useSessionState(session)
   const [isNew] = useState(saved === null)
   const phone = useIsPhone()
-  const roomy = useMedia('(min-width: 112rem)')
   /** On a phone they cover the note, so they are only there when asked for. */
   const [sheet, setSheet] = useState(false)
   const [tools, setTools] = useState<HTMLElement | null>(null)
-  const [details, setDetails] = useRemembered('notes-details', roomy)
+  const [details, setDetails] = useDetails()
   const [history, setHistory] = useState(false)
   const text = useRef<RichTextHandle>(null)
   const { error, run } = useAction()
@@ -383,7 +393,9 @@ function Details({
   const { mine, saved } = useSessionState(session)
   const { id } = session
   const Cover = addPicture() && settingEditors.image
-  const headings = headingsOf(mine.text)
+  // They can be a moment behind, so that typing never waits for them.
+  const text = useDeferredValue(mine.text)
+  const headings = useMemo(() => headingsOf(text), [text])
 
   return (
     <>
@@ -452,7 +464,7 @@ function Details({
 
 function headingsOf(markdown: string) {
   if (isTooHard(markdown)) return []
-  return readMarkdown(markdown).children.flatMap((node) =>
+  return readBlocks(markdown).children.flatMap((node) =>
     node.type === 'heading'
       ? [
           {
@@ -467,10 +479,7 @@ function headingsOf(markdown: string) {
 }
 
 function LinksHere({ id, pages }: { id: string; pages: Page[] }) {
-  const { data } = useCommand<{ results: { type: string; id: string }[] }>('search', {
-    query: addressOf(id),
-    limit: 20,
-  })
+  const { data } = useCommand<{ results: { type: string; id: string }[] }>('search', linksTo(id))
   const mentions = pages.filter((page) =>
     data?.results.some(
       (result) => result.type === 'note' && result.id === page.id && page.id !== id,

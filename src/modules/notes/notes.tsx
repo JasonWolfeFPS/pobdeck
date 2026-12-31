@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Actor } from '../../app/api.js'
-import { useCommand } from '../../app/deck.js'
+import { useAhead, useCommand, useDeck } from '../../app/deck.js'
 import type { LabelColour } from '../../shared/colours.js'
 
 export type Template = 'none' | 'template' | 'daily'
@@ -53,6 +53,26 @@ export interface Tag {
 export const usePages = () =>
   useCommand<{ pages: Page[]; tags: Tag[] }>('notes_list', { outline: true })
 const NOTES = '#/notes'
+
+/** What the parts around an open note ask for. */
+export const linksTo = (id: string) => ({ query: addressOf(id), limit: 20 })
+/** Asks for those parts while the note is still loading. Null if there is no note to wait for. */
+export function useAroundNote(id: string | null, links: boolean) {
+  const { settings } = useDeck()
+  useAhead(
+    id === null
+      ? []
+      : [
+          ...(settings?.comments
+            ? ([
+                ['comments_read', { type: 'note', id }],
+                ['agent_email_read', {}],
+              ] as [string, object][])
+            : []),
+          ...(links ? ([['search', linksTo(id)]] as [string, object][]) : []),
+        ],
+  )
+}
 /** The address of a note that works everywhere, for links in text and from other pages. */
 export const addressOf = (id: string) => `${NOTES}/${id}`
 /** Where a note was opened from: all of the notes, or a place that has some of them. */

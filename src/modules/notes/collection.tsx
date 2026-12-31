@@ -2,30 +2,51 @@ import { Plus } from 'lucide-react'
 import { useCallback, useDeferredValue, useState, type ReactNode } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import { ChangePlace } from '../../app/change-place.js'
-import { useCommand, useDeck, type ScreenPlace } from '../../app/deck.js'
+import { useAhead, useCommand, useDeck, type ScreenPlace } from '../../app/deck.js'
 import { Empty } from '../../app/empty.js'
 import { ColourLabel } from '../../app/fields.js'
 import { t } from '../../app/language.js'
 import { LinkContext } from '../../app/link-context.js'
 import { PageHeader } from '../../app/page-header.js'
-import { useHash } from '../../app/window.js'
+import { useHash, useIsPhone } from '../../app/window.js'
 import { displayOf } from '../../shared/display.js'
 import { useCollectionLook } from './collection-look.js'
 import { NoteDisplay } from './note-display.js'
 import { FEW, ListControls, MoreNotes, MOST, NoteItems } from './note-list.js'
-import { NotePage } from './note-page.js'
+import { NotePage, useDetails } from './note-page.js'
 import {
   HomeContext,
   isView,
   linkWithin,
+  useAroundNote,
   usePages,
   type Note,
   type Page,
   type Tag,
 } from './notes.js'
-import { startNote } from './session.js'
+import { isStarted, startNote } from './session.js'
 
 const TAG = 'tag:'
+/** The id of the tag that an address narrows it to. */
+const chosenIn = (path: string) => (path.startsWith(TAG) ? path.slice(TAG.length) : null)
+
+/** What to ask for to show it. `chosen` is the id of a tag to narrow it to. */
+const notesOf = (
+  { settings }: ScreenPlace,
+  chosen: string | null,
+  { limit = FEW, sort, searched = '' }: { limit?: number; sort: string; searched?: string },
+) => {
+  const tag = chosen ?? settings.tag
+  return {
+    limit,
+    sort,
+    ...(searched && { query: searched }),
+    ...(tag && { tag }),
+    // With a tag, the note is only where new ones go, and is not one of them.
+    ...(settings.parent &&
+      (settings.tag ? { without: settings.parent } : { inside: settings.parent })),
+  }
+}
 
 /** The notes with one tag or inside one note, as a place of its own, such as recipes. */
 export function CollectionScreen({ path, place }: { path: string; place: ScreenPlace }) {
@@ -34,6 +55,20 @@ export function CollectionScreen({ path, place }: { path: string; place: ScreenP
   const home = `#/${place.id}`
   const display = `#${useHash()}` === displayOf(`${home}/${path}`)
   const goesTo = useCallback((link: string) => linkWithin(home, link), [home])
+  const isNote = !isView(path)
+  const { sort } = useCollectionLook(place)
+  const [details] = useDetails()
+  const phone = useIsPhone()
+  // None of these depends on which notes there are, so they need not wait to hear.
+  const waits = !data && !error && !(isNote && display)
+  const opens = waits && isNote && !isStarted(path) ? path : null
+  useAhead([
+    ...(opens ? [['notes_list', { id: opens }] as [string, object]] : []),
+    ...(waits && !isNote
+      ? [['notes_list', notesOf(place, chosenIn(path), { sort })] as [string, object]]
+      : []),
+  ])
+  useAroundNote(opens, details && !phone)
   const inside = (content: ReactNode) => (
     <HomeContext value={{ address: home, name: place.name }}>
       <LinkContext value={goesTo}>{content}</LinkContext>
@@ -46,7 +81,7 @@ export function CollectionScreen({ path, place }: { path: string; place: ScreenP
       <Collection
         place={place}
         home={home}
-        chosen={path.startsWith(TAG) ? path.slice(TAG.length) : null}
+        chosen={chosenIn(path)}
         pages={data.pages}
         tags={data.tags}
       />
@@ -113,14 +148,10 @@ function Collection({
   const { mode, setMode, sort, setSort } = useCollectionLook(place)
   const [limit, setLimit] = useState(FEW)
   const tag = narrowed ?? own
-  const { data, error } = useCommand<{ notes: Note[]; found: number }>('notes_list', {
-    limit,
-    sort,
-    ...(searched && { query: searched }),
-    ...(tag && { tag: tag.path }),
-    // With a tag, the note is only where new ones go, and is not one of them.
-    ...(holder && (own ? { without: holder.id } : { inside: holder.id })),
-  })
+  const { data, error } = useCommand<{ notes: Note[]; found: number }>(
+    'notes_list',
+    notesOf(place, narrowed?.id ?? null, { limit, sort, searched }),
+  )
 
   if (isGone) {
     return (

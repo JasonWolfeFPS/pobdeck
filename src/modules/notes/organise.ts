@@ -9,12 +9,14 @@ import { orNull } from '../../worker/commands/nullable.js'
 import {
   findExisting,
   findRecords,
+  listRecords,
   type Draft,
   needVersion,
   readTarget,
 } from '../../worker/commands/store.js'
 import {
-  checkPlace,
+  checkParent,
+  MAX_PAGES,
   NOTE,
   ORDER,
   orderId,
@@ -119,7 +121,7 @@ export const notesOrganise = defineWrite({
     if (!given) throw new CommandError('invalid_input', 'Say which notes.')
     const versions = new Map(given.map(readTarget).map(({ id, version }) => [id, version]))
     const ids = [...versions.keys()]
-    const [records, pages] = await Promise.all([findRecords(db, NOTE, ids), readPages(db, tags)])
+    const records = await findRecords(db, NOTE, ids)
     for (const record of records) {
       const version = versions.get(record.id)
       if (action === 'delete' && version === undefined) throw needVersion(record.id, 'notes_list')
@@ -127,7 +129,7 @@ export const notesOrganise = defineWrite({
     }
 
     if (action === 'delete') {
-      const all = withInside(pages, ids)
+      const all = await withInside(db, ids)
       if (all.length > MAX_TRASHED) {
         throw new CommandError(
           'conflict',
@@ -155,20 +157,20 @@ export const notesOrganise = defineWrite({
       if (ids.length > 1) {
         throw new CommandError('invalid_input', 'Daily notes start from one template.')
       }
-      const others = pages.filter((page) => page.template === 'daily' && page.id !== ids[0])
-      for (const other of await findRecords(
-        db,
-        NOTE,
-        others.map(({ id }) => id),
-      )) {
+      const daily = await listRecords(db, NOTE, 'live', MAX_PAGES, {
+        where: `data ->> 'template' = 'daily'`,
+        orderBy: 'seq',
+      })
+      for (const other of daily.filter(({ id }) => id !== ids[0])) {
         draft.update(NOTE, other, other.version, { ...other.data, template: 'template' })
       }
     }
     if (parent) {
-      if (!pages.some(({ id }) => id === parent)) {
+      const found = (await findExisting(db, NOTE, [parent])).get(parent)
+      if (!found || found.deletedAt !== null) {
         throw new CommandError('not_found', 'The note to move them into is not on the deck.')
       }
-      checkPlace(pages, parent, ids)
+      await checkParent(db, parent, ids)
     }
     const added = tags.idsFor(draft, addTags)
     const removed = new Set(
@@ -192,7 +194,9 @@ export const notesOrganise = defineWrite({
       const isSame = JSON.stringify(data) === JSON.stringify(record.data)
       return isSame ? record : draft.update(NOTE, record, record.version, data)
     })
-    if (before !== undefined) await order(db, draft, pages, ids, parent, before)
+    if (before !== undefined) {
+      await order(db, draft, await readPages(db, tags), ids, parent, before)
+    }
     if (draft.isEmpty) throw new CommandError('conflict', 'The notes are already like that.')
 
     const parts = [

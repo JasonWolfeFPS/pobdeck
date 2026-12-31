@@ -151,7 +151,10 @@ export async function readNotes(
     preloadedPages ?? readPages(db, tags),
     words.length > 0 ? matching(db, NOTE, words) : null,
   ])
-  const within = tag === undefined ? null : tags.pathsOf([...tags.within(tags.need(tag).id)])
+  const within =
+    tag === undefined
+      ? null
+      : tags.pathsOf([...tags.within((tags.withId(tag) ?? tags.need(tag)).id)])
   const below = inside === undefined ? null : idsInside(pages, inside)
   const found = pages
     .filter(
@@ -219,7 +222,9 @@ const notesList = defineRead({
   input: z.object({
     limit: z.number().int().min(1).max(100).default(20).describe('How many notes to return.'),
     query: z.string().trim().max(200).optional().describe('Only notes with all of these words.'),
-    tag: tagPath.optional().describe('Only notes with this tag, or one inside it.'),
+    tag: tagPath
+      .optional()
+      .describe('Only notes with this tag, or one inside it. Its id works too.'),
     inside: z
       .string()
       .min(1)
@@ -458,7 +463,7 @@ const notesUpdate = defineWrite({
     }
     needWords(data)
     if (data.parent !== null && data.parent !== before.data.parent) {
-      await checkParent(db, data.parent, id)
+      await checkParent(db, data.parent, [id])
     }
     const moved = data.parent !== before.data.parent && text === before.data.text
     return {
