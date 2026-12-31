@@ -21,7 +21,7 @@ An open-source, self-hosted life dashboard. You edit it in the browser, and AI a
     <td width="50%" valign="top"><strong>What agents follow for you</strong><br><a href="docs/images/tracker.webp"><img src="docs/images/tracker.webp" alt="Tracked items grouped as Family, Home and Money. One called Boiler service is open at the side, with a request ready to email to an agent."></a></td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><strong>A house for your agent’s character</strong><br><a href="docs/images/room.webp"><img src="docs/images/room.webp" alt="The Room widget filling a dashboard called House. A house with its front open shows a bathroom, a bedroom and a study upstairs, and a living room, a kitchen and a hall with stairs below. The character is in the kitchen."></a></td>
+    <td width="50%" valign="top"><strong>A house for your agent’s character</strong><br><a href="docs/images/room.webp"><img src="docs/images/room.webp" alt="The Room widget filling a dashboard called House. A house with its front open shows a bathroom, a bedroom and a study upstairs, and a living room, a kitchen and a hall with stairs below. The character is in the hall, beside a dog."></a></td>
     <td width="50%" valign="top"><strong>Places of your own, such as recipes</strong><br><a href="docs/images/recipes.webp"><img src="docs/images/recipes.webp" alt="A page called Recipes in the side bar, with four notes as cards: focaccia, lentil soup, mushroom risotto and Sunday roast timings."></a></td>
   </tr>
 </table>
