@@ -15,6 +15,8 @@ import type { Decor, Doing, Room, Saying, Season, View } from './muse-room/scene
 
 export interface RoomSettings extends Decor {
   character: string
+  /** A rooms file, or nothing for the usual room. */
+  rooms?: string
   time: 'clock' | 'day' | 'evening' | 'night'
   doing: Doing
   outside: 'now' | Season
@@ -35,6 +37,12 @@ const SAYINGS: Record<Saying, Message[]> = {
   busy: ['Just changing something for you'],
   note: ['I’ve answered you'],
   cheer: ['Hooray!', 'Another one done!'],
+  loo: ['A little privacy, please!'],
+  bathe: ['Just a few more bubbles…'],
+  play: ['One more go!'],
+  book: ['Just one more chapter'],
+  cuddle: ['Shh, somebody is asleep'],
+  eat: ['Would you like some?'],
 }
 /** How long it does what it was asked to in the menu, before going back to what it was set up to do. */
 const ASKED_MS = 60_000
@@ -85,6 +93,7 @@ function useInUse(element: HTMLElement | null): boolean {
 
 const read = (character: string): { name: string } | null =>
   character === '' ? null : JSON.parse(character)
+const readRooms = (rooms?: string): unknown => (rooms ? JSON.parse(rooms) : null)
 
 export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
   const { id, settings } = widget
@@ -103,6 +112,9 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
   const [room, setRoom] = useState<Room | null>(null)
   const [trouble, setTrouble] = useState<'no-3d' | 'lost' | 'offline' | null>(null)
   const [problem, setProblem] = useState(false)
+  const [roomsProblem, setRoomsProblem] = useState(false)
+  /** The room that it is in, which its menu has to know. */
+  const [, setPlace] = useState('')
   const [tries, setTries] = useState(0)
   const [drawn, setDrawn] = useState(false)
   const [speech, setSpeech] = useState('')
@@ -124,6 +136,8 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
     return () => clearTimeout(timer)
   }, [asked])
   const name = read(settings.character)?.name ?? 'Jolly'
+
+  const { walls, rug, poster, pet, outside, rooms } = settings
 
   const clock = useRef(() => ({ hours: 0, minutes: 0, month: 1 }))
   clock.current = () => {
@@ -175,8 +189,14 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
               return line
             },
             view: isPicture ? null : view,
-            viewed: setView,
+            viewed: (seen) => {
+              setView(seen)
+              if (seen.whole) setClose(false)
+            },
             drawn: () => setDrawn(true),
+            decor: { walls, rug, poster, pet },
+            home: readRooms(rooms),
+            moved: setPlace,
             pressed: (thing) => pressed.current(thing),
             lost: () => {
               made = undefined
@@ -223,7 +243,9 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
     if (room) setProblem(room.wear(read(settings.character)).length > 0)
   }, [room, settings.character])
   useEffect(() => room?.setTime(settings.time), [room, settings.time])
-  const { walls, rug, poster, pet, outside } = settings
+  useEffect(() => {
+    if (room) setRoomsProblem(room.furnish(readRooms(rooms)).length > 0)
+  }, [room, rooms])
   useEffect(() => room?.decorate({ walls, rug, poster, pet }), [room, walls, rug, poster, pet])
   const sky = useSky(!isPicture && outside === 'now')
   const { weather = null, south = false } = sky ?? {}
@@ -248,7 +270,8 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
     if (on) setActive(id)
   }
   // Read as the menu opens, because a click in the room changes these too.
-  const { lamp, curtains } = room?.state() ?? {}
+  const { lamp, curtains, whole = false, things: here = [] } = room?.state() ?? {}
+  const { names = [], here: place } = room?.rooms() ?? {}
   const things = t('Things in the room')
   const items: MenuItem[] = [
     ...(hasNote ? [{ label: t('Read the note'), run: () => room?.touch('note') }] : []),
@@ -261,32 +284,75 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
         play(true)
       },
     })),
+    ...(names.length > 1
+      ? [
+          ...names.map((each) => ({
+            label: each,
+            group: t('Rooms'),
+            checked: each === place,
+            run: () => room?.visit(each),
+          })),
+          {
+            label: whole ? t('Go back in to one room') : t('See the whole house'),
+            group: t('Rooms'),
+            run: () => room?.wholeHouse(!whole),
+          },
+        ]
+      : []),
     {
       label: sound ? t('Turn the music off') : t('Turn the music on'),
       hint: t('for dancing'),
       run: () => setSound(!sound),
     },
-    {
-      label: lamp ? t('Turn the lamp off') : t('Turn the lamp on'),
-      group: things,
-      run: () => room?.touch('lamp'),
-    },
-    {
-      label: curtains ? t('Open the curtains') : t('Close the curtains'),
-      group: things,
-      run: () => room?.touch('curtains'),
-    },
+    ...(here.includes('lamp')
+      ? [
+          {
+            label: lamp ? t('Turn the lamp off') : t('Turn the lamp on'),
+            group: things,
+            run: () => room?.touch('lamp'),
+          },
+        ]
+      : []),
+    ...(here.includes('curtains')
+      ? [
+          {
+            label: curtains ? t('Open the curtains') : t('Close the curtains'),
+            group: things,
+            run: () => room?.touch('curtains'),
+          },
+        ]
+      : []),
+    ...(here.includes('fire')
+      ? [
+          {
+            label: t('Light the fire, or put it out'),
+            group: things,
+            run: () => room?.touch('fire'),
+          },
+        ]
+      : []),
     // These move, which nothing does while it is paused.
     ...(paused
       ? []
       : [
           { label: t('Say hello'), group: things, run: () => room?.touch('character') },
-          { label: t('Spin the globe'), group: things, run: () => room?.touch('globe') },
-          ...(pet === 'cat'
+          ...(here.includes('globe')
+            ? [{ label: t('Spin the globe'), group: things, run: () => room?.touch('globe') }]
+            : []),
+          ...(here.includes('cat')
             ? [{ label: t('Wake the cat'), group: things, run: () => room?.touch('cat') }]
             : []),
+          ...(here.includes('dog')
+            ? [{ label: t('Wake the dog'), group: things, run: () => room?.touch('dog') }]
+            : []),
+          ...(here.includes('bath')
+            ? [{ label: t('Have a bath'), group: things, run: () => room?.touch('bath') }]
+            : []),
+          ...(here.includes('toilet')
+            ? [{ label: t('Use the toilet'), group: things, run: () => room?.touch('toilet') }]
+            : []),
         ]),
-    ...(hasTasks
+    ...(hasTasks && here.includes('board')
       ? [{ label: t('Open the noticeboard'), group: things, run: () => room?.touch('board') }]
       : []),
     {
@@ -296,6 +362,11 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
         room?.picture().toBlob((blob) => {
           if (blob) saveFile(`${fileName(name) || 'character'}.png`, blob)
         }),
+    },
+    {
+      label: t('Save a picture of the rooms'),
+      hint: t('for your agent'),
+      run: () => room?.photo().toBlob((blob) => blob && saveFile('rooms.png', blob)),
     },
   ]
 
@@ -350,8 +421,11 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
       </LiveStatus>
       <p ref={bubble} className="deck-room-bubble" aria-hidden="true" hidden />
       <LiveStatus>{speech}</LiveStatus>
-      <LiveStatus visible={problem} className="deck-room-problem pds-hint">
-        {problem && t('The character file could not be drawn, so the one before it is still here.')}
+      <LiveStatus visible={problem || roomsProblem} className="deck-room-problem pds-hint">
+        {problem
+          ? t('The character file could not be drawn, so the one before it is still here.')
+          : roomsProblem &&
+            t('The rooms file could not be drawn, so the room before it is still here.')}
       </LiveStatus>
       {room && !isPicture && (
         <DeckLife id={id} room={room} settings={settings} readNote={readNote} onNote={setHasNote} />

@@ -93,17 +93,173 @@ export const wood = (hue = 27, light = 42) =>
 export const plaster = (colour) =>
   paint(1024, 1024, (c, w, h) => {
     c.fillStyle = colour()
+    const pale = parseInt(colour().slice(1, 3), 16) > 0xd0
     c.fillRect(0, 0, w, h)
     for (let i = 0; i < 260; i++) {
       const [x, y, r] = [random() * w, random() * h, 40 + random() * 120]
       const g = c.createRadialGradient(x, y, 0, x, y, r)
-      g.addColorStop(0, `rgba(${random() > 0.5 ? '255,255,255' : '40,50,40'},.03)`)
+      g.addColorStop(
+        0,
+        `rgba(${random() > 0.5 ? '255,255,255' : '40,50,40'},${pale ? 0.014 : 0.03})`,
+      )
       g.addColorStop(1, 'rgba(0,0,0,0)')
       c.fillStyle = g
       c.fillRect(x - r, y - r, r * 2, r * 2)
     }
     grain(c, w, h, 0.05, 22000)
   })
+
+/** How many metres of wall one square of wallpaper covers before it repeats. */
+export const PAPER = 1.2
+/** A colour made lighter, or darker if `by` is less than nothing. */
+const tone = (colour, by) =>
+  `#${[1, 3, 5]
+    .map((i) => parseInt(colour.slice(i, i + 2), 16))
+    .map((v) => Math.round(by < 0 ? v * (1 + by) : v + (255 - v) * by))
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`
+/** Every one of these meets itself at the edges. */
+const PAPERS = {
+  stripes(c, w) {
+    for (let x = 0; x < w; x += w / 6) {
+      c.fillRect(x, 0, w / 12, w)
+      c.fillRect(x + w / 12 + w / 48, 0, w / 192, w)
+      c.fillRect(x + w / 6 - w / 48 - w / 192, 0, w / 192, w)
+    }
+  },
+  checks(c, w) {
+    c.globalAlpha = 0.5
+    for (let i = 0; i < 4; i++) {
+      c.fillRect((i * w) / 4, 0, w / 8, w)
+      c.fillRect(0, (i * w) / 4, w, w / 8)
+    }
+    c.globalAlpha = 1
+  },
+  dots(c, w) {
+    const s = w / 8
+    for (let j = 0; j < 8; j++)
+      for (let i = 0; i < 8; i++) {
+        c.beginPath()
+        c.arc((i + (j % 2 ? 0.75 : 0.25)) * s, (j + 0.5) * s, s * 0.15, 0, 7)
+        c.fill()
+      }
+  },
+  flowers(c, w, second, colour) {
+    const s = w / 3
+    const leaf = tone(second, -0.28)
+    const pale = tone(colour, 0.65)
+    // Drawn again over each edge, so that a flower is never cut in two
+    for (let j = 0; j < 4; j++)
+      for (let i = -1; i < 4; i++) {
+        const [x, y] = [(i + (j % 2 ? 0.75 : 0.25)) * s, (j + 0.5) * (w / 4)]
+        const big = ((i + 3) % 3) + j > 2 ? 1 : 0.75
+        c.save()
+        c.translate(x, y)
+        c.rotate(((i + 3) % 3) * 1.3 + j * 0.7)
+        c.strokeStyle = c.fillStyle = leaf
+        c.lineWidth = s * 0.014
+        for (const turn of [0, 2.3]) {
+          c.save()
+          c.rotate(turn)
+          c.beginPath()
+          c.moveTo(0, 0)
+          c.quadraticCurveTo(s * 0.12 * big, s * 0.14 * big, s * 0.03, s * 0.3 * big)
+          c.stroke()
+          for (const [lx, ly, a] of [
+            [0.11, 0.2, -0.7],
+            [0.0, 0.25, 0.7],
+          ]) {
+            c.beginPath()
+            c.ellipse(s * lx * big, s * ly * big, s * 0.022, s * 0.055, a, 0, 7)
+            c.fill()
+          }
+          c.restore()
+        }
+        for (let k = 0; k < 5; k++) {
+          c.save()
+          c.rotate((k / 5) * Math.PI * 2)
+          c.fillStyle = second
+          c.beginPath()
+          c.ellipse(0, -s * 0.09 * big, s * 0.05 * big, s * 0.072 * big, 0, 0, 7)
+          c.fill()
+          c.restore()
+        }
+        c.fillStyle = pale
+        c.beginPath()
+        c.arc(0, 0, s * 0.036 * big, 0, 7)
+        c.fill()
+        c.restore()
+      }
+  },
+  leaves(c, w, second) {
+    const s = w / 4
+    c.strokeStyle = second
+    c.lineWidth = s * 0.022
+    for (let i = 0; i < 4; i++) {
+      // A stem that comes back to where it began
+      const way = (y) =>
+        (i + 0.5) * s + Math.sin((y / w) * Math.PI * 4 + (i % 2) * Math.PI) * s * 0.13
+      c.beginPath()
+      for (let y = 0; y <= w; y += 8) c.lineTo(way(y), y)
+      c.stroke()
+      for (let k = 0; k < 16; k++) {
+        const y = ((k + 0.5) / 16) * w
+        const side = k % 2 ? 1 : -1
+        c.beginPath()
+        c.ellipse(way(y) + side * s * 0.15, y - s * 0.03, s * 0.13, s * 0.055, -side * 0.6, 0, 7)
+        c.fill()
+      }
+    }
+  },
+  bricks(c, w, second, colour) {
+    // Lines of mortar, with each brick a little different
+    const [rows, across] = [16, 5]
+    const [h, b, gap] = [w / rows, w / across, w / 128]
+    c.fillRect(0, 0, w, w)
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < across; i++) {
+        c.fillStyle = tone(colour, (random() - 0.5) * 0.22)
+        const x = (i + (j % 2) / 2) * b
+        for (const at of [x, x - w]) c.fillRect(at + gap / 2, j * h + gap / 2, b - gap, h - gap)
+      }
+  },
+  tiles(c, w, second, colour) {
+    const s = w / 8
+    c.fillRect(0, 0, w, w)
+    for (let j = 0; j < 8; j++)
+      for (let i = 0; i < 8; i++) {
+        c.fillStyle = tone(colour, (random() - 0.4) * 0.08)
+        c.fillRect(i * s + 4, j * s + 4, s - 8, s - 8)
+        c.fillStyle = 'rgba(255,255,255,.18)'
+        c.fillRect(i * s + 4, j * s + 4, s - 8, 5)
+      }
+  },
+  panels(c, w) {
+    for (let i = 0; i < 10; i++) {
+      c.fillRect((i * w) / 10, 0, w / 170, w)
+      c.fillStyle = 'rgba(255,255,255,.22)'
+      c.fillRect((i * w) / 10 + w / 170, 0, w / 256, w)
+      c.fillStyle = c.strokeStyle
+    }
+  },
+}
+/** Wallpaper, bricks, tiles or boards, in a colour and a second one that goes with it. */
+export const wallpaper = (kind, colour, second) =>
+  paint(
+    1024,
+    1024,
+    (c, w, h) => {
+      const pale = [1, 3, 5].reduce((sum, i) => sum + parseInt(colour.slice(i, i + 2), 16), 0) > 480
+      const by = { bricks: 0.55, tiles: -0.16, panels: -0.24 }[kind] ?? (pale ? -0.14 : 0.24)
+      const other = second ?? tone(colour, by)
+      c.fillStyle = colour
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = c.strokeStyle = other
+      PAPERS[kind](c, w, other, colour)
+      grain(c, w, h, 0.04, 14000)
+    },
+    { repeat: [1, 1] },
+  )
 
 export const weave = (colour, repeat) =>
   paint(
@@ -311,3 +467,103 @@ export const soft = () =>
     c.fillStyle = g
     c.fillRect(0, 0, w, w)
   })
+
+/** Floors other than the boards of the first room, or boards in another colour. */
+export const flooring = (kind, colour, [wide, deep]) => {
+  const across = 2048
+  const high = Math.round((across * deep) / wide)
+  const metre = across / wide
+  return paint(across, high, (c, w, h) => {
+    const base =
+      colour ??
+      {
+        boards: '#b98556',
+        herringbone: '#c08a52',
+        tiles: '#e6ddcc',
+        carpet: '#b9ab97',
+        plain: '#c9bda9',
+      }[kind]
+    c.fillStyle = base
+    c.fillRect(0, 0, w, h)
+    if (kind === 'boards') {
+      const tall = metre * 0.19
+      for (let y = 0; y < h; y += tall)
+        for (let x = -random() * 500; x < w;) {
+          const long = metre * (1.2 + random())
+          c.fillStyle = `rgba(${random() > 0.5 ? '255,240,220' : '40,20,5'},${random() * 0.13})`
+          c.fillRect(x, y, long, tall)
+          strands(c, x, y, long, tall, '50,28,10', 18)
+          c.fillStyle = 'rgba(40,22,10,.5)'
+          c.fillRect(x, y, 2.5, tall)
+          c.fillRect(x, y, long, 2.5)
+          x += long
+        }
+    } else if (kind === 'herringbone') {
+      const [long, thin] = [metre * 0.5, metre * 0.1]
+      const step = Math.SQRT2 * thin
+      const block = (x, y, turn) => {
+        c.save()
+        c.translate(x, y)
+        c.rotate(turn)
+        c.fillStyle = `rgba(${random() > 0.5 ? '255,240,220' : '40,20,5'},${0.02 + random() * 0.13})`
+        c.fillRect(0, 0, long, thin)
+        c.strokeStyle = 'rgba(40,22,10,.45)'
+        c.lineWidth = 2
+        c.strokeRect(0, 0, long, thin)
+        c.restore()
+      }
+      // Two leaning blocks make each row of a column, and the columns stand side by side.
+      const column = long * Math.SQRT2
+      for (let x = -column; x < w + column; x += column)
+        for (let y = -long; y < h + long; y += step) {
+          block(x, y + long / Math.SQRT2, -Math.PI / 4)
+          block(x + column / 2, y, Math.PI / 4)
+        }
+    } else if (kind === 'tiles') {
+      const each = metre * 0.5
+      for (let y = 0; y < h; y += each)
+        for (let x = 0; x < w; x += each) {
+          c.fillStyle = `rgba(${random() > 0.5 ? '255,255,255' : '70,60,50'},${0.02 + random() * 0.09})`
+          c.fillRect(x, y, each, each)
+          c.strokeStyle = 'rgba(90,80,70,.4)'
+          c.lineWidth = 5
+          c.strokeRect(x, y, each, each)
+        }
+      grain(c, w, h, 0.05, 20000)
+    } else grain(c, w, h, kind === 'carpet' ? 0.2 : 0.05, kind === 'carpet' ? 90000 : 15000)
+  })
+}
+
+let puffs
+/** A soft white puff, for steam. */
+export const puff = () =>
+  (puffs ??= paint(64, 64, (c, w) => {
+    const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2)
+    g.addColorStop(0, 'rgba(255,255,255,.8)')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    c.fillStyle = g
+    c.fillRect(0, 0, w, w)
+  }))
+
+export const PLAIN_PICTURES = {
+  plain: (colour) => (c, w, h) => {
+    c.fillStyle = '#f7eedb'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = colour ?? '#c96f4a'
+    c.fillRect(w * 0.13, h * 0.13, w * 0.74, h * 0.74)
+  },
+  blocks: (colour) => (c, w, h) => {
+    c.fillStyle = '#f7eedb'
+    c.fillRect(0, 0, w, h)
+    const tints = [colour ?? '#c96f4a', '#e3b65f', '#5f7f73', '#33524a']
+    for (const [i, [x, y, a, b]] of [
+      [0.12, 0.12, 0.42, 0.3],
+      [0.58, 0.12, 0.3, 0.5],
+      [0.12, 0.46, 0.42, 0.42],
+      [0.58, 0.66, 0.3, 0.22],
+    ].entries()) {
+      c.fillStyle = tints[i]
+      c.fillRect(w * x, h * y, w * a, h * b)
+    }
+  },
+}

@@ -1986,10 +1986,22 @@ addresses and keys of your connections for live data.
 
   // The room.
   Character: 'Personaje',
+  'A small 3D room, or several, with a character who lives there: working, sleeping and dancing.':
+    'Una pequeña habitación en 3D, o varias, donde vive un personaje: trabaja, duerme y baila.',
+  Rooms: 'Habitaciones',
+  'Your agent can make a likeness of your own rooms from photos, with doors between them.':
+    'Tu agente puede recrear tus propias habitaciones a partir de fotos, con puertas entre ellas.',
+  'The usual room': 'La habitación habitual',
+  'Go back to the usual room': 'Volver a la habitación habitual',
+  'Your agent could still improve this:': 'Tu agente aún podría mejorar esto:',
+  'Try a house': 'Probar una casa',
+  'Save a picture of the rooms': 'Guardar una imagen de las habitaciones',
+  'That is not a rooms file. Your agent can make one from photos, but not this form.':
+    'Eso no es un archivo de habitaciones. Tu agente puede crear uno a partir de fotos, pero este formulario no.',
+  'The rooms file could not be drawn, so the room before it is still here.':
+    'No se pudo dibujar el archivo de habitaciones, así que la habitación anterior sigue aquí.',
   'Jolly lives there until you choose a file. Your agent can make one of itself.':
     'Jolly vive ahí hasta que elijas un archivo. Tu agente puede crear uno de sí mismo.',
-  'A small 3D room with a character who lives in it: working, sleeping and dancing.':
-    'Una pequeña habitación en 3D donde vive un personaje: trabaja, duerme y baila.',
   'A small 3D room with a character, who can be your agent.':
     'Una pequeña habitación en 3D con un personaje, que puede ser tu agente.',
   'Light|setting': 'Luz',
@@ -2043,6 +2055,19 @@ addresses and keys of your connections for live data.
   'Say hello': 'Saludar',
   'Spin the globe': 'Girar el globo terráqueo',
   'Wake the cat': 'Despertar al gato',
+  'A dog': 'Un perro',
+  'Wake the dog': 'Despertar al perro',
+  'Have a bath': 'Darse un baño',
+  'Use the toilet': 'Usar el váter',
+  'Light the fire, or put it out': 'Encender o apagar la chimenea',
+  'See the whole house': 'Ver toda la casa',
+  'Go back in to one room': 'Volver a una sola habitación',
+  'A little privacy, please!': '¡Un poco de intimidad, por favor!',
+  'Just a few more bubbles…': 'Solo unas burbujas más…',
+  'One more go!': '¡Una partida más!',
+  'Just one more chapter': 'Solo un capítulo más',
+  'Shh, somebody is asleep': 'Chis, alguien duerme',
+  'Would you like some?': '¿Quieres un poco?',
   'Arrow keys turn the room. Home puts it back.':
     'Las flechas giran la habitación. Inicio la devuelve a su sitio.',
   'Turn the lamp on': 'Encender la lámpara',

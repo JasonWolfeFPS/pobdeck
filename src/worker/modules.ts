@@ -25,8 +25,19 @@ export interface WidgetType {
   label?(settings: Record<string, unknown>): string
   /** Its settings for agents that read a whole deck, if one of them can be very long. */
   brief?(settings: Record<string, unknown>): Record<string, unknown>
-  /** Directions that are too long for the description. Agents get them by asking for this type. */
-  guide?(): string
+  /**
+   * Directions that are too long for the description. Agents get them by asking for this type. A
+   * type with several gives each a name, to be asked for as `type:name`, as an agent may not be able
+   * to receive all of them at once.
+   */
+  guide?: (() => string) | Record<string, () => string>
+  /**
+   * The settings that hold a file. One that is already there is not checked again when something else
+   * changes, so that a stricter check in a later version cannot get in the way of that.
+   */
+  files?: readonly string[]
+  /** What could be better about settings that are right, for an agent that cannot see the result. */
+  advise?(settings: Record<string, unknown>): string[]
 }
 
 /**

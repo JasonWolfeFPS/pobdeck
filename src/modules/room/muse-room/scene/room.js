@@ -3,11 +3,18 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { readCharacter } from './character.js'
 import jolly from './characters/jolly.json'
 import { thin } from './fur.js'
-import { OWN_HABITS, STINTS, partOfDay } from './habits.js'
+import { OWN_HABITS, SAME, STINTS, mealAt, partOfDay, restsFor } from './habits.js'
 import { makeMusic } from './music.js'
 import { SEASON_NAMES, WEATHERS, seasonOf } from './outside.js'
 import { proofSheet } from './proof.js'
+import { houseOf } from './house.js'
+import { makeMosaic } from './mosaic.js'
 import { makeResident } from './resident.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { DECOR } from './decor.js'
+import { EDGE } from './bed.js'
+import { readHome, usualHome } from './home.js'
+import { layoutOf } from './plan.js'
 import { makeStage } from './stage.js'
 
 export { DECOR } from './decor.js'
@@ -35,6 +42,7 @@ const MOST_MS = 1000
 // How far off, beside the usual distance
 const NEAREST = 0.3
 const FURTHEST = 1.2
+const LEAST_HOUSE = 0.55
 
 export const timeOfDay = (hours) =>
   hours >= 8 && hours < 16
@@ -45,6 +53,8 @@ export const timeOfDay = (hours) =>
 
 /** Where it is seen from at first, and how far one press of an arrow key turns it. */
 const FRONT = { round: Math.PI / 4, up: 1.1 }
+/** The same for the whole house, which is open at the front. */
+const AHEAD = { round: 0.24, up: 1.36 }
 const TURN = 0.1
 
 /**
@@ -53,20 +63,37 @@ const TURN = 0.1
  *
  * - `clock` gives the time as `{ hours, minutes, month }`, with January as 1
  * - `bubble` is an element for what the character says, and `words` gives the text for `hello`,
- *   `work`, `sleep`, `busy`, `note` or `cheer`
+ *   `work`, `sleep`, `busy`, `note`, `cheer`, `loo`, `bathe`, `play`, `book`, `eat` or `cuddle`
  * - `view` is where it is seen from and whether the curtains are closed, as `viewed` gave it.
  *   `viewed` is called when that changes
  * - `pressed` is called with `record`, `board` or `note` when someone touches one. The room sees to
  *   the lamp, curtains, globe and cat itself
+ * - `whole`, in `view`, is for the whole house at once. It is only for a home of several rooms
  * - `zoom` lets the wheel, two fingers or `+` and `-` zoom, for a room that has a page to itself
  * - `drawn` is called once it can be seen
+ * - `home` is a file of rooms, and `decor` what its owner chose from `DECOR`, to start with. They can be
+ *   changed with `furnish` and `decorate`, which do nothing if they are given the same again
+ * - `moved` is called when it shows another room
  * - `lost` is called if the browser takes the drawing away. The room is then of no more use
  *
  * If the page lets the element have the keyboard, the arrow keys turn the room and Home puts it back.
  */
 export function makeRoom(
   holder,
-  { clock, bubble, words, drawn, lost, view, viewed, pressed, zoom = false },
+  {
+    clock,
+    bubble,
+    words,
+    drawn,
+    lost,
+    view,
+    viewed,
+    pressed,
+    moved,
+    decor = {},
+    home: firstHome = null,
+    zoom = false,
+  },
 ) {
   const canvas = document.createElement('canvas')
   const renderer = new THREE.WebGLRenderer({
@@ -82,8 +109,61 @@ export function makeRoom(
   renderer.setClearColor(0, 0)
   holder.append(canvas)
 
-  const stage = makeStage(renderer, clock)
-  const { scene } = stage
+  const maker = new THREE.PMREMGenerator(renderer)
+  const surroundings = new RoomEnvironment()
+  const environment = maker.fromScene(surroundings, 0.04).texture
+  surroundings.dispose()
+  maker.dispose()
+
+  // ---- The rooms ----
+  /** What the owner has chosen for the usual room, and the file of their own rooms, if they have one. */
+  const chosen = Object.fromEntries(Object.entries(DECOR).map(([name, [first]]) => [name, first]))
+  /** Takes on new choices, and says whether any of them are. */
+  function choose(next) {
+    const fresh = Object.keys(DECOR).filter(
+      (name) => DECOR[name].includes(next[name]) && next[name] !== chosen[name],
+    )
+    for (const name of fresh) chosen[name] = next[name]
+    return fresh.length > 0
+  }
+  choose(decor)
+  const known = (file) => (file ? JSON.stringify(file) : null)
+  const first = firstHome && readHome(firstHome).home
+  let ownHome = first ? known(firstHome) : null
+  /** One for each room. Only the one it is in is drawn, and each is built when it is first needed. */
+  const listed = (home) =>
+    home.rooms.map((room) => ({ name: room.name, room, layout: layoutOf(room), stage: null }))
+  let rooms = listed(first || readHome(usualHome(chosen)).home)
+  let here = rooms[0]
+  let house = houseOf(rooms.map(({ room }) => room))
+  const placeOf = (one) => house.at.get(one.room)
+  function build(one) {
+    if (one.stage) return one.stage
+    // Each room keeps shadows of its own, and there can be many rooms.
+    one.stage = makeStage(renderer, clock, one.room, environment, {
+      shadows: rooms.length > 1 && level > 0 ? 1024 : 2048,
+    })
+    one.footing = one.stage.under(0, 0, 1.05, 0.95, 0.5)
+    one.footing.position.y = 0.027
+    one.footing.renderOrder = 2
+    thin(one.stage.scene, LEVELS[level].fur)
+    return one.stage
+  }
+  /** The door to go through first, on the way to another room. */
+  function doorTo(there) {
+    const ways = here.layout.doors.map((door) => [door, door.to])
+    const seen = new Set([here.name])
+    for (const [door, name] of ways) {
+      if (name === there.name) return door
+      if (seen.has(name)) continue
+      seen.add(name)
+      for (const next of rooms.find((r) => r.name === name).layout.doors) ways.push([door, next.to])
+    }
+    return null
+  }
+  // Phones and tablets are small enough that finer fur would not be seen, and run on a battery.
+  let level = matchMedia('(pointer: coarse)').matches ? 1 : 0
+  let stage = build(here)
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 80)
 
   let choice = 'clock'
@@ -95,33 +175,219 @@ export function makeRoom(
   let noted = false
   let shownNote = false
   let rested = false
+  /** Whether it is told when its assistant is at work, so that typing can be kept for that. */
+  let helps = false
+  let sat = null
   let last = null
   const pick = (choices) => choices[Math.floor(Math.random() * choices.length)]
   /** Where it works: at the desk in office hours, and otherwise in the armchair with a laptop. */
   const workplace = () => (part === 'office' ? 'desk' : 'work')
-  const habit = () => {
-    const others = OWN_HABITS.filter(
-      (name) => name !== last && (name !== 'stroke' || stage.cat.root.visible),
-    )
-    return (last = pick(others))
+  const INSTEAD = { desk: 'work', work: 'desk', sleep: 'nap', nap: 'work' }
+  /** What it goes to another room for. */
+  const isElsewhere = (mode) =>
+    Boolean(INSTEAD[mode] || SAME[mode] || mode === 'eat') || OWN_HABITS.includes(mode)
+  const isAnywhere = (mode) => rooms.some((r) => r.layout.has(mode))
+  /** The meal that it is time for, and the last ones that it cooked and had. */
+  const meal = () => mealAt(clock().hours, choice)
+  let cooked = null
+  let eaten = null
+  /** What to do about a meal: cook it, and then eat it at a table. Null once it has. */
+  const hungry = () => {
+    const now = meal()
+    if (!now || eaten === now) return null
+    if (cooked !== now && isAnywhere('cook')) return 'cook'
+    return isAnywhere('eat') ? 'eat' : null
   }
-  /** What to do next when left alone: work, small things about the room, and sleep at night. */
-  const routine = () => {
+  /** Something to do, now and then in another room. If it can eat, it cooks only for a meal. */
+  const habit = () => {
+    const cooks = !isAnywhere('eat')
+    const from = (list) =>
+      OWN_HABITS.filter(
+        (name) =>
+          name !== last && (name !== 'cook' || cooks) && list.some((r) => r.layout.has(name)),
+      )
+    const [near, all] = [from([here]), from(rooms)]
+    return (last = pick(near.length && Math.random() < 0.5 ? near : all) ?? 'walk')
+  }
+  /** Something to sit down to, or a stroll. Not the same twice running. */
+  const rest = () =>
+    (sat = pick(
+      restsFor(part, helps).filter((mode) => mode === 'walk' || (mode !== sat && isAnywhere(mode))),
+    ))
+  /** What it is on its way to do in another room, and the room. */
+  let errand = null
+  /** Does something, going to another room for it if need be. */
+  function go(mode) {
+    const elsewhere = isElsewhere(mode)
+    if (mode === 'eat' && resident.mode !== 'eat') resident.serve()
+    if (elsewhere) {
+      while (!isAnywhere(mode) && INSTEAD[mode]) {
+        const next = INSTEAD[mode]
+        if (next === 'desk' && !isAnywhere('desk')) return resident.set('idle', now)
+        mode = next
+      }
+    }
+    // On its way through a door, what can be done anywhere is for the room beyond.
+    if (!elsewhere && isPassing()) return void (errand = { there: null, mode })
+    const there = elsewhere && !here.layout.has(mode) ? nearest((r) => r.layout.has(mode)) : here
+    head(there ?? here, mode)
+  }
+  function nearest(wanted) {
+    const line = [here]
+    for (const one of line) {
+      if (wanted(one)) return one
+      for (const { to } of one.layout.doors) {
+        const next = rooms.find((r) => r.name === to)
+        if (!line.includes(next)) line.push(next)
+      }
+    }
+    return null
+  }
+  const isPassing = () => resident.mode === 'leave' || resident.mode === 'arrive'
+  function head(there, mode) {
+    if (there === here) {
+      if (isPassing()) return void (errand = { there, mode })
+      errand = null
+      return resident.set(mode, now)
+    }
+    errand = { there, mode }
+    if (!playing) {
+      enter(there, null)
+      errand = null
+      return resident.jump(mode, now)
+    }
+    resident.leave(doorTo(there), now)
+  }
+  /** Puts other rooms in place of these, and carries on with the day in them. */
+  function refurnish(home) {
+    const old = rooms
+    const next = listed(home)
+    // One room is no house to look at. This needs the rooms that are still here.
+    const closes = whole && next.length < 2
+    if (closes) showWhole(false, true)
+    errand = null
+    through = null
+    fade = 0
+    resident.root.removeFromParent()
+    rooms = next
+    house = houseOf(rooms.map(({ room }) => room))
+    enter(rooms[0], null)
+    for (const { stage } of old) if (stage) clear(stage.scene)
+    settleIn(settle())
+    still()
+    // Whoever is told may ask for these rooms again, so they have to be in place, and be kept.
+    if (closes) queueMicrotask(() => gone || tell())
+  }
+  /** Lets the graphics card forget what was in a room. */
+  const clear = (scene) =>
+    scene.traverse((thing) => {
+      thing.geometry?.dispose()
+      thing.shadow?.dispose?.()
+      if (thing.isInstancedMesh) thing.dispose()
+      for (const material of [thing.material].flat()) {
+        material?.map?.dispose()
+        material?.dispose()
+      }
+    })
+  /** Shows another room, with whoever lives here coming in by its door. */
+  function enter(there, door) {
+    through = null
+    const from = here
+    if (from.stage && from !== there) tidy(from)
+    here = there
+    stage = build(there)
+    if (whole && from !== there && placeOf(from)) {
+      // Everything is measured from the room it is in, so the camera moves to stay where it was.
+      gap.copy(placeOf(from)).sub(placeOf(there))
+      controls.target.add(gap)
+      camera.position.add(gap)
+    }
+    stage.scene.add(resident.root)
+    stage.outside.set(seenOutside)
+    stage.pinUp(pinned)
+    stage.tick()
+    stage.curtains(closed, 1)
+    stage.light(time, 1, { lamp, power: part === 'office' ? 1 : 0 })
+    resident.live(there.layout, door, now)
+    size()
+    moved?.(there.name)
+  }
+  /** Leaves a room as it is when nobody is in it. */
+  function tidy({ stage, footing, layout }) {
+    footing.visible = false
+    for (const z of stage.zeds) z.visible = false
+    stage.fill.position.set(0, 1.5, 0)
+    stage.drawBlanket({ edge: EDGE.made, body: 0, legs: 0 }, 0)
+    if (stage.has.cup) stage.has.cup.visible = true
+    stage.rest()
+    stage.play(false, now)
+    stage.pull(0)
+    for (const { pet } of stage.has.pets ?? []) pet.hold?.(false, tip, 0, 0)
+    stage.confetti.clear()
+    for (const puff of stage.has.steam ?? []) puff.visible = false
+    for (const run of stage.has.run ?? []) run(now, { bathing: 0, washing: false })
+    for (const { thing } of layout.doors)
+      stage.has.doors?.find((door) => door.thing === thing)?.slide(0)
+  }
+  // Going through a door: the picture fades out near one door and in again near the other.
+  const FADE = 0.38
+  let fade = 0
+  let through = null
+  function pass(door) {
+    if (through) return
+    through = { to: rooms.find((r) => r.name === door.to), from: here.name }
+  }
+  function fading(dt) {
+    if (through) {
+      // In the whole house there is nothing to hide: it goes out of one room and into the next.
+      fade = whole ? 1 : Math.min(1, fade + dt / FADE)
+      if (fade === 1) {
+        const { to, from } = through
+        const back = to.layout.doors.find((d) => d.to === from)
+        enter(to, back)
+        if (whole) return void (fade = 0)
+        focus.set(back.before[0], 1, back.before[1])
+        push = 1
+        moveCamera(1)
+      }
+    } else if (fade) fade = Math.max(0, fade - dt / FADE)
+    canvas.style.opacity = fade ? String(1 - fade * fade * (3 - 2 * fade)) : ''
+  }
+  /** Ends a walk through a door at once, so that a room that stops is not left half faded. */
+  function arrive() {
+    if (through) {
+      enter(through.to, null)
+      resident.jump('idle', now)
+    }
+    fade = 0
+    canvas.style.opacity = ''
+  }
+  /** Where the picture leans in to, at a door, and how much. */
+  const focus = new THREE.Vector3()
+  let push = 0
+  /** What to do next when left alone: small things about the room, sitting down to something, and sleep at night. */
+  const next = () => {
     if (wants !== 'routine') return wants === 'work' ? workplace() : wants
     if (busy) return 'desk'
     shownNote = noted && !shownNote
     if (shownNote) return 'note'
     if (part === 'bed') return 'sleep'
+    const food = hungry()
+    if (food) return food
     rested = !rested
-    if (rested) return habit()
-    if (part === 'office') return 'desk'
-    return pick(['work', 'work', 'walk', 'nap', habit()])
+    return rested ? habit() : rest()
   }
-  const resident = makeResident(readCharacter(jolly).character, { routine })
-  scene.add(resident.root)
-  const footing = stage.under(0, 0, 1.05, 0.95, 0.5)
-  footing.position.y = 0.027
-  footing.renderOrder = 2
+  const routine = () => {
+    if (errand) head(errand.there ?? here, errand.mode)
+    else go(next())
+    return 'idle'
+  }
+  const resident = makeResident(readCharacter(jolly).character, {
+    routine,
+    layout: here.layout,
+    gone: pass,
+  })
+  stage.scene.add(resident.root)
 
   // ---- The camera ----
   const controls = new OrbitControls(camera, canvas)
@@ -142,11 +408,13 @@ export function makeRoom(
   const target = middle.clone()
   const gap = new THREE.Vector3()
   let close = false
-  // Phones and tablets are small enough that finer fur would not be seen, and run on a battery.
-  let level = matchMedia('(pointer: coarse)').matches ? 1 : 0
   let slow = 0
   let frames = 0
   let reach = 16
+  /** Whether the whole house is showing, how near it is, and which way its rooms were seen from before. */
+  let whole = false
+  let nearHouse = 1
+  let seenBefore = null
   const within = (value, least, most, usual) =>
     Number.isFinite(value) ? Math.min(most, Math.max(least, value)) : usual
   let closed = view?.curtains === true
@@ -159,6 +427,29 @@ export function makeRoom(
   camera.position.copy(middle).add(gap)
   controls.target.copy(middle)
 
+  /** How far off a camera has to be to see the whole of a room. */
+  function farFrom([wide, deep], { fov, aspect }) {
+    // A room of 6 by 6 is about 9.1 across from corner to corner, and 6.9 high.
+    const big = (wide + deep) / 12
+    const seen = Math.tan((fov * Math.PI) / 360) * 2
+    return Math.max((9.1 * big) / aspect, 7.8 * (0.25 + 0.75 * big)) / seen
+  }
+  /** How far off it has to be to see every corner of the house, from ahead. */
+  function farFromHouse({ fov, aspect }) {
+    const half = Math.tan((fov * Math.PI) / 360)
+    const back = new THREE.Vector3().setFromSphericalCoords(1, AHEAD.up, AHEAD.round)
+    const right = new THREE.Vector3(0, 1, 0).cross(back).normalize()
+    const above = back.clone().cross(right)
+    const corner = new THREE.Vector3()
+    let far = 0
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? 0.5 : -0.5, i & 2 ? 0.5 : -0.5, i & 4 ? 0.5 : -0.5)
+      corner.multiply(corner.clone().fromArray(house.size)).multiplyScalar(1.07)
+      const across = Math.abs(corner.dot(right)) / (half * aspect)
+      far = Math.max(far, corner.dot(back) + Math.max(across, Math.abs(corner.dot(above)) / half))
+    }
+    return far
+  }
   function size() {
     const { clientWidth: w, clientHeight: h } = holder
     if (!w || !h) return false
@@ -171,19 +462,30 @@ export function makeRoom(
     )
       renderer.setDrawingBufferSize(w, h, ratio)
     camera.aspect = w / h
-    camera.updateProjectionMatrix()
     const seen = Math.tan((camera.fov * Math.PI) / 360) * 2
-    // The room is about 9.1 across from corner to corner, and 6.9 high.
-    const whole = Math.max(9.1 / camera.aspect, 7.8) / seen
-    reach = close ? Math.min(whole, Math.max(5.6, 2 / (seen * camera.aspect))) : whole
+    if (whole) reach = farFromHouse(camera) * nearHouse
+    // From far off, what is close to the camera is not worth the finer steps.
+    camera.near = whole ? 1 : 0.1
+    camera.far = whole ? 300 : 80
+    camera.updateProjectionMatrix()
+    if (whole) return true
+    const all = farFrom(here.room.size, camera)
+    reach = close ? Math.min(all, Math.max(5.6, 2 / (seen * camera.aspect))) : all
     reach *= near
     return true
   }
+  /** Which way the head of the bed is. */
+  const upBed = new THREE.Vector3()
+  const headward = () => {
+    const { angle } = resident.bed.thing
+    return upBed.set(-Math.sin(angle), 0, -Math.cos(angle))
+  }
   /** Where the camera has to look, and how far from it. */
   function aim() {
+    if (whole) return void target.copy(house.middle).sub(placeOf(here))
     target.copy(close ? resident.root.position : middle)
-    if (!close) return
-    if (resident.place === 'sleep') target.z -= 0.45 * resident.seat
+    if (!close) return void target.lerp(focus, push * 0.55)
+    if (resident.place === 'sleep') target.addScaledVector(headward(), 0.45 * resident.seat)
     target.y = resident.place === 'sleep' ? 0.75 : 0.68 + resident.root.position.y
   }
   function moveCamera(amount) {
@@ -193,9 +495,10 @@ export function makeRoom(
     camera.position.add(shift)
     gap.copy(camera.position).sub(controls.target)
     const far = gap.length()
+    const want = close || whole ? reach : reach * (1 - 0.3 * push)
     camera.position
       .copy(controls.target)
-      .addScaledVector(gap.normalize(), far + (reach - far) * amount)
+      .addScaledVector(gap.normalize(), far + (want - far) * amount)
   }
 
   /** How far the keys have asked it to turn, that it has not turned yet. */
@@ -214,11 +517,93 @@ export function makeRoom(
     }
   }
 
+  const ROOM_LIMITS = [0.12, 1.45, 0.7, 1.42]
+  const limit = ([least, most, high, low]) =>
+    Object.assign(controls, {
+      minAzimuthAngle: least,
+      maxAzimuthAngle: most,
+      minPolarAngle: high,
+      maxPolarAngle: low,
+    })
+  /** Goes out to see the whole house, or back in to the room that it is in. */
+  function showWhole(on, quietly = false) {
+    on = on && rooms.length > 1
+    if (on === whole) return
+    const angles = { round: controls.getAzimuthalAngle(), up: controls.getPolarAngle() }
+    const to = on ? AHEAD : (seenBefore ?? FRONT)
+    if (on) seenBefore = angles
+    whole = on
+    nearHouse = 1
+    if (on) limit([0.03, 1.45, 0.7, 1.52])
+    else {
+      limit(ROOM_LIMITS)
+      if (level > levelBefore) lighten(levelBefore)
+    }
+    levelBefore = level
+    asked.round = to.round - angles.round
+    asked.up = to.up - angles.up
+    for (const one of rooms) one.stale = 2.5
+    if (through) fade = 0
+    push = 0
+    size()
+    if (!playing) {
+      turnCamera(1)
+      moveCamera(1)
+    }
+    if (quietly) return
+    still()
+    tell()
+  }
+  let levelBefore = level
+  /** Draws all of the rooms as one picture. Each has its own light, so each is drawn by itself, in its place. */
+  function drawHouse(dt) {
+    renderer.autoClear = false
+    renderer.clear()
+    const [from, eye] = [placeOf(here), camera.position.clone()]
+    // One more each time, so that the page does not stop while they are all built.
+    for (const one of rooms) {
+      if (one.stage) continue
+      build(one)
+      tidy(one)
+      one.stage.outside.set(seenOutside)
+      one.stage.pinUp(pinned)
+      one.stage.tick()
+      one.stale = 2.5
+      if (playing) break
+    }
+    for (const one of rooms) {
+      if (!one.stage) continue
+      camera.position.copy(eye).add(from).sub(placeOf(one))
+      camera.updateMatrixWorld()
+      const mine = one === here
+      const doors = (one.stage.has.doors ?? []).filter(
+        ({ thing }) => thing.wall === 'left' && house.beside.has(one.room),
+      )
+      for (const { passage } of doors) passage.visible = false
+      if (!mine) {
+        one.stage.light(time, dt ? 1 - Math.exp(-dt * 2.6) : 1, { lamp, power: 0 })
+        one.stage.curtains(closed, dt ? 1 - Math.exp(-dt * 3) : 1)
+        one.stage.outside.move(now, dt)
+        for (const { pet } of one.stage.has.pets ?? []) pet.update(now, dt)
+        for (const run of one.stage.has.run ?? []) run(now, { bathing: 0, washing: false })
+        renderer.shadowMap.needsUpdate = one.stale > 0 || !dt
+        one.stale = Math.max(0, (one.stale ?? 0) - dt)
+      } else renderer.shadowMap.needsUpdate = !dt || frames % LEVELS[level].shadows === 0
+      renderer.clearStencil()
+      renderer.render(one.stage.scene, camera)
+      for (const { passage } of doors) passage.visible = true
+    }
+    camera.position.copy(eye)
+    camera.updateMatrixWorld()
+    renderer.autoClear = true
+  }
+
   // ---- What it shows ----
   let now = 0
   /** Whether someone has turned the lamp on or off, until the light changes. Null if not. */
   let lamp = null
   let spin = 0
+  let steamy = 0
   let saidUntil = 0
   const tip = new THREE.Vector3()
   const hush = () => {
@@ -237,38 +622,93 @@ export function makeRoom(
     if (dt) {
       const { mode } = resident
       const stint = STINTS[mode]
-      if (wants === 'routine' && !busy && stint && t - resident.since > stint)
-        resident.set(habit(), t)
+      const over = stint && t - resident.since > stint
+      if (mode === 'cook' && t - resident.since > 15) cooked = meal()
+      if (over && mode === 'eat') eaten = meal()
+      // Hands are washed, whoever asked.
+      if (over && mode === 'loo') go(isAnywhere('wash') ? 'wash' : settle())
+      else if (over && mode === 'bathe' && (wants !== 'routine' || busy)) go(settle())
+      else if (wants === 'routine' && !busy && over) go(habit())
       resident.update(t, dt, music.beat(t))
     }
+    fading(dt)
+    // Doors open for whoever is close to them and on their way through.
+    const passing = resident.mode === 'leave' || resident.mode === 'arrive'
+    for (const door of stage.has.doors ?? []) {
+      const far = Math.hypot(
+        door.thing.x - resident.root.position.x,
+        door.thing.z - resident.root.position.z,
+      )
+      const bound = errand || passing
+      const open =
+        bound && far < (passing ? 1.1 : 0.95) && resident.door?.to === door.thing.to
+          ? 1
+          : passing && far < 0.75
+            ? 1
+            : 0
+      door.slide(door.open + (open - door.open) * (dt ? 1 - Math.exp(-dt * 7) : 1))
+    }
+    if (resident.mode === 'leave') {
+      const { x, z } = resident.door.thing
+      focus.set(x, 1 + resident.root.position.y * 0.6, z)
+    }
+    push += ((resident.mode === 'leave' ? 1 : 0) - push) * (dt ? 1 - Math.exp(-dt * 2.2) : 1)
     const soon = dt ? 1 - Math.exp(-dt * 2.6) : 1
-    const atDesk = resident.place === 'desk'
+    const atDesk = ['desk', 'play'].includes(resident.place)
     stage.light(time, soon, {
       lamp,
       // It turns the lamp down for bed.
       dim: resident.place === 'sleep' ? 1 - 0.8 * resident.seat : resident.mode === 'nap' ? 0.6 : 1,
       power: atDesk || part === 'office' ? 1 : 0,
     })
+    stage.play(resident.place === 'play' && resident.seat > 0.85, t)
     stage.curtains(closed, dt ? 1 - Math.exp(-dt * 3) : 1)
-    stage.seat.put(resident.chair)
+    stage.seat?.put(resident.chair)
+    stage.pull(resident.pulled)
     // Its mug is on the table until it is picked up.
     const sipping = resident.mode === 'sip' ? t - resident.since : 0
-    stage.cup.visible = !(sipping > 1.3 && sipping < 9.7)
+    if (stage.has.cup) stage.has.cup.visible = !(sipping > 1.3 && sipping < 9.7)
     spin *= Math.exp(-dt * 0.8)
-    stage.globe.rotation.y += spin * dt
-    if (resident.mode === 'stroke' && t - resident.since > 1) stage.cat.wake(t)
-    stage.cat.update(t, dt)
+    const { globe, pets = [], record, armOf, steam } = stage.has
+    if (globe) globe.rotation.y += spin * dt
+    const cat = pets.find(({ is, stroked }) => stroked && is === 'cat')
+    cat?.pet.hold(resident.carrying, resident.arms(tip), resident.root.rotation.y, dt)
+    for (const { pet, stroked } of pets) {
+      // It looks up when it is picked up, and now and then while it is stroked.
+      const fuss = resident.mode === 'cuddle' && Math.sin(t * 0.45) > 0.4
+      if (stroked && (resident.mode === 'lift' || fuss)) pet.wake(t)
+      if (stroked && resident.mode === 'stroke' && t - resident.since > 1) pet.wake(t)
+      const { x, z } = pet.root.position
+      const near = Math.hypot(x - resident.root.position.x, z - resident.root.position.z) < 1.1
+      pet.update(t, dt, near && !['sleep', 'nap'].includes(resident.mode))
+    }
+    const washed = t - resident.since
+    for (const run of stage.has.run ?? [])
+      run(t, {
+        bathing: resident.place === 'bathe' ? Math.min(1, resident.seat * 1.5) : 0,
+        washing: resident.mode === 'wash' && washed > 0.6 && washed < 3.8,
+      })
+    if (steam) {
+      steamy += ((resident.mode === 'cook' ? 1 : 0.25) - steamy) * Math.min(1, dt)
+      steam.forEach((puff, i) => {
+        const p = (t * 0.32 + i / 4) % 1
+        stage.has.pan.getWorldPosition(puff.position)
+        puff.position.x += Math.sin(p * 5 + i * 2) * 0.04
+        puff.position.y += 0.14 + p * 0.5
+        puff.scale.setScalar(0.1 + p * 0.2)
+        puff.material.opacity = Math.sin(p * Math.PI) * 0.45 * steamy
+        puff.visible = true
+      })
+    }
     stage.confetti.update(t, dt)
     const { position } = resident.root
+    const { footing } = here
     footing.position.x = position.x
     footing.position.z = position.z
-    footing.visible = position.y < 0.2
+    footing.visible = position.y > -0.05 && position.y < 0.2 && resident.place !== 'bathe'
     const lying = resident.place === 'sleep' ? resident.seat : 0
-    stage.fill.position.set(
-      position.x + 0.95 - lying * 0.6,
-      1.5 + lying * 0.25,
-      position.z + 1.05 - lying * 1.1,
-    )
+    stage.fill.position.set(position.x + 0.95 - lying * 0.6, 1.5 + lying * 0.25, position.z + 1.05)
+    if (lying) stage.fill.position.addScaledVector(headward(), lying * 1.1)
     stage.drawBlanket(resident.cover, t)
     const asleep = resident.mode === 'sleep' || resident.mode === 'nap'
     stage.zeds.forEach((z, i) => {
@@ -282,15 +722,20 @@ export function makeRoom(
       z.material.opacity = Math.sin(p * Math.PI)
     })
     const dancing = resident.mode === 'dance'
-    if (dancing) stage.record.rotation.y -= dt * 3.2
-    stage.armOf.rotation.y += ((dancing ? -0.62 : 0) - stage.armOf.rotation.y) * Math.min(1, dt * 5)
+    if (dancing && record) record.rotation.y -= dt * 3.2
+    if (armOf) armOf.rotation.y += ((dancing ? -0.62 : 0) - armOf.rotation.y) * Math.min(1, dt * 5)
     stage.outside.move(t, dt)
 
     moveCamera(dt ? 1 - Math.exp(-dt * 3.5) : 1)
     turnCamera(dt ? 1 - Math.exp(-dt * 9) : 1)
     controls.update()
-    if (!dt || frames++ % LEVELS[level].shadows === 0) renderer.shadowMap.needsUpdate = true
-    renderer.render(scene, camera)
+    frames++
+    if (whole) drawHouse(dt)
+    else {
+      if (!dt || frames % LEVELS[level].shadows === 0) renderer.shadowMap.needsUpdate = true
+      renderer.render(stage.scene, camera)
+    }
+    guard()
     if (!seen) {
       seen = true
       drawn?.()
@@ -306,14 +751,27 @@ export function makeRoom(
     bubble.style.translate = `${x}px ${y}px`
   }
 
+  const mosaic = makeMosaic(holder, canvas)
+  /** Covers its lap while it is on the toilet. */
+  function guard() {
+    if (resident.place !== 'loo' || resident.seat < 0.38) return void mosaic.hide()
+    resident.seatOf(tip)
+    const far = tip.distanceTo(camera.position)
+    tip.project(camera)
+    const { clientWidth: w, clientHeight: h } = canvas
+    // As wide as 60 cm is from here
+    const wide = (0.6 * h) / (2 * far * Math.tan((camera.fov * Math.PI) / 360))
+    mosaic.cover(((tip.x + 1) / 2) * w, ((1 - tip.y) / 2) * h, wide)
+  }
+
   // ---- Playing and pausing ----
   function lighten(next) {
     level = Math.min(LEVELS.length - 1, next)
     slow = 0
-    thin(scene, LEVELS[level].fur)
+    for (const one of rooms) if (one.stage) thin(one.stage.scene, LEVELS[level].fur)
     size()
   }
-  thin(scene, LEVELS[level].fur)
+  thin(stage.scene, LEVELS[level].fur)
   let ready = false
   let seen = false
   let playing = false
@@ -346,24 +804,43 @@ export function makeRoom(
     if (wants !== 'routine') return wants === 'work' ? workplace() : wants
     if (busy) return 'desk'
     if (part === 'bed') return 'sleep'
-    return noted ? 'note' : workplace()
+    if (noted) return 'note'
+    return helps ? rest() : workplace()
+  }
+  /** Is at once where it should be, for a room that is still. */
+  function settleIn(mode) {
+    errand = null
+    while (INSTEAD[mode] && !isAnywhere(mode))
+      mode = mode === 'work' && !isAnywhere('desk') ? 'idle' : INSTEAD[mode]
+    const there =
+      isElsewhere(mode) && isAnywhere(mode) && !here.layout.has(mode)
+        ? nearest((r) => r.layout.has(mode))
+        : here
+    if (there !== here) enter(there, null)
+    resident.jump(mode, now)
   }
   /** Follows a change of time or of what is wanted: by moving there, or at once in a still room. */
   function follow() {
     const mode = settle()
-    if (playing) resident.set(mode, now)
-    else resident.jump(mode, now)
+    if (playing) go(mode)
+    else settleIn(mode)
     still()
   }
   function tick() {
     stage.tick()
     const { hours } = clock()
     const [light, now] = [choice === 'clock' ? timeOfDay(hours) : choice, partOfDay(hours, choice)]
-    if (light !== time) lamp = null
+    if (light !== time) {
+      lamp = null
+      for (const one of rooms) one.stale = 2.5
+    }
+    if (whole) for (const one of rooms) one.stage?.tick()
     const moved = now !== part
     time = light
     part = now
     lookOut()
+    // The same meal comes round again tomorrow.
+    if (!meal()) cooked = eaten = null
     if (moved && (wants === 'routine' || wants === 'work')) follow()
   }
   let sky = {}
@@ -398,10 +875,13 @@ export function makeRoom(
   })
   const tell = () =>
     viewed?.({
-      round: controls.getAzimuthalAngle(),
-      up: controls.getPolarAngle(),
+      // How a room is seen is kept, and the house always starts from the front.
+      ...(whole
+        ? (seenBefore ?? FRONT)
+        : { round: controls.getAzimuthalAngle(), up: controls.getPolarAngle() }),
       near,
       curtains: closed,
+      whole,
     })
   /** It goes on turning for a moment after it is let go. */
   function tellSoon() {
@@ -413,6 +893,20 @@ export function makeRoom(
     tellSoon()
   })
   function zoomBy(amount) {
+    if (whole) {
+      // All the way in is into the room.
+      if (amount < 1 && nearHouse === LEAST_HOUSE) {
+        near = 1
+        return showWhole(false)
+      }
+      const next = within(nearHouse * amount, LEAST_HOUSE, 1.15, 1)
+      if (next === nearHouse) return
+      nearHouse = next
+      size()
+      return still()
+    }
+    // All the way out, and then more, is the whole house.
+    if (amount > 1 && near === FURTHEST) return showWhole(true)
     const next = within(near * amount, NEAREST, FURTHEST, 1)
     if (next === near) return
     near = next
@@ -458,9 +952,10 @@ export function makeRoom(
     else if (key === 'ArrowUp') asked.up += TURN
     else if (key === 'ArrowDown') asked.up -= TURN
     else if (key === 'Home') {
-      asked.round = FRONT.round - controls.getAzimuthalAngle()
-      asked.up = FRONT.up - controls.getPolarAngle()
-      near = 1
+      const front = whole ? AHEAD : FRONT
+      asked.round = front.round - controls.getAzimuthalAngle()
+      asked.up = front.up - controls.getPolarAngle()
+      near = nearHouse = 1
       size()
     } else if (zoom && ['+', '=', '-'].includes(key)) {
       event.preventDefault()
@@ -474,21 +969,34 @@ export function makeRoom(
 
   const ray = new THREE.Raycaster()
   const spot = new THREE.Vector2()
+  const around = new THREE.Box3()
   let down = [0, 0]
   /** What is under a point on the page: `character`, one of `stage.things`, or null. */
   function under(event) {
-    const box = canvas.getBoundingClientRect()
+    const page = canvas.getBoundingClientRect()
     spot.set(
-      ((event.clientX - box.left) / box.width) * 2 - 1,
-      1 - ((event.clientY - box.top) / box.height) * 2,
+      ((event.clientX - page.left) / page.width) * 2 - 1,
+      1 - ((event.clientY - page.top) / page.height) * 2,
     )
     ray.setFromCamera(spot, camera)
     resident.head(tip).lerp(resident.root.position, 0.35)
     if (ray.ray.distanceToPoint(tip) < 0.42) return 'character'
     let [found, nearest] = [null, Infinity]
-    for (const { name, box: around } of stage.things) {
-      if (name === 'cat' && !stage.cat.root.visible) continue
-      if (!ray.ray.intersectBox(around, tip)) continue
+    if (whole) {
+      for (const one of rooms) {
+        const [w, d] = one.room.size
+        const base = gap.copy(placeOf(one)).sub(placeOf(here))
+        around.min.set(base.x - w / 2, base.y, base.z - d / 2)
+        around.max.set(base.x + w / 2, base.y + 3.1, base.z + d / 2)
+        if (!ray.ray.intersectBox(around, tip)) continue
+        const far = tip.distanceTo(ray.ray.origin)
+        if (far < nearest) [found, nearest] = [`room:${one.name}`, far]
+      }
+      return found
+    }
+    for (const { name, box } of stage.things) {
+      if (name === 'cat' && resident.carrying) continue
+      if (!ray.ray.intersectBox(box, tip)) continue
       const far = tip.distanceTo(ray.ray.origin)
       if (far < nearest) [found, nearest] = [name, far]
     }
@@ -497,13 +1005,40 @@ export function makeRoom(
   const isLit = () => lamp ?? time !== 'day'
   function touch(thing) {
     if (thing === 'character') return greet()
+    for (const one of rooms) one.stale = 2.5
     if (thing === 'lamp') lamp = !isLit()
     else if (thing === 'curtains') {
       closed = !closed
       tell()
     } else if (thing === 'globe') spin = 9
-    else if (thing === 'cat') stage.cat.wake(now)
+    else if (thing === 'cat' || thing === 'dog') {
+      for (const { is, pet } of stage.has.pets ?? []) if (is === thing) pet.wake(now)
+    } else if (thing === 'fire') {
+      const fires = stage.has.fires ?? []
+      const lit = fires.some((fire) => fire.visible)
+      for (const fire of fires) fire.visible = !lit
+    } else if (thing === 'toilet' || thing === 'bath') {
+      const mode = thing === 'toilet' ? 'loo' : 'bathe'
+      if (here.layout.has(mode)) playing ? go(mode) : settleIn(mode)
+    } else if (thing.startsWith('room:')) {
+      // The room that it is in opens, and it goes to any other.
+      const name = thing.slice(5)
+      if (name === here.name) showWhole(false)
+      else visit(name)
+    } else if (thing.startsWith('door:')) visit(thing.slice(5))
     else pressed?.(thing)
+    still()
+  }
+  /** Goes to a room, and then gets on with its day there. */
+  function visit(name) {
+    const there = rooms.find((r) => r.name === name)
+    if (!there) return
+    if (playing || there === here) head(there, 'walk')
+    else {
+      errand = null
+      enter(there, null)
+      resident.jump('idle', now)
+    }
     still()
   }
   canvas.addEventListener('pointerdown', (event) => (down = [event.clientX, event.clientY]))
@@ -522,9 +1057,52 @@ export function makeRoom(
     if (mode === 'note') return pressed?.('note')
     if (mode === 'desk') return say(busy ? 'busy' : 'work')
     if (mode === 'work') return say('work')
+    if (['loo', 'bathe', 'play', 'book', 'eat'].includes(mode)) return say(mode)
+    if (resident.carrying) return say('cuddle')
     if (mode === 'sleep' || mode === 'nap') return say('sleep')
-    if (mode !== 'dance' && !place) resident.set('wave', now)
+    if (mode !== 'dance' && !place && !resident.serving) resident.set('wave', now)
     say('hello')
+  }
+  function photo() {
+    const [w, h, label] = [1000, 800, 40]
+    const across = rooms.length > 1 ? 2 : 1
+    const sheet = Object.assign(document.createElement('canvas'), {
+      width: w * across,
+      height: (h + label) * Math.ceil(rooms.length / across),
+    })
+    const c = sheet.getContext('2d')
+    c.fillStyle = '#f4efe6'
+    c.fillRect(0, 0, sheet.width, sheet.height)
+    const lens = new THREE.PerspectiveCamera(camera.fov, w / h, 0.1, 80)
+    renderer.setPixelRatio(1)
+    renderer.setSize(w, h, false)
+    for (const [i, one] of rooms.entries()) {
+      const { scene, light, curtains, tick } = build(one)
+      tick()
+      light('day', 1, { dim: 1, power: 0 })
+      curtains(false, 1)
+      if (one !== here) {
+        one.stage.outside.set(seenOutside)
+        tidy(one)
+      }
+      const far = farFrom(one.room.size, lens)
+      lens.position.setFromSphericalCoords(far, FRONT.up, FRONT.round).add(middle)
+      lens.lookAt(middle)
+      renderer.shadowMap.needsUpdate = true
+      renderer.render(scene, lens)
+      const [x, y] = [(i % across) * w, Math.floor(i / across) * (h + label)]
+      c.drawImage(canvas, x, y + label)
+      c.fillStyle = '#1b1b1b'
+      c.font = '600 22px system-ui, sans-serif'
+      c.fillText(one.name, x + 16, y + 28)
+    }
+    size()
+    // The next drawing puts this room's light and curtains back, and those that follow the others'.
+    for (const one of rooms) one.stale = 2.5
+    stage.light(time, 1, { lamp })
+    stage.curtains(closed, 1)
+    if (!playing) still()
+    return sheet
   }
   canvas.addEventListener('webglcontextlost', () => {
     if (gone) return
@@ -539,7 +1117,15 @@ export function makeRoom(
   })
   watch.observe(holder)
   lookOut()
-  resident.jump(settle(), now)
+  settleIn(settle())
+  if (view?.whole) {
+    size()
+    // It does not know its own angles until it has been asked to look.
+    controls.update()
+    showWhole(true, true)
+    turnCamera(1)
+    moveCamera(1)
+  }
 
   const api = {
     /** Moves, or stops moving and drawing. */
@@ -549,6 +1135,7 @@ export function makeRoom(
       ready = true
       if (first && !on) still()
       if (on === playing) return
+      if (!on) arrive()
       playing = on
       before = 0
       controls.enableDamping = on
@@ -559,6 +1146,8 @@ export function makeRoom(
       } else hush()
       sound()
       renderer.setAnimationLoop(on ? frame : null)
+      // It may have been half way through a door, and is now in the room beyond.
+      if (!on) still()
     },
     /**
      * What is outside: a `season` in place of the one it is, `south` for the other half of the
@@ -568,10 +1157,29 @@ export function makeRoom(
       sky = next ?? {}
       if (lookOut()) still()
     },
-    /** What the owner has chosen from `DECOR`. */
-    decorate(next) {
-      if (stage.decorate(next)) still()
+    /** The names of the rooms, and which is showing. */
+    rooms: () => ({ names: rooms.map((r) => r.name), here: here.name }),
+    /** Has it go to a room. */
+    visit,
+    /**
+     * Changes the rooms for those in a file, or for the usual one if there is none. Returns what is
+     * wrong with the file, if anything, and then leaves the rooms as they are.
+     */
+    furnish(file) {
+      const next = known(file)
+      if (next === ownHome) return []
+      const { home, problems } = readHome(file ?? usualHome(chosen))
+      if (!home) return problems
+      ownHome = next
+      refurnish(home)
+      return []
     },
+    /** What the owner has chosen from `DECOR`. It is only for the usual room. */
+    decorate(next) {
+      if (choose(next) && !ownHome) refurnish(readHome(usualHome(chosen)).home)
+    },
+    /** Every room by day, as one picture to compare with what it was made from. */
+    photo,
     /** Puts these on the noticeboard. Null is for one with nothing to read. */
     pinUp(texts) {
       if (JSON.stringify(texts) === JSON.stringify(pinned)) return
@@ -579,9 +1187,19 @@ export function makeRoom(
       stage.pinUp(texts)
       still()
     },
-    /** Whether its assistant is doing something, which it does at the desk. */
-    setBusy(on) {
-      if (on === busy) return
+    /**
+     * Whether its assistant is doing something, which it does at the desk. Null is for not knowing,
+     * and then it keeps office hours.
+     */
+    setBusy(next) {
+      if (gone) return
+      const changed = helps !== (next !== null)
+      helps = next !== null
+      const on = Boolean(next)
+      if (on === busy) {
+        if (changed && wants === 'routine' && part !== 'bed') follow()
+        return
+      }
       busy = on
       if (wants !== 'routine') return
       follow()
@@ -589,10 +1207,11 @@ export function makeRoom(
     },
     /** Whether there is a note to hold up. It does not get out of bed for that. */
     setNote(on) {
-      if (on === noted) return
+      if (gone || on === noted) return
       noted = on
       if (wants !== 'routine' || busy) return
-      if (on ? part !== 'bed' : resident.mode === 'note') follow()
+      const showing = [resident.mode, resident.bound, errand?.mode].includes('note')
+      if (on ? part !== 'bed' : showing) follow()
     },
     /** Something good has happened. */
     cheer() {
@@ -606,8 +1225,16 @@ export function makeRoom(
      * `note`, for those who cannot.
      */
     touch,
-    /** What has been turned on or closed. */
-    state: () => ({ lamp: isLit(), curtains: closed }),
+    /** What has been turned on or closed, and the names of what there is to touch in this room. */
+    state: () => ({
+      lamp: isLit(),
+      curtains: closed,
+      /** Whether it shows the whole house, which only a home of several rooms has. */
+      whole,
+      things: [...new Set(stage.things.map(({ name }) => name))].filter(
+        (name) => !name.startsWith('door:'),
+      ),
+    }),
     /** `clock`, or always `day`, `evening` or `night`. */
     setTime(next) {
       if (next === choice) return
@@ -628,10 +1255,13 @@ export function makeRoom(
     },
     closeUp(on) {
       if (Boolean(on) === close) return
+      if (on) showWhole(false)
       close = Boolean(on)
       size()
       still()
     },
+    /** Shows the whole house at once, if there is more than one room. */
+    wholeHouse: (on) => showWhole(on),
     /**
      * Changes the character for one from a file, or for Jolly if there is none. Returns what is wrong
      * with the file, if anything. How it looks is for `measure.js` to check, which takes seconds.
@@ -645,12 +1275,12 @@ export function makeRoom(
       } catch (error) {
         return [error.message]
       }
-      if (!playing) resident.jump(settle(), now)
+      if (!playing) settleIn(settle())
       still()
       return []
     },
     /** The character from every side, as a picture to compare with those it was made from. */
-    picture: () => proofSheet(renderer, resident.look, scene.environment),
+    picture: () => proofSheet(renderer, resident.look, environment),
     dispose() {
       if (gone) return
       api.play(false)
@@ -659,15 +1289,10 @@ export function makeRoom(
       document.removeEventListener('pointerup', touched)
       holder.removeEventListener('keydown', steer)
       watch.disconnect()
+      mosaic.remove()
       controls.dispose()
-      scene.traverse((thing) => {
-        thing.geometry?.dispose()
-        for (const material of [thing.material].flat()) {
-          material?.map?.dispose()
-          material?.dispose()
-        }
-      })
-      scene.environment.dispose()
+      for (const { stage } of rooms) if (stage) clear(stage.scene)
+      environment.dispose()
       renderer.dispose()
       // Browsers allow only a few 3D views at once, and are slow to notice that one is finished with.
       renderer.forceContextLoss()
@@ -675,7 +1300,14 @@ export function makeRoom(
     },
     /** For checking it. */
     inside: {
-      stage,
+      get stage() {
+        return stage
+      },
+      get rooms() {
+        return rooms
+      },
+      go,
+      errand: () => errand,
       resident,
       renderer,
       camera,

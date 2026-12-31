@@ -161,7 +161,9 @@ With our conversion, the differences were in form only and no words were lost. `
 - The room itself is made in the [`muse-room`](https://github.com/paulobrien/muse-room) repo, which also has the website. `src/modules/room/muse-room` is an exact copy, so BotDeck builds without that repo. `npm run room:update` brings in a newer one, and a test fails if the copy was edited here.
 - A character is a JSON file of shapes, colours and joints, up to 50 KB. It can hold no code, address or picture, so a file from an agent cannot run or fetch anything.
 - It is a setting of the widget, so undo, history, export and the trash already cover it, and there are still 39 tools. Agents see only its name in most results, and get the file with `record_read`.
-- The directions for making one are long. `widget_types` gives them only when it is asked for that type.
+- Rooms are a second file of the same sort, in the `rooms` setting: up to eight on several floors, with furniture from a list and shapes for anything else. The Worker checks all of a rooms file, including whether everything can be walked to, as an agent cannot see the result. That takes a few milliseconds for a room or two, and up to about 40 for the largest home, on a laptop. So a file that is already there is not checked again when another setting changes, which also means that a stricter check in a later version cannot stop somebody from editing their widget. The walls, rug, picture and pet are settings only of the usual room.
+- The deck takes no photos. An agent makes the file from photos that its owner sends to it.
+- The directions for making either are long. `widget_types` gives them only when it is asked for one of them, as `room:character` or `room:rooms`. Asked for `room`, it says so. Both together are more than some agents can receive in one reply.
 - The Worker checks that a file is well made. Checking how it looks takes seconds, too long for the free plan, so agents do that with the picture sheet. The website also measures it, away from the page.
 - It draws less finely on touch screens, and steps down by itself on a device that cannot keep up. There is no setting for this.
 - What can be clicked in the room that matters, such as a note, is also in its **More** menu, for a keyboard or a screen reader.
@@ -169,7 +171,9 @@ With our conversion, the differences were in form only and no words were lost. `
 - How it is viewed is kept in the browser, because it suits one screen. What it is asked to do in its menu lasts a minute, and on the website until it is changed.
 - The room is told what to show: the weather, tasks, and whether an agent is busy or has answered. It knows nothing of the deck. The widget reads these with the same commands as other widgets, and only when they are turned on.
 - An agent counts as busy for two minutes after its last change, as there is no sign of it before it changes something. A note stays for a day, or until it is opened.
-- Desk hours apply every day, in the owner's time zone.
+- Typing at the desk or on the laptop means that an agent is at work. The rest of the day the character does other things, so that the two can be told apart. Where the room is not told about an agent, as on the website, it still works for some of the day. Those hours apply every day, in the owner's time zone.
+- Meals are from seven, noon and six, each within two hours, in the owner's time zone. With a light that is always day or evening there is one every three hours. A meal that an agent interrupts is had afterwards, if it is still time for it.
+- The game at the desk is one made up for the room, with no name, so that it is nobody else's.
 - The website has no server code or storage. A character stays in the visitor's browser, and in a file if they save it.
 
 ## Comments

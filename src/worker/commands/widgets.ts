@@ -123,6 +123,7 @@ export const widgetType: RecordType<WidgetData> = {
     title || findWidgetType(type)?.label?.(settings) || findWidgetType(type)?.title || type,
   notSearched: [
     '$.settings.character',
+    '$.settings.rooms',
     '$.type',
     '$.dashboard',
     '$.height',
@@ -186,6 +187,20 @@ export const defaultHeight = (type: string): Height =>
 
 const toWidget = ({ data, ...record }: StoredWidget) =>
   widgetSchema.parse({ ...record, height: defaultHeight(data.type), style: 'card', ...data })
+
+const advice = z
+  .array(z.string())
+  .optional()
+  .describe('What could be better. It is saved all the same. Left out if there is nothing.')
+/** Advice about files that are new. What was there before has had its advice. */
+function adviseOn(widgets: { type: string; settings: Record<string, unknown> }[], before = {}) {
+  const found = widgets.flatMap(({ type, settings }) => {
+    const { files = [], advise } = findWidgetType(type) ?? {}
+    const isNew = files.some((name) => settings[name] !== (before as typeof settings)[name])
+    return isNew && advise ? advise(settings) : []
+  })
+  return found.length > 0 ? { advice: found } : {}
+}
 
 /** A widget as an agent sees it beside others. `record_read` gives all of it. */
 export const briefly = (widget: z.infer<typeof widgetSchema>) => {
@@ -301,14 +316,21 @@ function savePositions(
 
 export function checkSettings(
   type: string,
-  value: Record<string, unknown>,
+  given: Record<string, unknown>,
+  before: Record<string, unknown> = {},
 ): Record<string, unknown> {
   const definition = findWidgetType(type)
   if (!definition) {
     throw new CommandError('invalid_input', `This deck has no ${type} widget.`)
   }
+  const same = (definition.files ?? []).filter(
+    (name) => before[name] && given[name] === before[name],
+  )
+  const value = Object.fromEntries(Object.entries(given).filter(([name]) => !same.includes(name)))
   const result = definition.settings.safeParse(value)
-  if (result.success) return result.data
+  if (result.success) {
+    return { ...result.data, ...Object.fromEntries(same.map((name) => [name, before[name]])) }
+  }
   const problems = result.error.issues.map((issue) =>
     issue.path.length ? `${issue.path.join('.')}: ${issue.message}` : issue.message,
   )
@@ -331,6 +353,18 @@ const ADVICE = [
   'Do not repeat a widget’s title in its content.',
   'Three or four small number widgets of the same width look good in a row.',
 ]
+
+/** The directions for a type, or how to ask for each if there are several. */
+function guideOf(
+  type: string,
+  guide: (() => string) | Record<string, () => string>,
+  part: string | undefined,
+) {
+  if (typeof guide === 'function') return guide()
+  if (part !== undefined) return guide[part]!()
+  const ways = Object.keys(guide).map((name) => `\`${type}:${name}\``)
+  return `There are ${ways.length} guides, and they are long, so each comes by itself. Call widget_types again with \`type\` set to ${ways.join(' or ')}, whichever you need, and follow it.`
+}
 
 /** What agents read, and what the page makes a form from. */
 const formSchema = (schema: z.ZodObject) =>
@@ -377,7 +411,15 @@ export const widgetTypesList = defineRead({
   async run({ type: wanted }, { db }) {
     const off = new Set<string | undefined>((await readSettings(db)).modulesOff)
     const offered = widgetTypes.filter(({ type }) => !off.has(moduleOfWidget(type)))
-    const listed = wanted ? offered.filter(({ type }) => type === wanted) : offered
+    // A type with several guides has each under a name of its own, such as `room:rooms`.
+    const [name, part] = wanted?.split(':') ?? []
+    const listed = wanted
+      ? offered.filter(
+          ({ type, guide }) =>
+            type === name &&
+            (part === undefined || (typeof guide === 'object' && Object.hasOwn(guide, part))),
+        )
+      : offered
     if (listed.length === 0) {
       throw new CommandError('invalid_input', `This deck has no ${wanted} widget.`)
     }
@@ -392,7 +434,7 @@ export const widgetTypesList = defineRead({
         defaultStyle: style ?? 'card',
         canFit: !fills,
         settings: formSchema(settings),
-        ...(wanted && guide && { guide: guide() }),
+        ...(wanted && guide && { guide: guideOf(type, guide, part) }),
       })),
       ...(!wanted && {
         places: modules.flatMap(({ name, place }) =>
@@ -404,6 +446,9 @@ export const widgetTypesList = defineRead({
     }
   },
 })
+
+/** Some settings are files, and the page sends all the settings of a widget together. */
+const MOST_BYTES = 256 * 1024
 
 export const widgetsAdd = defineWrite({
   name: 'widgets_add',
@@ -430,11 +475,12 @@ export const widgetsAdd = defineWrite({
       .min(1)
       .max(20),
   }),
-  output: z.object({ widgets: z.array(widgetSchema) }),
+  output: z.object({ widgets: z.array(widgetSchema), advice }),
   forAgents: (result) => ({ ...result, widgets: result.widgets.map(briefly) }),
   destructive: false,
   // An embed asks another site for its page.
   openWorld: true,
+  maxBytes: MOST_BYTES,
   async prepare({ dashboard: chosen, widgets: added }, { db }, draft) {
     await checkModuleOn(db, ...added.map(({ type }) => moduleOfWidget(type)))
     const dashboard =
@@ -483,7 +529,7 @@ export const widgetsAdd = defineWrite({
     })
     return {
       summary: created.length === 1 ? 'Added a widget' : `Added ${created.length} widgets`,
-      result: { widgets: created },
+      result: { widgets: created, ...adviseOn(created) },
     }
   },
 })
@@ -505,17 +551,24 @@ export const widgetUpdate = defineWrite({
     dashboard: z.string().min(1).max(100).optional(),
     ...look,
   }),
-  output: z.object({ widget: widgetSchema }),
+  output: z.object({ widget: widgetSchema, advice }),
   forAgents: (result) => ({ ...result, widget: briefly(result.widget) }),
   destructive: true,
   // An embed asks another site for its page.
   openWorld: true,
+  maxBytes: MOST_BYTES,
   async prepare({ id, version, title, settings, dashboard, ...changes }, { db }, draft) {
     const before = await findRecord(db, widgetType, id)
     const data: WidgetData = {
       ...applyLook(before.data.type, before.data, changes),
       title: title ?? before.data.title,
-      settings: checkSettings(before.data.type, { ...before.data.settings, ...settings }),
+      settings: settings
+        ? checkSettings(
+            before.data.type,
+            { ...before.data.settings, ...settings },
+            before.data.settings,
+          )
+        : before.data.settings,
     }
     await checkSize(db, sizeOf(data.settings) - sizeOf(before.data.settings))
     if (dashboard !== undefined && dashboard !== data.dashboard) {
@@ -531,7 +584,10 @@ export const widgetUpdate = defineWrite({
     }
     return {
       summary: 'Edited a widget',
-      result: { widget: toWidget(draft.update(widgetType, before, version, data)) },
+      result: {
+        widget: toWidget(draft.update(widgetType, before, version, data)),
+        ...adviseOn([data], before.data.settings),
+      },
     }
   },
 })

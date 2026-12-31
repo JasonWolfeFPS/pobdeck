@@ -90,7 +90,8 @@ function Agent({ id, room, readNote, onNote }: Props & NoteProps) {
     return () => clearTimeout(timer)
   }, [busyUntil])
   useEffect(() => room.setBusy(busy), [room, busy])
-  useEffect(() => () => room.setBusy(false), [room])
+  // Without this, the room does not know, and keeps office hours.
+  useEffect(() => () => room.setBusy(null), [room])
 
   // The first version of a comment is a new one.
   const answer = settings?.comments

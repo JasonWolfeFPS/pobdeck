@@ -69,7 +69,7 @@ Everything in these pictures is made up.
 - **Live data:** values, lists and charts from other services that have an API, with your choice of what to show and how.
 - **Weather:** now and for the next days, for any town, with nothing to set up.
 - **Habits:** check-ins, streaks and a year of history.
-- **Room:** a small 3D room with a character who works, sleeps and dances. Your agent can make the character look like itself. The weather outside is yours, and your tasks are on the noticeboard.
+- **Room:** a small 3D room with a character who works, sleeps and dances. Your agent can make the character look like itself, and make a likeness of your own rooms from photos. The weather outside is yours, and your tasks are on the noticeboard.
 - **Tracker:** what agents are following for you, and what needs you. You can email a request to an agent that has its own address.
 - **Search:** finds anything on the deck, offers what you opened last, and adds things, from the keyboard.
 - **Languages:** the page is in English, French, German or Spanish.
@@ -513,7 +513,7 @@ The **Weather** widget needs no connection. Search for a town, and it shows the 
 
 ### Room
 
-The **Room** widget is a small 3D room with a character living in it. Jolly lives there at first. From nine to five the character works at the desk. Before and after that it uses a laptop in the armchair, does small things such as watering the plant, and sometimes nods off. It sleeps from ten until six, with the computer off. Drag to turn the room, and click the character to say hello.
+The **Room** widget is a small 3D room with a character living in it. Jolly lives there at first. The character works at the desk while your agent is changing the deck. The rest of the day it potters about: it waters the plant, reads or naps in the armchair, sits with the cat on its lap, or plays a driving game at the desk. In a home with a cooker and a table it makes breakfast, lunch and dinner, and sits down to eat them. It sleeps from ten until six. Drag to turn the room, and click the character to say hello.
 
 - **Pause** stops the drawing altogether. The room also stops by itself when it is off the screen, and starts paused if your device is set to reduce motion.
 - The other buttons appear when you point at the room, or tap it. They show a close-up, turn on music for dancing, and ask the character to work, sleep or dance. After a minute it goes back to what it was doing.
@@ -522,8 +522,8 @@ The **Room** widget is a small 3D room with a character living in it. Jolly live
 - On phones, tablets and slow computers the room draws less finely, to run smoothly and save the battery.
 - **Outside the window** are the season and the weather. The weather is from the first Weather widget on your deck. Without one, it suits the season.
 - **Your tasks** are on the noticeboard, which opens the Tasks page. The character celebrates when you finish one.
-- **Your agent:** while an agent is changing the deck, the character works at the desk. When an agent has answered one of your comments, the character holds up a note. Click it to open the item.
-- The angle, close-up, curtains, music and pause are remembered in each browser. The light, what the character usually does, the season, and the walls, rug, picture and cat are in the widget's settings, where you can also turn off the tasks and the agent. Your agent can change these too.
+- **Your agent:** while an agent is changing the deck, the character works at the desk, and for two minutes after. If you turn this off in the settings, it works there for some of the day from nine to five instead. When an agent has answered one of your comments, the character holds up a note. Click it to open the item.
+- The angle, close-up, curtains, music and pause are remembered in each browser. The light, what the character usually does, the season, and the walls, rug, picture and pet are in the widget's settings, where you can also turn off the tasks and the agent. Your agent can change these too.
 
 To give your agent its own character, send it a picture or two and a message such as:
 
@@ -533,7 +533,17 @@ Please make a character of yourself for the Room widget on my deck. Read widget_
 
 The character is a file that says which shapes and colours to draw. It has no code in it, the deck checks it before it is saved, and you can undo a change in **History**. To help your agent improve it, choose **Save picture sheet** in the room's menu and send it the picture.
 
-**On a page of its own:** the same room is a small website, Muse Room, which has its own repo, [`muse-room`](https://github.com/paulobrien/muse-room). Visitors copy a prompt for their own assistant and open the file it makes, which stays in their browser.
+To have your own rooms, send your agent one to three photos of each, and a message such as:
+
+```text
+Please make a likeness of the room in these photos for the Room widget on my deck. Read widget_types with type "room" first and follow its guide for a rooms file.
+```
+
+There can be up to eight rooms, upstairs and down, with doors and stairs between them. The character walks from one to another, cooks if there is a kitchen, and has a bath if there is a bathroom. **See the whole house** in its menu shows them all at once, like a doll’s house. The deck checks that everything fits and can be reached, tells the agent what to move, and gives it advice on what could be better. You can read that advice in the widget's settings too. To see what is possible, choose **Try a house** under **Rooms** in the widget's settings. To help your agent improve them, choose **Save a picture of the rooms** in the room's menu and send it the picture.
+
+Your photos go only to your agent, never to the deck. The directions ask it to leave out people, papers and family photos. The rooms are kept like any other setting, so think twice before you share a deck's export if you would not want others to see how your home is laid out.
+
+**On a page of its own:** the same room is a small website, Muse Room, which has its own repo, [`muse-room`](https://github.com/paulobrien/muse-room). Visitors copy a prompt for their own assistant and open the files it makes, which stay in their browser.
 
 ## Notes
 

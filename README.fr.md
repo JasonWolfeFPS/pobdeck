@@ -47,7 +47,7 @@ Ce guide couvre l'essentiel : installer le deck, connecter un agent et le mettre
 - **Météo :** le temps actuel et celui des prochains jours, pour n'importe quelle ville, sans rien configurer. Les données viennent d'[Open-Meteo](https://open-meteo.com/), gratuit pour un usage non commercial.
 - **Données en direct :** des valeurs, des listes et des graphiques tirés d'autres services dotés d'une API, avec le choix de ce qui s'affiche et comment.
 - **Habitudes :** le suivi du jour, les séries et un an d'historique.
-- **Pièce :** une petite pièce en 3D où un personnage travaille, dort et danse. Votre agent peut lui donner son apparence.
+- **Pièce :** une petite pièce en 3D où un personnage travaille, dort et danse. Votre agent peut lui donner son apparence, et reproduire vos propres pièces à partir de photos.
 - **Suivi :** ce que les agents suivent pour vous et ce qui a besoin de vous.
 - **Recherche :** retrouve tout ce que contient le deck, et permet d'y ajouter des éléments au clavier.
 - **Agents :** chaque modification est notée dans l'historique et peut être annulée.

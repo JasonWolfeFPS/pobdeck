@@ -2014,10 +2014,22 @@ addresses and keys of your connections for live data.
 
   // The room.
   Character: 'Figur',
+  'A small 3D room, or several, with a character who lives there: working, sleeping and dancing.':
+    'Ein kleines 3D-Zimmer, oder mehrere, in denen eine Figur lebt: Sie arbeitet, schläft und tanzt.',
+  Rooms: 'Zimmer',
+  'Your agent can make a likeness of your own rooms from photos, with doors between them.':
+    'Dein Agent kann deine eigenen Zimmer nach Fotos nachbilden, mit Türen dazwischen.',
+  'The usual room': 'Das übliche Zimmer',
+  'Go back to the usual room': 'Zurück zum üblichen Zimmer',
+  'Your agent could still improve this:': 'Dein Agent könnte das noch verbessern:',
+  'Try a house': 'Ein Haus ausprobieren',
+  'Save a picture of the rooms': 'Bild der Zimmer speichern',
+  'That is not a rooms file. Your agent can make one from photos, but not this form.':
+    'Das ist keine Zimmerdatei. Dein Agent kann eine aus Fotos erstellen, dieses Formular aber nicht.',
+  'The rooms file could not be drawn, so the room before it is still here.':
+    'Die Zimmerdatei konnte nicht gezeichnet werden, deshalb ist das vorherige Zimmer noch da.',
   'Jolly lives there until you choose a file. Your agent can make one of itself.':
     'Jolly wohnt dort, bis du eine Datei auswählst. Dein Agent kann eine von sich selbst erstellen.',
-  'A small 3D room with a character who lives in it: working, sleeping and dancing.':
-    'Ein kleines 3D-Zimmer, in dem eine Figur wohnt: Sie arbeitet, schläft und tanzt.',
   'A small 3D room with a character, who can be your agent.':
     'Ein kleines 3D-Zimmer mit einer Figur, die dein Agent sein kann.',
   'Light|setting': 'Licht',
@@ -2071,6 +2083,19 @@ addresses and keys of your connections for live data.
   'Say hello': 'Hallo sagen',
   'Spin the globe': 'Den Globus drehen',
   'Wake the cat': 'Die Katze wecken',
+  'A dog': 'Ein Hund',
+  'Wake the dog': 'Den Hund wecken',
+  'Have a bath': 'Ein Bad nehmen',
+  'Use the toilet': 'Die Toilette benutzen',
+  'Light the fire, or put it out': 'Das Feuer an- oder ausmachen',
+  'See the whole house': 'Das ganze Haus ansehen',
+  'Go back in to one room': 'Zurück in ein Zimmer',
+  'A little privacy, please!': 'Ein bisschen Privatsphäre, bitte!',
+  'Just a few more bubbles…': 'Nur noch ein paar Schaumblasen …',
+  'One more go!': 'Noch eine Runde!',
+  'Just one more chapter': 'Nur noch ein Kapitel',
+  'Shh, somebody is asleep': 'Pst, hier schläft jemand',
+  'Would you like some?': 'Möchtest du etwas davon?',
   'Arrow keys turn the room. Home puts it back.':
     'Die Pfeiltasten drehen das Zimmer. Pos1 setzt es zurück.',
   'Turn the lamp on': 'Lampe einschalten',

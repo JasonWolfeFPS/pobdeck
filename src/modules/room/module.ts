@@ -1,44 +1,91 @@
 import { z } from 'zod'
 import { defineModule } from '../../worker/modules.js'
 import { DECOR } from './muse-room/scene/decor.js'
-import { directions } from './muse-room/directions.js'
+import { directions, roomDirections } from './muse-room/directions.js'
 import text from './muse-room/directions.md?raw'
+import roomsText from './muse-room/rooms.md?raw'
+import { HOME_LIMITS, readHome } from './muse-room/scene/home.js'
 import { LIMITS, readCharacter, toFile } from './muse-room/scene/character.js'
 
 /** As many as an agent can use at once. */
 const MAX_PROBLEMS = 20
 
-/** Keeps a character file as short text. Agents can also send it as an object. */
-const character = z
-  .preprocess(
-    (value) => (value !== null && typeof value === 'object' ? JSON.stringify(value) : value),
-    z
-      .string()
-      .trim()
-      .max(LIMITS.bytes, `A character file holds up to ${LIMITS.bytes} letters.`)
-      .transform((value, context) => {
-        if (value === '') return value
-        let file: unknown
-        try {
-          file = JSON.parse(value)
-        } catch {
-          context.addIssue('That is not a character file. It has to be JSON.')
-          return z.NEVER
-        }
-        const { character, problems } = readCharacter(file)
-        for (const problem of problems.slice(0, MAX_PROBLEMS)) context.addIssue(problem)
-        return character && problems.length === 0 ? JSON.stringify(toFile(character)) : z.NEVER
-      }),
-  )
-  .default('')
+/**
+ * Keeps a file as short text. Agents can also send it as an object. `read` gives what to keep, or
+ * null, and what is wrong.
+ */
+const file = (
+  what: string,
+  limit: number,
+  read: (file: unknown) => { kept: object | null; problems: string[] },
+) =>
+  z
+    .preprocess(
+      (value) => (value !== null && typeof value === 'object' ? JSON.stringify(value) : value),
+      z
+        .string()
+        .trim()
+        // One laid out to be read is longer than what counts, which `read` measures.
+        .max(limit * 4, `A ${what} file holds up to ${limit} letters.`)
+        .transform((value, context) => {
+          if (value === '') return value
+          let file: unknown
+          try {
+            file = JSON.parse(value)
+          } catch {
+            context.addIssue(`That is not a ${what} file. It has to be JSON.`)
+            return z.NEVER
+          }
+          const { kept, problems } = read(file)
+          for (const problem of problems.slice(0, MAX_PROBLEMS)) context.addIssue(problem)
+          return kept && problems.length === 0 ? JSON.stringify(kept) : z.NEVER
+        }),
+    )
+    .default('')
+
+const character = file('character', LIMITS.bytes, (file) => {
+  const { character, problems } = readCharacter(file)
+  return { kept: character && toFile(character), problems }
+})
   .describe('Jolly lives there until you choose a file. Your agent can make one of itself.')
   .meta({ title: 'Character', editor: 'character_file' })
+
+/** The advice about the last file, as checking one takes a while and it is asked for straight after. */
+let last = { rooms: '', notes: [] as string[] }
+
+const rooms = file('rooms', HOME_LIMITS.bytes, (file) => {
+  const { home, notes, problems } = readHome(file)
+  if (home) last = { rooms: JSON.stringify(file), notes }
+  // A file can have only what the check knows, so all of it is kept.
+  return { kept: home && (file as object), problems }
+})
+  .describe(
+    'Your agent can make a likeness of your own rooms from photos, with doors between them.' +
+      ' For agents: a rooms file, as JSON. Call widget_types with type room:rooms for how to make one. While there is one, walls, rug, poster and pet are not used.',
+  )
+  .meta({ title: 'Rooms', editor: 'rooms_file' })
+/** These are for the room that comes with BotDeck. */
+const USUAL = { field: 'rooms', is: [''] }
+
+/** How to send a file, in the directions for making one. */
+const sendIt = (setting: string) =>
+  `Then send it with \`widget_update\` and \`dryRun: true\`: read \`deck_overview\` for the id and version of the room widget, and put the file in \`settings\` as \`{ "${setting}": { ... } }\`. If anything is wrong, the reply says what to fix.`
 
 const nameOf = (character: unknown): string => {
   try {
     return String(JSON.parse(String(character)).name)
   } catch {
     return 'Jolly'
+  }
+}
+
+const roomsOf = (rooms: unknown): string => {
+  try {
+    return JSON.parse(String(rooms))
+      .rooms.map(({ name }: { name: string }) => name)
+      .join(', ')
+  } catch {
+    return ''
   }
 }
 
@@ -50,13 +97,20 @@ export default defineModule({
       type: 'room',
       title: 'Room',
       description:
-        'A small 3D room with a character who lives in it: working, sleeping and dancing.' +
-        ' For agents: it can be you, and the walls, rug, picture and pet can be to your taste. The character setting takes a character file, as JSON, that says what shapes and colours it is made of. Call widget_types with type room for the directions, which you need before making one. When your look changes and you have been asked to keep it up to date, send a new file with widget_update.',
+        'A small 3D room, or several, with a character who lives there: working, sleeping and dancing.' +
+        ' For agents: it can be you, and the walls, rug, picture and pet can be to your taste. The character setting takes a character file, as JSON, that says what shapes and colours it is made of. The rooms setting takes a rooms file, which can be a likeness of your owner’s real rooms from photos they send you. Before you make either, call widget_types for its directions: with type room:character, or with type room:rooms. When your look changes and you have been asked to keep it up to date, send a new file with widget_update.',
       size: { w: 6, h: 6 },
       fills: true,
       style: 'plain',
+      files: ['character', 'rooms'],
+      advise: ({ rooms }) => {
+        if (!rooms) return []
+        const { notes } = last.rooms === rooms ? last : readHome(JSON.parse(String(rooms)))
+        return notes.slice(0, MAX_PROBLEMS)
+      },
       settings: z.strictObject({
         character,
+        rooms,
         time: z
           .enum(['clock', 'day', 'evening', 'night'])
           .default('clock')
@@ -100,6 +154,7 @@ export default defineModule({
           .default('sage')
           .meta({
             title: 'Walls',
+            when: USUAL,
             labels: { sage: 'Green', clay: 'Clay', sky: 'Blue', cream: 'Cream', plum: 'Plum' },
           }),
         rug: z
@@ -107,6 +162,7 @@ export default defineModule({
           .default('rings')
           .meta({
             title: 'Rug',
+            when: USUAL,
             labels: { rings: 'Rings', stripes: 'Stripes', checks: 'Checks', stars: 'Stars' },
           }),
         poster: z
@@ -114,6 +170,7 @@ export default defineModule({
           .default('sunset')
           .meta({
             title: 'Picture on the wall',
+            when: USUAL,
             labels: {
               sunset: 'Sunset',
               mountains: 'Mountains',
@@ -124,25 +181,40 @@ export default defineModule({
         pet: z
           .enum(DECOR.pet)
           .default('cat')
-          .meta({ title: 'Pet', labels: { cat: 'A cat', none: 'No pet' } }),
+          .meta({
+            title: 'Pet',
+            when: USUAL,
+            labels: { cat: 'A cat', dog: 'A dog', none: 'No pet' },
+          }),
         tasks: z.boolean().default(true).meta({ title: 'Show tasks on the noticeboard' }),
         agent: z.boolean().default(true).meta({ title: 'Show what your agent is doing' }),
       }),
       label: ({ character }) => `${nameOf(character)}’s room`,
-      brief: ({ character, ...settings }) => ({
+      brief: ({ character, rooms, ...settings }) => ({
         ...settings,
         character: character
           ? `${nameOf(character)}. For the whole file, use record_read with type widget.`
           : 'Jolly, who comes with BotDeck.',
+        rooms: rooms
+          ? `${roomsOf(rooms)}. For the whole file, use record_read with type widget.`
+          : 'The usual room.',
       }),
-      guide: () =>
-        directions({
-          text,
-          check:
-            'Then send it with `widget_update` and `dryRun: true`: read `deck_overview` for the id and version of the room widget, and put the file in `settings` as `{ "character": { ... } }`. If anything is wrong, the reply says what to fix. That checks how the file is written, and not how it looks. When it passes, send it again without `dryRun`. It can be undone. To start from the character that is there now, use `record_read` with type `widget`.',
-          compare:
-            'You cannot see the room, so ask your owner to choose **Save picture sheet** in the menu of the room and send you the picture.',
-        }),
+      guide: {
+        character: () =>
+          directions({
+            text,
+            check: `${sendIt('character')} That checks how the file is written, and not how it looks. When it passes, send it again without \`dryRun\`. It can be undone. To start from the character that is there now, use \`record_read\` with type \`widget\`.`,
+            compare:
+              'You cannot see the room, so ask your owner to choose **Save picture sheet** in the menu of the room and send you the picture.',
+          }),
+        rooms: () =>
+          roomDirections({
+            text: roomsText,
+            check: `${sendIt('rooms')} It can also have \`advice\`, which is what could be better. When it passes, send it again without \`dryRun\`. It can be undone. Send \`""\` to go back to the usual room. To start from the rooms that are there now, use \`record_read\` with type \`widget\`.`,
+            compare:
+              'Then ask your owner to choose **Save a picture of the rooms** in the menu of the room and send it to you.',
+          }),
+      },
     },
   ],
 })

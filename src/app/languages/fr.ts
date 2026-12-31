@@ -2024,10 +2024,22 @@ les clés de vos connexions n’y sont pas.
 
   // The room.
   Character: 'Personnage',
+  'A small 3D room, or several, with a character who lives there: working, sleeping and dancing.':
+    'Une petite pièce en 3D, ou plusieurs, où vit un personnage : il travaille, dort et danse.',
+  Rooms: 'Pièces',
+  'Your agent can make a likeness of your own rooms from photos, with doors between them.':
+    'Votre agent peut reproduire vos propres pièces à partir de photos, reliées par des portes.',
+  'The usual room': 'La pièce habituelle',
+  'Go back to the usual room': 'Revenir à la pièce habituelle',
+  'Your agent could still improve this:': 'Votre agent pourrait encore améliorer ceci :',
+  'Try a house': 'Essayer une maison',
+  'Save a picture of the rooms': 'Enregistrer une image des pièces',
+  'That is not a rooms file. Your agent can make one from photos, but not this form.':
+    'Ce n’est pas un fichier de pièces. Votre agent peut en créer un à partir de photos, mais pas ce formulaire.',
+  'The rooms file could not be drawn, so the room before it is still here.':
+    'Le fichier des pièces n’a pas pu être dessiné : la pièce précédente est toujours là.',
   'Jolly lives there until you choose a file. Your agent can make one of itself.':
     'Jolly y habite tant que vous n’avez pas choisi de fichier. Votre agent peut en créer un à son image.',
-  'A small 3D room with a character who lives in it: working, sleeping and dancing.':
-    'Une petite pièce en 3D où vit un personnage : il travaille, dort et danse.',
   'A small 3D room with a character, who can be your agent.':
     'Une petite pièce en 3D avec un personnage, qui peut être votre agent.',
   'Light|setting': 'Lumière',
@@ -2081,6 +2093,19 @@ les clés de vos connexions n’y sont pas.
   'Say hello': 'Dire bonjour',
   'Spin the globe': 'Faire tourner le globe',
   'Wake the cat': 'Réveiller le chat',
+  'A dog': 'Un chien',
+  'Wake the dog': 'Réveiller le chien',
+  'Have a bath': 'Prendre un bain',
+  'Use the toilet': 'Aller aux toilettes',
+  'Light the fire, or put it out': 'Allumer ou éteindre le feu',
+  'See the whole house': 'Voir toute la maison',
+  'Go back in to one room': 'Revenir dans une seule pièce',
+  'A little privacy, please!': 'Un peu d’intimité, s’il vous plaît !',
+  'Just a few more bubbles…': 'Encore quelques bulles…',
+  'One more go!': 'Encore une partie !',
+  'Just one more chapter': 'Encore un petit chapitre',
+  'Shh, somebody is asleep': 'Chut, quelqu’un dort',
+  'Would you like some?': 'Vous en voulez ?',
   'Arrow keys turn the room. Home puts it back.':
     'Les flèches font tourner la pièce. Début la remet en place.',
   'Turn the lamp on': 'Allumer la lampe',
