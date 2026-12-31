@@ -8,7 +8,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const SOURCE = 'https://github.com/paulobrien/pobdeck.git'
+const SOURCE = 'https://github.com/paulobrien/bot-deck.git'
 // GitHub does not let a workflow change workflows, so these need updating by hand.
 const WORKFLOWS = '.github/workflows'
 // Cloudflare writes your database's id here, so every deck's copy differs from the original.
@@ -176,7 +176,7 @@ export function update(root, source = SOURCE) {
 /** What the pull request says. */
 export function describeUpdate({ version, migrations, workflows }) {
   return [
-    `This updates your deck to [BotDeck ${version}](https://github.com/paulobrien/pobdeck/releases/tag/${version}). Merging it deploys it, if your repo is connected to Cloudflare.`,
+    `This updates your deck to [BotDeck ${version}](https://github.com/paulobrien/bot-deck/releases/tag/${version}). Merging it deploys it, if your repo is connected to Cloudflare.`,
     'Your own changes to the code are kept.',
     migrations > 0
       ? `**It changes the database.** Before merging, open your deck and choose **Settings > Download my data**. Cloudflare can also take the database back to an earlier time.`

@@ -17,7 +17,7 @@ export interface AgentEmailSettings {
   canSend: boolean
 }
 
-const README = 'https://github.com/paulobrien/pobdeck'
+const README = 'https://github.com/paulobrien/bot-deck'
 
 /** The ways to tell an agent something from an item: a comment that it looks for, or an email. */
 export function AgentMessages() {

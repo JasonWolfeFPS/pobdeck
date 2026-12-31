@@ -4,7 +4,7 @@ Thank you for helping. Bug reports, ideas, documentation and code are all welcom
 
 ## Report a problem or suggest something
 
-[Search the issues](https://github.com/paulobrien/pobdeck/issues) first, then open one. For a problem, include:
+[Search the issues](https://github.com/paulobrien/bot-deck/issues) first, then open one. For a problem, include:
 
 - what you did, what you expected and what happened, with the exact words of any error
 - the version, which is at the bottom of **Settings** on the deck

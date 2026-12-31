@@ -1,4 +1,4 @@
-// Copies the room from the muse-room repo, which has the original. It takes what was last committed
+// Copies the room from the bot-house repo, which has the original. It takes what was last committed
 // there, from a folder beside this one or the path you give, or from GitHub if there is neither.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const ORIGINAL = 'https://github.com/paulobrien/muse-room.git'
+const ORIGINAL = 'https://github.com/paulobrien/bot-house.git'
 const root = path.join(import.meta.dirname, '..')
 export const COPY = path.join(root, 'src', 'modules', 'room', 'muse-room')
 /** Which commit the copy came from, and the hash that Git gives the folder. */
@@ -49,12 +49,12 @@ function update(from) {
   const git = (...args) =>
     execFileSync('git', ['-C', from, ...args], { encoding: 'utf8', maxBuffer: 1e8 })
   if (git('status', '--porcelain', '--', 'src/room').trim()) {
-    throw new Error('muse-room has changes to src/room that are not committed. Commit them first.')
+    throw new Error('bot-house has changes to src/room that are not committed. Commit them first.')
   }
   const threeOf = (text) => JSON.parse(text).dependencies.three
   const three = threeOf(git('show', 'HEAD:package.json'))
   if (three !== threeOf(readFileSync(path.join(root, 'package.json'), 'utf8'))) {
-    throw new Error(`muse-room uses three ${three}. Run "npm install -E three@${three}" first.`)
+    throw new Error(`bot-house uses three ${three}. Run "npm install -E three@${three}" first.`)
   }
   const files = git('ls-tree', '-r', '--name-only', 'HEAD:src/room')
     .trim()
@@ -72,15 +72,19 @@ function update(from) {
     three,
   }
   writeFileSync(RECORD, `${JSON.stringify(record, null, 2)}\n`)
-  console.log(`The room is now the one from muse-room ${record.commit.slice(0, 7)}.`)
+  console.log(`The room is now the one from bot-house ${record.commit.slice(0, 7)}.`)
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const beside = process.argv[2] ?? path.join(root, '..', 'muse-room')
-  if (existsSync(beside)) {
-    update(beside)
+  // It was called muse-room until the end of 2026, and a folder keeps its name.
+  const beside = process.argv[2]
+    ? [process.argv[2]]
+    : ['bot-house', 'muse-room'].map((name) => path.join(root, '..', name))
+  const from = beside.find((folder) => existsSync(folder))
+  if (from) {
+    update(from)
   } else {
-    const temporary = mkdtempSync(path.join(tmpdir(), 'muse-room-'))
+    const temporary = mkdtempSync(path.join(tmpdir(), 'bot-house-'))
     try {
       execFileSync('git', ['clone', '--quiet', '--depth', '1', ORIGINAL, temporary])
       update(temporary)

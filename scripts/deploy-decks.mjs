@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { ensureDatabases } from './ensure-database.mjs'
 
-const GUIDE = 'https://github.com/paulobrien/pobdeck#more-decks'
+const GUIDE = 'https://github.com/paulobrien/bot-deck#more-decks'
 const OVERRIDE = 'WRANGLER_CI_OVERRIDE_NAME'
 
 export class DeckError extends Error {}

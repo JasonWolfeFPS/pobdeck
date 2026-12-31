@@ -55,7 +55,7 @@ Ce guide couvre l'essentiel : installer le deck, connecter un agent et le mettre
 
 Le projet sert tous les jours, mais n'a pas encore atteint la version 1 : attendez-vous à des changements d'une version à l'autre.
 
-BotDeck s'appelait POBdeck jusqu'en décembre 2026. Le dépôt, ainsi que le Worker, la base de données et le bucket qu'il crée, s'appellent toujours `pobdeck`, pour que les decks existants continuent de fonctionner.
+BotDeck s'appelait POBdeck jusqu'en décembre 2026. Le Worker, la base de données et le bucket qu'il crée s'appellent toujours `pobdeck`, pour que les decks existants continuent de fonctionner.
 
 ## Installation
 
@@ -70,7 +70,7 @@ Activez deux services dans le tableau de bord Cloudflare. Chacun a une offre gra
 
 ### 2. Déployer
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/paulobrien/pobdeck)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/paulobrien/bot-deck)
 
 **Si GitHub ou GitLab n'est pas encore relié à Cloudflare, il faut utiliser ce bouton deux fois.** La première fois, reliez votre compte. Si une liste de vos propres dépôts s'affiche ensuite, n'en choisissez aucun : revenez ici et utilisez à nouveau le bouton.
 
@@ -88,13 +88,13 @@ Vous pouvez aussi déployer sans ce bouton :
 
 Un fork vous convient si vous voulez les dernières modifications tout de suite, ou si vous comptez modifier le code. Le bouton ne sait pas utiliser un fork : il crée toujours une copie à part. Un fork de ce dépôt est public. Vos données et vos secrets n'y figurent pas, mais tout le monde peut voir le code que vous modifiez.
 
-Il n'y a rien à installer. **Personne n'a encore suivi ces étapes du début à la fin** : [signalez-nous](https://github.com/paulobrien/pobdeck/issues) toute erreur.
+Il n'y a rien à installer. **Personne n'a encore suivi ces étapes du début à la fin** : [signalez-nous](https://github.com/paulobrien/bot-deck/issues) toute erreur.
 
 1. Suivez [l'étape 1](#1-préparer-cloudflare), si ce n'est pas déjà fait.
-2. En haut de [ce dépôt sur GitHub](https://github.com/paulobrien/pobdeck), choisissez **Fork**, puis **Create fork**. Gardez le nom `pobdeck`.
+2. En haut de [ce dépôt sur GitHub](https://github.com/paulobrien/bot-deck), choisissez **Fork**, puis **Create fork**.
 3. Dans le tableau de bord Cloudflare, ouvrez **Workers & Pages** et choisissez **Create application**, puis **GitHub**. Connectez-vous à GitHub si on vous le demande, et autorisez Cloudflare à voir votre fork.
 4. Choisissez votre fork dans la liste et remplissez le formulaire :
-   - **Nom :** `pobdeck`. Il doit être identique à celui du code. Si ce compte Cloudflare contient déjà un deck de ce nom, arrêtez-vous là : vous remplaceriez son code et utiliseriez ses données.
+   - **Nom :** `pobdeck`. Si le formulaire propose autre chose, comme `bot-deck`, changez-le : il doit être identique à celui du code. Si ce compte Cloudflare contient déjà un deck de ce nom, arrêtez-vous là : vous remplaceriez son code et utiliseriez ses données.
    - **Build command :** laissez ce champ vide.
    - **Deploy command :** `npm run deploy`.
    - **Builds des autres branches :** désactivez-les, si le formulaire le propose.
@@ -116,8 +116,8 @@ Cela fonctionne avec un fork ou une simple copie de ce dépôt. Suivez d'abord [
 3. Lancez ces commandes une par une. Si vous avez un fork, remplacez `paulobrien` par votre nom GitHub.
 
    ```sh
-   git clone https://github.com/paulobrien/pobdeck.git
-   cd pobdeck
+   git clone https://github.com/paulobrien/bot-deck.git
+   cd bot-deck
    npm install
    npx wrangler login
    npm run deploy
@@ -277,7 +277,7 @@ Pour ne recevoir que les versions publiées, et voir d'abord chacune dans une pu
 
 Un workflow de votre copie peut chercher une nouvelle version chaque lundi et ouvrir une pull request. Rien ne change tant que vous ne la fusionnez pas. Pour l'activer :
 
-1. Dans votre dépôt GitHub, choisissez **Add file > Create new file** et nommez le fichier `.github/workflows/update.yml`. Collez-y tout [le fichier d'origine](https://raw.githubusercontent.com/paulobrien/pobdeck/main/.github/workflows/update.yml), puis enregistrez-le sur `main`.
+1. Dans votre dépôt GitHub, choisissez **Add file > Create new file** et nommez le fichier `.github/workflows/update.yml`. Collez-y tout [le fichier d'origine](https://raw.githubusercontent.com/paulobrien/bot-deck/main/.github/workflows/update.yml), puis enregistrez-le sur `main`.
 2. Ouvrez **Settings > Actions > General**. Sous **Workflow permissions**, cochez **Allow GitHub Actions to create and approve pull requests**.
 3. Dans l'onglet **Actions**, activez les workflows si GitHub le demande, puis lancez **Update** une fois pour l'essayer.
 
@@ -307,7 +307,7 @@ L'offre gratuite de Workers autorise cinq decks au total, le vôtre compris, et 
 
 ## Aider
 
-Une traduction maladroite, un problème, une idée ? [Ouvrez une issue](https://github.com/paulobrien/pobdeck/issues), en français si vous préférez. Les issues sont publiques : n'y mettez ni l'adresse de votre deck, ni clé, ni donnée personnelle. Pour un problème de sécurité, [signalez-le en privé](CONTRIBUTING.md#security-problems).
+Une traduction maladroite, un problème, une idée ? [Ouvrez une issue](https://github.com/paulobrien/bot-deck/issues), en français si vous préférez. Les issues sont publiques : n'y mettez ni l'adresse de votre deck, ni clé, ni donnée personnelle. Pour un problème de sécurité, [signalez-le en privé](CONTRIBUTING.md#security-problems).
 
 Les textes français de la page sont dans [`src/app/languages/fr.ts`](src/app/languages/fr.ts), et [Contributing](CONTRIBUTING.md#translations) explique comment les corriger.
 

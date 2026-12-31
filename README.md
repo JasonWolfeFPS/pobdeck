@@ -81,11 +81,11 @@ Everything in these pictures is made up.
 
 **Status:** working and in everyday use, but not yet version 1, so expect changes between releases. The deploy button has been tried on a new Cloudflare account. See [what has been tested and what is still open](docs/design.md#what-was-tested).
 
-**Name:** BotDeck was called POBdeck until December 2026. The repo, and the Worker, database and bucket it creates, are still called `pobdeck`, so decks that already exist keep working.
+**Name:** BotDeck was called POBdeck until December 2026. The Worker, database and bucket it creates are still called `pobdeck`, so decks that already exist keep working.
 
 ## Feedback
 
-Found a problem, or have an idea? [Open an issue](https://github.com/paulobrien/pobdeck/issues). Say what you did, what you expected and what happened. Issues are public, so leave out your deck's address, keys and anything personal, and check screenshots before you add them. For a security problem, [report it privately](CONTRIBUTING.md#security-problems) instead.
+Found a problem, or have an idea? [Open an issue](https://github.com/paulobrien/bot-deck/issues). Say what you did, what you expected and what happened. Issues are public, so leave out your deck's address, keys and anything personal, and check screenshots before you add them. For a security problem, [report it privately](CONTRIBUTING.md#security-problems) instead.
 
 To change the code or the documentation, see [Contributing](CONTRIBUTING.md).
 
@@ -102,7 +102,7 @@ An agent that can use a browser, such as an OpenAI dot, may be able to do much o
 While it is signed in, the agent can change anything in your Cloudflare account. Use a new account with nothing else in it, and sign the agent's browser out when you finish.
 
 ```text
-Please help me set up BotDeck, a personal dashboard that runs in my own Cloudflare account. Read the "Get started" section of https://github.com/paulobrien/pobdeck and follow steps 1 to 4 in order. If you cannot open that page, tell me and stop.
+Please help me set up BotDeck, a personal dashboard that runs in my own Cloudflare account. Read the "Get started" section of https://github.com/paulobrien/bot-deck and follow steps 1 to 4 in order. If you cannot open that page, tell me and stop.
 
 First, tell me whether you can use a browser for this. If you can, do the steps yourself and hand over to me where I say below. If you cannot, or a site blocks you, guide me through one step at a time and wait for me after each. If I cannot take over your browser to sign in, guide me through the steps in mine.
 
@@ -141,7 +141,7 @@ Turn on two things in the Cloudflare dashboard. Both have a free plan or allowan
 
 ### 2. Deploy
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/paulobrien/pobdeck)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/paulobrien/bot-deck)
 
 To keep these steps open, hold Ctrl (⌘ on a Mac) as you select the button, which opens it in a new tab.
 
@@ -165,13 +165,13 @@ When it finishes, open the deck's address, which ends in `workers.dev`. It shows
 
 A fork suits you if you want the newest changes straight away, or plan to change the code. The deploy button cannot use a fork: it always makes a separate copy. A fork of this repo is public. Your data and secrets are not kept in it, but any code you change is there for all to see.
 
-There is nothing to install. **Nobody has tried these steps from start to finish yet**, so please [say so](https://github.com/paulobrien/pobdeck/issues) if one is wrong.
+There is nothing to install. **Nobody has tried these steps from start to finish yet**, so please [say so](https://github.com/paulobrien/bot-deck/issues) if one is wrong.
 
 1. Do [step 1](#1-prepare-cloudflare) if you have not yet.
-2. At the top of [this repo on GitHub](https://github.com/paulobrien/pobdeck), choose **Fork**, then **Create fork**. Keep the name `pobdeck`.
+2. At the top of [this repo on GitHub](https://github.com/paulobrien/bot-deck), choose **Fork**, then **Create fork**.
 3. In the Cloudflare dashboard, open **Workers & Pages** and choose **Create application**, then **GitHub**. Sign in to GitHub if asked, and let Cloudflare see your fork.
 4. Choose your fork from the list and fill in the form:
-   - **Name:** `pobdeck`. It has to match the name in the code. If this Cloudflare account already has a deck with that name, stop here, because this would replace its code and use its data.
+   - **Name:** `pobdeck`. If the form fills in something else, such as `bot-deck`, change it, as it has to match the name in the code. If this Cloudflare account already has a deck with that name, stop here, because this would replace its code and use its data.
    - **Build command:** leave it empty.
    - **Deploy command:** `npm run deploy`.
    - **Builds for other branches:** turn them off, if the form offers it.
@@ -193,8 +193,8 @@ This works with a fork, or with a plain copy of this repo. Do [step 1](#1-prepar
 3. Run these one at a time. If you have a fork, put your GitHub name in place of `paulobrien`.
 
    ```sh
-   git clone https://github.com/paulobrien/pobdeck.git
-   cd pobdeck
+   git clone https://github.com/paulobrien/bot-deck.git
+   cd bot-deck
    npm install
    npx wrangler login
    npm run deploy
@@ -547,7 +547,7 @@ There can be up to eight rooms, upstairs and down, with doors and stairs between
 
 Your photos go only to your agent, never to the deck. The directions ask it to leave out people, papers and family photos. The rooms are kept like any other setting, so think twice before you share a deck's export if you would not want others to see how your home is laid out.
 
-**On a page of its own:** the same room is a small website, Muse Room, which has its own repo, [`muse-room`](https://github.com/paulobrien/muse-room). Visitors copy a prompt for their own assistant and open the files it makes, which stay in their browser.
+**On a page of its own:** the same room is a small website, Muse Room, which has its own repo, [`bot-house`](https://github.com/paulobrien/bot-house). Visitors copy a prompt for their own assistant and open the files it makes, which stay in their browser.
 
 ## Notes
 
@@ -611,7 +611,7 @@ To take only finished releases, and see each one as a pull request first, use th
 
 A workflow in your copy of this repo can look for a new release each Monday and open a pull request for it. Nothing changes until you merge it, and merging deploys it if your repo is connected to Cloudflare. To turn it on:
 
-1. The deploy button leaves the workflow out of your copy, so add it. In your repo on GitHub, choose **Add file > Create new file** and name it `.github/workflows/update.yml`. Paste in all of [the original](https://raw.githubusercontent.com/paulobrien/pobdeck/main/.github/workflows/update.yml) and commit it to `main`. If your repo already has that file, skip this.
+1. The deploy button leaves the workflow out of your copy, so add it. In your repo on GitHub, choose **Add file > Create new file** and name it `.github/workflows/update.yml`. Paste in all of [the original](https://raw.githubusercontent.com/paulobrien/bot-deck/main/.github/workflows/update.yml) and commit it to `main`. If your repo already has that file, skip this.
 2. Open **Settings > Actions > General**. Under **Workflow permissions**, choose **Allow GitHub Actions to create and approve pull requests**.
 3. On the **Actions** tab, turn workflows on if GitHub asks, and run **Update** once to try it.
 

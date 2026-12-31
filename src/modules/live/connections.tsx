@@ -21,7 +21,7 @@ interface Source {
   readings: { id: string; name: string; path: string; error: string | null }[]
 }
 
-const GUIDE = 'https://github.com/paulobrien/pobdeck#live-data'
+const GUIDE = 'https://github.com/paulobrien/bot-deck#live-data'
 
 /** Services the deck reads, in Settings. */
 export function Connections() {

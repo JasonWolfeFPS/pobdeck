@@ -1,7 +1,7 @@
 import { version } from '../../package.json'
 import { t } from './language.js'
 
-const RELEASES = 'https://github.com/paulobrien/pobdeck/releases'
+const RELEASES = 'https://github.com/paulobrien/bot-deck/releases'
 
 /** The release this page was built from, to quote in a report or to compare with the newest. */
 export function About() {

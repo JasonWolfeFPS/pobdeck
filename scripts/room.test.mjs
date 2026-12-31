@@ -7,7 +7,7 @@ import { COPY, RECORD, treeHash } from './update-room.mjs'
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
 const record = readJson(RECORD)
 
-test('the copy of the room is as muse-room has it. Change it there, then run room:update', () => {
+test('the copy of the room is as bot-house has it. Change it there, then run room:update', () => {
   assert.equal(treeHash(COPY).toString('hex'), record.tree)
 })
 

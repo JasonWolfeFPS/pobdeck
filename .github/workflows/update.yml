@@ -16,7 +16,7 @@ concurrency: update
 jobs:
   update:
     # The original has nothing to update from.
-    if: github.repository != 'paulobrien/pobdeck'
+    if: github.repository != 'paulobrien/bot-deck'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
