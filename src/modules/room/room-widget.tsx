@@ -270,7 +270,7 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
     if (on) setActive(id)
   }
   // Read as the menu opens, because a click in the room changes these too.
-  const { lamp, curtains, whole = false, things: here = [] } = room?.state() ?? {}
+  const { lamp, curtains, fire, whole = false, things: here = [] } = room?.state() ?? {}
   const { names = [], here: place } = room?.rooms() ?? {}
   const things = t('Things in the room')
   const items: MenuItem[] = [
@@ -325,7 +325,7 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
     ...(here.includes('fire')
       ? [
           {
-            label: t('Light the fire, or put it out'),
+            label: fire ? t('Put out the fire') : t('Light the fire'),
             group: things,
             run: () => room?.touch('fire'),
           },
@@ -345,13 +345,14 @@ export function RoomWidget({ widget }: { widget: Widget<RoomSettings> }) {
           ...(here.includes('dog')
             ? [{ label: t('Wake the dog'), group: things, run: () => room?.touch('dog') }]
             : []),
-          ...(here.includes('bath')
-            ? [{ label: t('Have a bath'), group: things, run: () => room?.touch('bath') }]
-            : []),
-          ...(here.includes('toilet')
-            ? [{ label: t('Use the toilet'), group: things, run: () => room?.touch('toilet') }]
-            : []),
         ]),
+    // While it is paused, it is there at once.
+    ...(here.includes('bath')
+      ? [{ label: t('Have a bath'), group: things, run: () => room?.touch('bath') }]
+      : []),
+    ...(here.includes('toilet')
+      ? [{ label: t('Use the toilet'), group: things, run: () => room?.touch('toilet') }]
+      : []),
     ...(hasTasks && here.includes('board')
       ? [{ label: t('Open the noticeboard'), group: things, run: () => room?.touch('board') }]
       : []),

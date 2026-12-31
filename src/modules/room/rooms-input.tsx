@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { SettingEditor } from '../../app/deck.js'
 import { t } from '../../app/language.js'
-import { FileInput } from './file-input.js'
+import { FileInput, toChooser } from './file-input.js'
 import { HOME_LIMITS, readHome } from './muse-room/scene/home.js'
 import house from './muse-room/scene/homes/house.json'
 
@@ -50,7 +50,10 @@ export const RoomsInput: SettingEditor = (props) => {
           <button
             type="button"
             className="pds-button pds-button-sm"
-            onClick={() => props.onChange(EXAMPLE)}
+            onClick={() => {
+              toChooser(props.id)
+              props.onChange(EXAMPLE)
+            }}
           >
             {t('Try a house')}
           </button>

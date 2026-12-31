@@ -5,6 +5,9 @@ import { t } from '../../app/language.js'
 /** What a file turned out to be: the text to keep, or what is wrong with it. */
 export type Opened = { value: string } | { problems: string[] }
 
+/** Moves the keyboard to the button that is always there, for when the one in use goes. */
+export const toChooser = (id: string) => document.getElementById(id)?.focus()
+
 /** Chooses a file for a setting, which is kept as text. */
 export function FileInput({
   id,
@@ -77,6 +80,7 @@ export function FileInput({
             className="pds-button pds-button-sm"
             onClick={() => {
               setProblems([])
+              toChooser(id)
               onChange('')
             }}
           >
