@@ -38,7 +38,8 @@ export const FEED: RecordType<FeedData> = {
   title: ({ name }) => name,
   companions: ['calendar_sources'],
   ownerOnly: true,
-  checkRestore: (db, back) => checkRoom(db, FEED, { ...ROOM, adding: back.length }),
+  checkRestore: (db, back, draft) =>
+    checkRoom(db, FEED, { ...ROOM, adding: draft.adding(FEED, back) }),
 }
 
 interface Source {

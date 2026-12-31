@@ -79,6 +79,11 @@ export interface DeckModule {
    * activity log. The page asks every few seconds, so read as little as possible.
    */
   changeMarker?(db: D1Database): Promise<string>
+  /**
+   * Reads one row with a `marker` that its part of the page follows with `useMarker`. It is read
+   * together with the deck.
+   */
+  pageMarker?(db: D1Database): D1PreparedStatement
   /** A small summary for `deck_overview`. */
   overview?(context: OverviewContext): Promise<Record<string, unknown>>
   /** Records that show a new deck off, with the words from `src/shared/examples.ts`. */

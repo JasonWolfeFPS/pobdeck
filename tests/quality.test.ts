@@ -142,7 +142,7 @@ describe('the number of queries', () => {
     const deck = await counted('deck_overview', {})
     expect(page.queries).toBeLessThanOrEqual(5)
     expect(deck.queries).toBeLessThanOrEqual(15)
-    const { activityIds: _, ...shown } = page.result
+    const { activityIds: _ids, markers: _markers, ...shown } = page.result
     expect(shown).toEqual({
       dashboards: deck.result.dashboards,
       waitingComments: deck.result.waitingComments,
@@ -152,6 +152,56 @@ describe('the number of queries', () => {
     })
     expect((await counted('search', { query: 'bread' })).queries).toBeLessThanOrEqual(50)
     expect((await counted('activity_newest', {})).queries).toBeLessThanOrEqual(5)
+  })
+
+  it('does not read every note to move, tag or delete one', async () => {
+    const add = async (title: string, parent: string | null = null) =>
+      (await ok<{ note: { id: string } }>('notes_add', { title, text: 'x', parent })).note.id
+    const [from, to] = [await add('From'), await add('To')]
+    const [note] = [await add('Note', from), await add('Other')]
+    const asked: string[] = []
+    const DB = new Proxy(testEnv.DB, {
+      get(target: any, key) {
+        if (key === 'prepare') {
+          return (sql: string) => {
+            asked.push(sql)
+            return target.prepare(sql)
+          }
+        }
+        return target[key].bind(target)
+      },
+    }) as D1Database
+    const change = async (input: object) => {
+      const response = await send(
+        '/api/commands/notes_organise',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Cf-Access-Jwt-Assertion': await signToken(),
+          },
+          body: JSON.stringify(input),
+        },
+        { env: { ...configuredEnv, DB } },
+      )
+      expect(response.status, await response.clone().text()).toBe(200)
+    }
+    await change({ action: 'change', notes: [`${note}@1`], parent: to, addTags: ['a'] })
+    await change({ action: 'delete', notes: [`${to}@1`] })
+    expect(asked.filter((sql) => /FROM notes WHERE deleted_at IS NULL ORDER BY/.test(sql))).toEqual(
+      [],
+    )
+    const inside = asked.filter((sql) => sql.includes('RECURSIVE'))
+    expect(inside.length).toBeGreaterThanOrEqual(3)
+    for (const sql of inside) {
+      const binds = sql.includes('?2') ? ['["a"]', 10] : ['["a"]']
+      const { results } = await testEnv.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`)
+        .bind(...binds)
+        .all<{ detail: string }>()
+      const plan = results.map(({ detail }) => detail).join('\n')
+      expect(plan).toContain('SEARCH notes')
+      expect(plan).not.toContain('SCAN notes')
+    }
   })
 
   it('uses indexes for trash counts, waiting comments, and tasks done today', async () => {
@@ -173,10 +223,27 @@ describe('the number of queries', () => {
     const waiting = await plan(
       `SELECT * FROM comments
        WHERE deleted_at IS NULL AND data ->> 'waiting'
-         AND ((data ->> 'type' = 'task' AND data ->> 'item' IN (SELECT id FROM tasks WHERE deleted_at IS NULL)))
+         AND ((data ->> 'type' = 'task' AND EXISTS (SELECT 1 FROM tasks AS there WHERE there.id = comments.data ->> 'item' AND there.deleted_at IS NULL)))
        ORDER BY seq LIMIT 100`,
     )
     expect(waiting, 'comments waiting').toContain('USING INDEX comments_waiting')
+    expect(waiting, 'what they are about').toMatch(/SEARCH there .*\(id=\?\)/)
+
+    const erased = await plan(
+      `DELETE FROM comments WHERE data ->> 'item' IN (SELECT value FROM json_each(?1)) AND data ->> 'type' = 'task'`,
+      ['["a"]'],
+    )
+    expect(erased, 'comments on what is deleted').toContain('USING INDEX comments_by_item')
+
+    for (const [table, field] of [
+      ['tasks', 'column'],
+      ['tracked_items', 'status'],
+    ]) {
+      const open = await plan(
+        `SELECT * FROM ${table} WHERE deleted_at IS NULL AND data ->> '${field}' <> 'done' ORDER BY seq LIMIT 1000`,
+      )
+      expect(open, `open ${table}`).toContain(`USING INDEX ${table}_open`)
+    }
 
     const doneOn = await plan(
       `SELECT COUNT(*) AS total FROM tasks WHERE deleted_at IS NULL AND data ->> 'column' = ?1 AND data ->> 'completedOn' = ?2`,
@@ -196,6 +263,55 @@ describe('undo and restore', () => {
     await ok('undo', { activityId })
     const { tags } = await ok<{ tags: { path: string }[] }>('notes_list', { outline: true })
     expect(tags.map(({ path }) => path).sort()).toEqual(['work', 'work/clients'])
+  })
+
+  it('do not put notes or tags deeper than they can go', async () => {
+    type Added = { note: { id: string; version: number } }
+    const chain = async (length: number, parent: string | null = null) => {
+      const ids: string[] = []
+      for (let at = 0; at < length; at++) {
+        const input = { title: 'x', parent: ids.at(-1) ?? parent }
+        ids.push((await ok<Added>('notes_add', input)).note.id)
+      }
+      return ids
+    }
+    const five = await chain(5)
+    const [moving] = await chain(1, five.at(-1))
+    const moved = await ok<{ activityId: string }>('notes_update', {
+      id: moving,
+      version: 1,
+      parent: null,
+    })
+    const inside = await chain(5, moving)
+    await refused('undo', { activityId: moved.activityId }, 409, /up to 10 deep/)
+    await ok('notes_organise', { action: 'delete', notes: [`${inside.at(-1)}@1`] })
+    await ok('undo', { activityId: moved.activityId })
+
+    // One in the trash whose place has moved further down meanwhile.
+    const holding = await chain(5)
+    const [gone] = await chain(1, holding.at(-1))
+    await ok('notes_organise', { action: 'delete', notes: [`${gone}@1`] })
+    const other = await chain(5)
+    await ok('notes_update', { id: holding[0], version: 1, parent: other.at(-1) })
+    await refused('trash_restore', { type: 'note', id: gone }, 409, /up to 10 deep/)
+  })
+
+  it('can swap one open task for another on a deck that is full of them', async () => {
+    const repeating = { title: 'Daily', due: '2026-07-01', repeat: { unit: 'day' } }
+    const { tasks } = await ok<{ tasks: { id: string }[] }>('tasks_add', { tasks: [repeating] })
+    await testEnv.DB.prepare(
+      `WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 999)
+       INSERT INTO tasks (id, data, version, created_at, created_by, updated_at, updated_by)
+       SELECT 'full-' || i, data, version, created_at, created_by, updated_at, updated_by
+       FROM tasks, n WHERE id = ?1`,
+    )
+      .bind(tasks[0]!.id)
+      .run()
+    const { activityId } = await ok<{ activityId: string }>('tasks_update', {
+      tasks: [{ id: tasks[0]!.id, version: 1, done: true }],
+    })
+    await ok('undo', { activityId })
+    expect((await ok<{ total: number }>('tasks_list', { limit: 1 })).total).toBe(1000)
   })
 
   it('do not take away the last dashboard, or the last column for open tasks', async () => {

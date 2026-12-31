@@ -55,7 +55,8 @@ export const EVENT: RecordType<OwnEvent> = {
   schema: eventData,
   title: ({ title }) => title,
   notSearched: ['$.date', '$.endDate', '$.time', '$.endTime', '$.colour', '$.repeat', '$.skip'],
-  checkRestore: (db, back) => checkRoom(db, EVENT, { ...ROOM, adding: back.length }),
+  checkRestore: (db, back, draft) =>
+    checkRoom(db, EVENT, { ...ROOM, adding: draft.adding(EVENT, back) }),
 }
 
 const shown = z.object({

@@ -43,7 +43,8 @@ export const themeType: RecordType<CustomTheme> = {
   table: 'themes',
   schema: themeData,
   title: (theme) => theme.name,
-  checkRestore: (db, back) => checkRoom(db, themeType, { ...ROOM, adding: back.length }),
+  checkRestore: (db, back, draft) =>
+    checkRoom(db, themeType, { ...ROOM, adding: draft.adding(themeType, back) }),
 }
 
 /** Built-in themes have a name only. Their colours are part of the page. */

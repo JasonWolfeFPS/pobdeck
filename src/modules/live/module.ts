@@ -13,7 +13,14 @@ import {
   recordSamples,
 } from './readings.js'
 import { MAX_PLACE, readPlace } from './places.js'
-import { SOURCE, sourceDelete, sourceSave, sourcesList, sourceTest } from './sources.js'
+import {
+  SOURCE,
+  sourceDelete,
+  sourceMarker,
+  sourceSave,
+  sourcesList,
+  sourceTest,
+} from './sources.js'
 import { weatherPlaces } from './weather.js'
 
 const text = (title: string, max: number) => z.string().trim().max(max).meta({ title })
@@ -368,5 +375,6 @@ export default defineModule({
     },
   ],
   scheduled: ({ db, now }) => recordSamples(db, now),
+  pageMarker: sourceMarker,
   overview: ({ db }) => liveOverview(db),
 })

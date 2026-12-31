@@ -306,7 +306,7 @@ export const undo = defineWrite({
         }
         return async () => {
           if (back.length > 0) await type.checkRestore?.(db, back, draft)
-          if (placed.length > 0) await checkNesting(db, type, placed)
+          if (placed.length > 0) await checkNesting(db, type, placed, draft)
           if (gone.length > 0) await type.checkTrash?.(db, gone)
         }
       }),

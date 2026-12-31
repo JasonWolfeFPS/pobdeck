@@ -62,9 +62,9 @@ export const trashErase = definePageOnly({
         ),
       ...groups.flatMap(({ type, ids }) => {
         const list = JSON.stringify(ids)
-        const contents = recordTypes.flatMap((child) =>
-          child.belongsTo?.types.includes(type.name)
-            ? erase(db, child.name, child.table, child.belongsTo.id(type.name), list)
+        const contents = recordTypes.flatMap(({ name, table, belongsTo }) =>
+          belongsTo?.types.includes(type.name)
+            ? erase(db, name, table, belongsTo.id, list, belongsTo.only?.(type.name))
             : [],
         )
         const companions = (type.companions ?? []).map((table) =>
@@ -93,8 +93,15 @@ export const trashErase = definePageOnly({
 })
 
 /** Deletes the records whose `column` is in the list, history first because it is found by them. */
-function erase(db: D1Database, name: string, table: string, column: string, list: string) {
-  const chosen = `${column} IN (SELECT value FROM json_each(?1))`
+function erase(
+  db: D1Database,
+  name: string,
+  table: string,
+  column: string,
+  list: string,
+  only = 'TRUE',
+) {
+  const chosen = `${column} IN (SELECT value FROM json_each(?1)) AND ${only}`
   return [
     db
       .prepare(

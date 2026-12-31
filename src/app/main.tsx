@@ -62,6 +62,7 @@ const SYSTEM_SCREENS: Record<string, ComponentType<{ path: string }>> = {
 
 const NONE: DashboardData[] = []
 const NONE_WAITING: WaitingComment[] = []
+const NO_MARKERS: Record<string, string> = {}
 
 interface Overview {
   examples: 'waiting' | 'here' | 'none'
@@ -70,6 +71,7 @@ interface Overview {
   settings: Settings
   theme: Theme
   activityIds: string[]
+  markers: Record<string, string>
 }
 
 /** In place of the page of a module that is off, for old links and bookmarks. */
@@ -153,9 +155,11 @@ function App() {
   const saved = deck?.settings ?? null
   const dashboards = deck?.dashboards ?? NONE
   const waitingComments = deck?.waitingComments ?? NONE_WAITING
+  const markers = deck?.markers ?? NO_MARKERS
   const context = useMemo(
     () => ({
       revision,
+      markers,
       today,
       refresh,
       settings: saved,
@@ -163,7 +167,7 @@ function App() {
       waitingComments,
       search: () => setOpen('palette'),
     }),
-    [revision, today, refresh, saved, dashboards, waitingComments],
+    [revision, markers, today, refresh, saved, dashboards, waitingComments],
   )
   const close = () => setOpen(null)
   const targetShown = useCallback(() => setTarget(null), [])

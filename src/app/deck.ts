@@ -16,6 +16,8 @@ import {
 interface DeckState {
   /** Changes whenever anything in the deck does. */
   revision: number
+  /** What each module that has a `pageMarker` last said, by its name. */
+  markers: Record<string, string>
   /** The owner's date, which depends on their time zone and when their day starts. */
   today: string
   /** Loads the latest deck. Call it after a command that writes. */
@@ -31,6 +33,7 @@ interface DeckState {
 
 export const DeckContext = createContext<DeckState>({
   revision: 0,
+  markers: {},
   today: '',
   refresh: async () => {},
   settings: null,
@@ -39,12 +42,30 @@ export const DeckContext = createContext<DeckState>({
   search: () => {},
 })
 export const useDeck = () => useContext(DeckContext)
+/** The `pageMarker` of a module, which changes only when what it watches does. */
+export const useMarker = (module: string) => useDeck().markers[module] ?? ''
 
 const RETRY_MS = 10_000
 const shared = new SharedRequests()
 
 /** Made-up answers to commands, for showing widgets that have nothing of the owner's to show. */
 export const SampleContext = createContext<Record<string, (input: any) => unknown> | null>(null)
+
+/**
+ * Runs read commands that a part of the page will need once something else has loaded, so that they
+ * do not wait for it. That part then uses `useCommand` with the same input.
+ */
+export function useAhead(wanted: [name: string, input: object][]) {
+  const { revision, today } = useDeck()
+  const list = JSON.stringify(wanted)
+  useEffect(() => {
+    for (const [name, input] of JSON.parse(list) as typeof wanted) {
+      shared.ahead(`${revision} ${today} ${name} ${JSON.stringify(input)}`, () =>
+        runCommand(name, input),
+      )
+    }
+  }, [list, revision, today])
+}
 
 /** Runs a read command, and again whenever the deck changes or a new day starts. */
 export function useCommand<Result>(name: string, input: object = {}) {

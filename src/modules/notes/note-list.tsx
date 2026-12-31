@@ -8,6 +8,7 @@ import { useCommand, useDeck } from '../../app/deck.js'
 import { ColourLabel } from '../../app/fields.js'
 import { describeWhen } from '../../app/format.js'
 import { useHeadRoom } from '../../app/head-room.js'
+import { SearchStatus } from '../../app/live-status.js'
 import { Menu } from '../../app/menu.js'
 import { PageIcon } from '../../app/page-icon.js'
 import { useRemembered } from '../../app/remembered.js'
@@ -36,6 +37,21 @@ const TITLES: Record<string, Message> = {
 
 /** How the notes are shown: one line each beside the open note, or as cards with the page. */
 export type Mode = 'list' | 'cards'
+
+/** What to ask for to show a list, before it is known which tags there are. */
+export const listOf = (
+  view: string,
+  { limit = FEW, sort, searched = '' }: { limit?: number; sort: string; searched?: string },
+) => ({
+  limit,
+  sort,
+  ...(searched && { query: searched }),
+  ...(view.startsWith('tag:') && { tag: view.slice('tag:'.length) }),
+  ...(view === 'favourites' && { favourites: true }),
+  ...(view === 'archive' && { archived: true }),
+  ...(view === 'templates' && { templates: true }),
+  ...(view === 'daily' && { daily: true }),
+})
 
 /** Notes with their first lines: all of them, favourites, the archive, or those with a tag. */
 export function NoteList({
@@ -71,16 +87,7 @@ export function NoteList({
   const [editing, setEditing] = useState(false)
   const { data, error } = useCommand<{ notes: Note[]; found: number; noteCount: number }>(
     'notes_list',
-    {
-      limit,
-      sort,
-      ...(searched && { query: searched }),
-      ...(tag && { tag: tag.path }),
-      ...(view === 'favourites' && { favourites: true }),
-      ...(view === 'archive' && { archived: true }),
-      ...(view === 'templates' && { templates: true }),
-      ...(view === 'daily' && { daily: true }),
-    },
+    listOf(view, { limit, sort, searched }),
   )
   const isGone = view.startsWith('tag:') && !tag
   const box = useRef<HTMLDivElement>(null)
@@ -141,6 +148,7 @@ export function NoteList({
               value: query,
               onChange: setQuery,
             }}
+            found={data?.found}
             // Daily notes are always in the order of their days.
             sort={view === 'daily' ? undefined : { value: sort, onChange: setSort }}
             mode={mode}
@@ -204,11 +212,14 @@ export function NoteList({
 /** What is above any list of notes: a search, their order, and how they are shown. */
 export function ListControls({
   search,
+  found,
   sort,
   mode,
   onMode,
 }: {
   search: { label: string; value: string; onChange: (value: string) => void }
+  /** How many notes the search found, once it has. */
+  found: number | undefined
   /** Left out for a list with an order of its own. */
   sort: { value: keyof typeof SORTS; onChange: (value: keyof typeof SORTS) => void } | undefined
   mode: Mode
@@ -225,6 +236,7 @@ export function ListControls({
         value={search.value}
         onChange={(event) => search.onChange(event.target.value)}
       />
+      <SearchStatus found={search.value.trim() ? found : undefined} />
       {sort && (
         <Menu
           label={t('Sort by')}

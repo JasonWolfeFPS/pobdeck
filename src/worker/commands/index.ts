@@ -73,6 +73,13 @@ async function readPageCore(
   const themeIndex = builtInTheme ? -1 : statements.push(prepareThemeRecord(db, settings.theme)) - 1
   const trashIndex = includeTrash ? statements.push(prepareTrashCount(db)) - 1 : -1
 
+  // Only the page follows these, and only an agent is told about the trash.
+  const marked = includeTrash
+    ? []
+    : modules.flatMap(({ name, pageMarker }) =>
+        pageMarker && !off.has(name) ? [[name, statements.push(pageMarker(db)) - 1] as const] : [],
+      )
+
   const results = await db.batch(statements)
   const dashboards = deckFromRows(
     results[0]!.results as Row[],
@@ -88,7 +95,11 @@ async function readPageCore(
   const waitingComments =
     waitingIndex >= 0 ? await finishWaiting(db, results[waitingIndex]!.results as Row[], off) : []
 
-  return { dashboards, waitingComments, settings, theme, examples, trashCount }
+  const markers = Object.fromEntries(
+    marked.map(([name, at]) => [name, (results[at]!.results[0] as { marker: string }).marker]),
+  )
+
+  return { dashboards, waitingComments, settings, theme, examples, trashCount, markers }
 }
 
 const pageOverview = definePageOnly({
@@ -100,18 +111,27 @@ const pageOverview = definePageOnly({
   output: z.object({
     ...pageOutput,
     activityIds: z.array(z.string()).describe('As activity_newest gives them.'),
+    markers: z.record(z.string(), z.string()).describe('By module, for its part of the page.'),
   }),
   async run(_input, { db }) {
     // Asked for first, so that they never include a change that the rest of the answer lacks.
     const [activityIds, settings] = await Promise.all([readActivityIds(db), readSettings(db)])
     const off = new Set<string>(settings.modulesOff)
-    const { dashboards, waitingComments, theme, examples } = await readPageCore(
+    const { dashboards, waitingComments, theme, examples, markers } = await readPageCore(
       db,
       settings,
       off,
       false,
     )
-    return { dashboards, waitingComments, settings, theme, examples, activityIds }
+    return {
+      dashboards,
+      waitingComments,
+      settings,
+      theme,
+      examples,
+      activityIds,
+      markers,
+    }
   },
 })
 

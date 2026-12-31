@@ -54,7 +54,8 @@ export const commentType: RecordType<CommentData> = {
   title: ({ text }) => text,
   belongsTo: {
     types: about.map(({ name }) => name),
-    id: (type) => `CASE WHEN data ->> 'type' = '${type}' THEN data ->> 'item' END`,
+    id: `data ->> 'item'`,
+    only: (type) => `data ->> 'type' = '${type}'`,
     of: ({ item }) => item,
   },
   checkAgent(before, after) {
@@ -125,7 +126,8 @@ const isThere = about
   .map(
     ({ name, table }) =>
       `(data ->> 'type' = '${name}'
-        AND data ->> 'item' IN (SELECT id FROM ${table} WHERE deleted_at IS NULL))`,
+        AND EXISTS (SELECT 1 FROM ${table} AS there
+          WHERE there.id = comments.data ->> 'item' AND there.deleted_at IS NULL))`,
   )
   .join(' OR ')
 

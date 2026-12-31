@@ -17,6 +17,8 @@ const SMALLEST = 0.86
 const SCROLLING = 1.25
 /** How many times to halve the gap between a size that fits and one that does not. */
 const TRIES = 6
+/** The least time from one fitting to the next. */
+const BETWEEN_MS = 100
 /** The narrowest a column may be, before its text is made larger or smaller. */
 const COLUMN_PX = 272
 
@@ -51,16 +53,33 @@ function Shown({ session, children }: { session: NoteSession; children: React.Re
 
   useLayoutEffect(() => {
     const frame = page.current!
-    const refit = () => fit(frame, frame.firstElementChild as HTMLElement)
-    // It calls this once at the start too.
-    const observer = new ResizeObserver(refit)
+    let [width, height] = [frame.clientWidth, frame.clientHeight]
+    let fitted = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const now = () => {
+      clearTimeout(timer)
+      timer = undefined
+      fit(frame, frame.firstElementChild as HTMLElement)
+      fitted = performance.now()
+    }
+    // Each try lays out the whole note, so while a window is being resized it only keeps up.
+    const refit = () => {
+      timer ??= setTimeout(now, Math.max(0, fitted + BETWEEN_MS - performance.now()))
+    }
+    now()
+    // It calls this once at the start too, when nothing has changed.
+    const observer = new ResizeObserver(() => {
+      if (frame.clientWidth === width && frame.clientHeight === height) return
+      ;[width, height] = [frame.clientWidth, frame.clientHeight]
+      refit()
+    })
     observer.observe(frame)
-    refit()
     // Neither of these events reaches the page from what it happens to.
     frame.addEventListener('load', refit, true)
     frame.addEventListener('toggle', refit, true)
     document.fonts.addEventListener('loadingdone', refit)
     return () => {
+      clearTimeout(timer)
       observer.disconnect()
       frame.removeEventListener('load', refit, true)
       frame.removeEventListener('toggle', refit, true)
@@ -98,22 +117,23 @@ function fit(page: HTMLElement, content: HTMLElement) {
     content.style.setProperty('--deck-display-columns', `${columns}`)
     content.style.setProperty('--deck-display-height', `${height / scale}px`)
   }
-  const choices = (scale: number) => {
+  const choices = (scale: number, fewest = 1) => {
     const most = Math.max(1, Math.floor(width / scale / COLUMN_PX))
-    return Array.from({ length: most }, (_, index) => index + 1)
+    return Array.from({ length: Math.max(0, most - fewest + 1) }, (_, index) => fewest + index)
   }
   const isWide = (element: Element) => element.scrollWidth > element.clientWidth + 1
   const tablesFit = () => ![...content.querySelectorAll('.deck-prose-table')].some(isWide)
   /** What does not fit goes into more columns at the side, or below if it cannot be divided. */
-  const columnsFor = (scale: number) =>
-    choices(scale).find((columns) => {
+  const columnsFor = (scale: number, fewest: number) =>
+    choices(scale, fewest).find((columns) => {
       draw(scale, columns)
       return !isWide(content) && content.scrollHeight <= content.clientHeight + 1 && tablesFit()
     })
 
   let best: [scale: number, columns: number] | null = null
+  // Larger text never fits in fewer columns than smaller text needs.
   const attempt = (scale: number) => {
-    const columns = columnsFor(scale)
+    const columns = columnsFor(scale, best?.[1] ?? 1)
     if (columns) best = [scale, columns]
     return columns !== undefined
   }

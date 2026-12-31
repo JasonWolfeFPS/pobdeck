@@ -40,18 +40,24 @@ export interface RecordType<Data extends object = object> {
   /** Starts of the JSON paths of text that is not content, such as ids. Search ignores it. */
   notSearched?: string[]
   /**
-   * The kinds of record it can be part of, and SQL for the id of the one it is in, if that is of the
-   * kind given. Deleting that for good deletes this too.
+   * The kinds of record it can be part of, and SQL for the id of the one it is in, written as its
+   * index has it. `only` is SQL for whether that is of the kind given, if there are several.
+   * Deleting that for good deletes this too.
    */
-  belongsTo?: { types: string[]; id: (type: string) => string; of(data: Data): string }
+  belongsTo?: {
+    types: string[]
+    id: string
+    only?: (type: string) => string
+    of(data: Data): string
+  }
   /** True if the owner and agents can comment on it. */
   commentable?: boolean
   /** True if each record has a file, saved with `attach`. Deleting it for good deletes the file. */
   hasFile?: boolean
   /** Tables with more about each record, by `record_id`, that history must not keep. */
   companions?: string[]
-  /** True if they can be inside one another, by the id in `data.parent`. */
-  nested?: boolean
+  /** If they can be inside one another, by the id in `data.parent`: how deep, and what to say. */
+  nested?: { levels: number; message: string }
   /** True if it only supports other records, so nobody would look for it in the trash. */
   unlisted?: boolean
   /** True if agents cannot change it, even by undoing or restoring. */
@@ -328,6 +334,7 @@ export async function checkRoom(
   type: { table: string },
   { adding = 1, max, message, where = 'TRUE' }: Room & { adding?: number },
 ) {
+  if (adding <= 0) return
   const total = await db
     .prepare(`SELECT COUNT(*) AS total FROM ${type.table} WHERE deleted_at IS NULL AND ${where}`)
     .first<number>('total')
@@ -340,14 +347,22 @@ export interface Room {
   where?: string
 }
 
-/** Refuses to put any of these inside itself, as undoing an old move could. */
-export async function checkNesting(db: D1Database, type: RecordType, placed: StoredRecord[]) {
+/** Refuses to put any of these inside itself, or too deep, as undoing an old move could. */
+export async function checkNesting(
+  db: D1Database,
+  type: RecordType,
+  placed: StoredRecord[],
+  draft: Draft,
+) {
   const parentOf = ({ data }: StoredRecord) => (data as { parent?: string | null }).parent ?? null
   const { results } = await db
     .prepare(`SELECT id, data ->> 'parent' AS parent FROM ${type.table} WHERE deleted_at IS NULL`)
     .all<{ id: string; parent: string | null }>()
   const parents = new Map(results.map(({ id, parent }) => [id, parent]))
+  // One that stays where it is can have any change undone, even if it is too deep already.
+  const moved = placed.filter((record) => parents.get(record.id) !== parentOf(record))
   for (const record of placed) parents.set(record.id, parentOf(record))
+  for (const id of draft.trashed(type)) parents.delete(id)
   for (const { id } of placed) {
     const seen = new Set<string>()
     for (let at: string | null | undefined = id; at; at = parents.get(at)) {
@@ -360,6 +375,18 @@ export async function checkNesting(db: D1Database, type: RecordType, placed: Sto
       }
       seen.add(at)
     }
+  }
+  if (!type.nested || moved.length === 0) return
+  const inside = Map.groupBy(parents.keys(), (id) => parents.get(id) ?? null)
+  for (const { id } of moved) {
+    let levels = 0
+    // One whose parent is in the trash shows at the top.
+    for (let at: string | null | undefined = id; at && parents.has(at); at = parents.get(at))
+      levels++
+    for (let level = inside.get(id) ?? []; level.length > 0; levels++) {
+      level = level.flatMap((child) => inside.get(child) ?? [])
+    }
+    if (levels > type.nested.levels) throw new CommandError('conflict', type.nested.message)
   }
 }
 
@@ -428,6 +455,30 @@ export class Draft {
           (change) => change.type.name === type.name && change.after.id === record.id,
         )?.after ?? record,
     )
+  }
+
+  /** The ids of those that this moves to the trash. */
+  trashed(type: { name: string }): string[] {
+    return this.#changes
+      .filter(({ type: { name }, after }) => name === type.name && after.deletedAt !== null)
+      .map(({ after }) => after.id)
+  }
+
+  /**
+   * How many more there will be once these come back, less those that make room in the same change.
+   * `counts` is for a limit that some do not count towards.
+   */
+  adding<Data extends object>(
+    type: RecordType<Data>,
+    back: StoredRecord<Data>[],
+    counts: (data: Data) => boolean = () => true,
+  ): number {
+    const isIn = (record: StoredRecord | null) =>
+      record !== null && record.deletedAt === null && counts(record.data as Data)
+    const leaving = this.#changes.filter(
+      ({ type: { name }, before, after }) => name === type.name && isIn(before) && !isIn(after),
+    )
+    return back.filter(({ data }) => counts(data)).length - leaving.length
   }
 
   has(type: { name: string }, id: string): boolean {

@@ -268,6 +268,23 @@ describe('SharedRequests', () => {
     expect(await requests.get('notes', load)).toBe(3)
   })
 
+  it('keeps an answer that was asked for early for the first that wants it, then lets it go', async () => {
+    vi.useFakeTimers()
+    const requests = new SharedRequests()
+    let calls = 0
+    const load = async () => ++calls
+    requests.ahead('notes', load)
+    requests.ahead('notes', load)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(await requests.get('notes', load)).toBe(1)
+    expect(await requests.get('notes', load)).toBe(2)
+    requests.ahead('notes', load)
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(await requests.get('notes', load)).toBe(4)
+    requests.ahead('tasks', () => Promise.reject(new Error('Offline')))
+    await expect(requests.get('tasks', load)).rejects.toThrow('Offline')
+  })
+
   it('asks again after a failure', async () => {
     const requests = new SharedRequests()
     const failed = requests.get('notes', () => Promise.reject(new Error('Offline')))

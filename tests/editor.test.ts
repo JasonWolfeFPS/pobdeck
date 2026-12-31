@@ -3,7 +3,12 @@ import type { Nodes } from 'mdast'
 import { describe, expect, it } from 'vitest'
 import { toEditor, toMarkdownText, type EditorNode } from '../src/app/editor/convert.js'
 import { extensions } from '../src/app/editor/schema.js'
-import { readMarkdown } from '../src/shared/markdown-tree.js'
+import {
+  blockSplitter,
+  readBlocks,
+  readMarkdown,
+  splitBlocks,
+} from '../src/shared/markdown-tree.js'
 
 const schema = getSchema(extensions)
 
@@ -230,4 +235,54 @@ it('writes only the kind and fold of a callout, whatever was pasted', () => {
     })
   expect(callout({ kind: 'tip', fold: '-' })).toContain('[!tip]-')
   expect(callout({ kind: 'x](https://example.com)', fold: '\n# Hi' }).trim()).toBe('> [!note]')
+})
+
+describe('reading only the blocks', () => {
+  const LINES = [
+    ...[
+      '# Title',
+      '## A *b*',
+      'words',
+      'more **bold** `code`',
+      '- a',
+      '  - b',
+      '- ',
+      '-',
+      '1. one',
+    ],
+    ...['> quote', '```', '~~~', '---', '===', '| a | b |', '| - | - |', '[a]: /b', '[^1]: note'],
+    ...['    code', '   ```', '<div>', '</div>', '- [ ] task', '', '', '', ''],
+  ]
+  function* texts(count: number) {
+    let seed = 7
+    const random = (below: number) => (seed = (seed * 48271) % 2147483647) % below
+    const lines = (most: number) =>
+      Array.from({ length: 1 + random(most) }, () => LINES[random(LINES.length)]).join('\n')
+    for (let at = 0; at < count; at++) {
+      let text = lines(20)
+      const versions = [text]
+      for (let edit = 0; edit < 5; edit++) {
+        const start = random(text.length + 1)
+        text =
+          text.slice(0, start) + '\n'.repeat(random(3)) + lines(3) + text.slice(start + random(9))
+        versions.push(text)
+      }
+      yield versions
+    }
+  }
+
+  it('finds them where reading all of it does', () => {
+    for (const [text] of texts(150)) {
+      const starts = (tree: Nodes) =>
+        'children' in tree ? tree.children.map(({ position }) => position?.start.offset) : []
+      expect(starts(readBlocks(text!)), text).toEqual(starts(readMarkdown(text!)))
+    }
+  })
+
+  it('splits a text that changes as if it were new each time', () => {
+    for (const versions of texts(150)) {
+      const split = blockSplitter()
+      for (const text of versions) expect(split(text), text).toEqual(splitBlocks(text))
+    }
+  })
 })

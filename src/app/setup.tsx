@@ -91,8 +91,9 @@ function SetupGuide() {
 
       <section className="pds-card pds-card-lg grid gap-4" aria-busy={busy}>
         <h2 className="pds-card-title">{t('Where you are')}</h2>
-        {status && (
-          <div role="status">
+        {/* It is here before there is anything in it, or it would not be read out. */}
+        <div role="status" className={status ? undefined : 'sr-only'}>
+          {status && (
             <ul className="grid gap-4">
               <Check done={status.teamDomain === 'ok'} name={t('Team domain')}>
                 {SETTING[status.teamDomain](
@@ -108,8 +109,8 @@ function SetupGuide() {
                 {SIGN_IN[status.signIn]()}
               </Check>
             </ul>
-          </div>
-        )}
+          )}
+        </div>
         {failed && (
           <p className="pds-alert pds-tone-destructive" role="alert">
             {t('The deck did not answer. Reload this page, and sign in if you are asked to.')}

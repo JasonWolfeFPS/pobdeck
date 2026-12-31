@@ -5,6 +5,7 @@ import type { ScreenPlace } from '../../app/deck.js'
 import { ViewLinks } from '../../app/filter-group.js'
 import { BesidePanel } from '../../app/detail-panel.js'
 import { Empty } from '../../app/empty.js'
+import { SearchStatus } from '../../app/live-status.js'
 import { PageHeader } from '../../app/page-header.js'
 import { Heading } from '../../app/icons.js'
 import { OPEN_STATUSES } from '../../shared/tracker.js'
@@ -59,6 +60,7 @@ export function TrackerScreen({ path, place }: { path: string; place: ScreenPlac
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
+        <SearchStatus found={words.length > 0 ? shown.length : undefined} />
         <button
           type="button"
           className="pds-button pds-button-primary"

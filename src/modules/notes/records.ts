@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { dayOf } from './daily.js'
 import { MAX_DEPTH, MAX_NOTES } from './limits.js'
-import { prepareTags, readTags, tagsFromRows, type Tags } from './tags.js'
+import { prepareTags, tagsFromRows, type Tags } from './tags.js'
 import { withoutMarks } from '../../shared/markdown.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import {
@@ -45,11 +45,12 @@ export const NOTE: RecordType<NoteData> = {
   commentable: true,
   table: 'notes',
   schema: noteData,
-  nested: true,
+  nested: { levels: MAX_DEPTH, message: `Pages can be up to ${MAX_DEPTH} deep.` },
   // Only the start is needed, and taking the marks off a long note is slow.
   title: ({ title, text }) => title || withoutMarks(text.slice(0, 300)),
   notSearched: ['$.parent', '$.cover', '$.icon', '$.tags', '$.template'],
-  checkRestore: (db, back) => checkRoom(db, NOTE, { ...NOTE_ROOM, adding: back.length }),
+  checkRestore: (db, back, draft) =>
+    checkRoom(db, NOTE, { ...NOTE_ROOM, adding: draft.adding(NOTE, back) }),
 }
 
 /** The order that notes were put in by hand, for those inside one note, by its id, or at the top. */
@@ -184,44 +185,73 @@ const preparePageRows = (db: D1Database) =>
     )
     .bind(MAX_PAGES)
 
-/** Refuses to put a page in one that is missing, inside itself, or too deep. */
-export async function checkParent(db: D1Database, parent: string, child?: string) {
-  const [pages, { deletedAt }] = await Promise.all([
-    readTags(db).then((tags) => readPages(db, tags)),
+/** Refuses to put pages in one that is missing, inside itself, or too deep. */
+export async function checkParent(db: D1Database, parent: string, children: string[] = []) {
+  const [around, levels, { deletedAt }] = await Promise.all([
+    readAround(db, parent),
+    countLevels(db, children),
     findRecord(db, NOTE, parent),
   ])
-  if (deletedAt !== null) throw parentInTrash()
-  checkPlace(pages, parent, child === undefined ? [] : [child])
+  if (deletedAt !== null) {
+    throw new CommandError('conflict', 'That page is in the trash. Restore it first.')
+  }
+  if (around.some((id) => children.includes(id))) {
+    throw new CommandError('conflict', 'A page cannot go inside itself.')
+  }
+  // What is inside them moves too.
+  if (around.length + levels > MAX_DEPTH) {
+    throw new CommandError('conflict', `Pages can be up to ${MAX_DEPTH} deep.`)
+  }
 }
 
-const parentInTrash = () =>
-  new CommandError('conflict', 'That page is in the trash. Restore it first.')
+/** This page and those it is inside, from the nearest. One more than are allowed is enough. */
+async function readAround(db: D1Database, id: string): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `WITH RECURSIVE around (id, parent, depth) AS (
+         SELECT id, data ->> 'parent', 1 FROM notes WHERE id = ?1 AND deleted_at IS NULL
+         UNION ALL
+         SELECT notes.id, notes.data ->> 'parent', depth + 1
+         FROM around CROSS JOIN notes ON notes.id = around.parent
+         WHERE notes.deleted_at IS NULL AND depth <= ?2
+       ) SELECT id FROM around ORDER BY depth`,
+    )
+    .bind(id, MAX_DEPTH)
+    .all<{ id: string }>()
+  return results.map((row) => row.id)
+}
 
-/** Like `checkParent`, for pages that have been read. */
-export function checkPlace(pages: Page[], parent: string, children: string[]) {
-  const around = new Map(pages.map((page) => [page.id, page.parent]))
-  // What is inside them moves too.
-  const inside = Map.groupBy(pages, (page) => page.parent)
-  let levels = 0
-  for (let level = children; level.length > 0 && levels < MAX_DEPTH; levels++) {
-    level = level.flatMap((id) => (inside.get(id) ?? []).map((page) => page.id))
-  }
-  let depth = Math.max(1, levels)
-  for (let at: string | null | undefined = parent; at; at = around.get(at), depth++) {
-    if (children.includes(at)) {
-      throw new CommandError('conflict', 'A page cannot go inside itself.')
-    }
-    if (depth >= MAX_DEPTH) {
-      throw new CommandError('conflict', `Pages can be up to ${MAX_DEPTH} deep.`)
-    }
-  }
+/** How many levels these pages and those inside them take up, up to the most there can be. */
+async function countLevels(db: D1Database, ids: string[]): Promise<number> {
+  if (ids.length === 0) return 1
+  const levels = await db
+    .prepare(
+      `WITH RECURSIVE inside (id, level) AS (
+         SELECT value, 1 FROM json_each(?1)
+         UNION
+         SELECT notes.id, level + 1 FROM inside CROSS JOIN notes
+         ON notes.data ->> 'parent' = inside.id AND notes.deleted_at IS NULL
+         WHERE level < ?2
+       ) SELECT MAX(level) AS levels FROM inside`,
+    )
+    .bind(JSON.stringify(ids), MAX_DEPTH)
+    .first<number>('levels')
+  return levels ?? 1
 }
 
 /** These pages and every live one inside them, at any depth. */
-export function withInside(pages: Page[], ids: string[]): string[] {
-  const children = Map.groupBy(pages, ({ parent }) => parent)
-  const all = new Set(ids)
-  // The set grows as it is read, which finds the pages inside those.
-  for (const at of all) for (const page of children.get(at) ?? []) all.add(page.id)
-  return [...all]
+export async function withInside(db: D1Database, ids: string[]): Promise<string[]> {
+  // Each is found once, so this ends even if two moves at the same moment made a loop.
+  const { results } = await db
+    .prepare(
+      `WITH RECURSIVE inside (id) AS (
+         SELECT value FROM json_each(?1)
+         UNION
+         SELECT notes.id FROM inside CROSS JOIN notes
+         ON notes.data ->> 'parent' = inside.id AND notes.deleted_at IS NULL
+       ) SELECT id FROM inside`,
+    )
+    .bind(JSON.stringify(ids))
+    .all<{ id: string }>()
+  return results.map(({ id }) => id)
 }

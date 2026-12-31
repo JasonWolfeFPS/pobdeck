@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SettingEditor } from '../../app/deck.js'
 import { plural, t } from '../../app/language.js'
+import { LiveStatus } from '../../app/live-status.js'
 import { asText, extendPath, itemPath, parsePath, pick, type Json } from '../../shared/live.js'
 import { useReply } from './data.js'
 
@@ -170,36 +171,34 @@ function PathInput({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      {data === undefined ? (
-        <p className="pds-hint">{error ?? missing}</p>
-      ) : (
-        <>
-          <p className="pds-hint break-words" role="status">
-            {found === undefined
-              ? t('There is nothing at this path.')
-              : Array.isArray(found)
-                ? plural(found.length, 'Now: a list of one', 'Now: a list of {count}')
-                : isBranch(found)
-                  ? t('Now: several values. Choose one of them.')
-                  : t('Now: {value}', { value: asText(found).slice(0, LONGEST) || t('empty') })}
-          </p>
-          <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-            <summary className="deck-summary">{t('Choose from the reply')}</summary>
-            {open && (
-              <div className="deck-json-box">
-                <JsonTree
-                  value={data}
-                  mode={mode}
-                  chosen={value}
-                  choose={(path) => {
-                    onChange(path)
-                    setOpen(false)
-                  }}
-                />
-              </div>
-            )}
-          </details>
-        </>
+      <LiveStatus visible className="pds-hint break-words">
+        {data === undefined
+          ? (error ?? missing)
+          : found === undefined
+            ? t('There is nothing at this path.')
+            : Array.isArray(found)
+              ? plural(found.length, 'Now: a list of one', 'Now: a list of {count}')
+              : isBranch(found)
+                ? t('Now: several values. Choose one of them.')
+                : t('Now: {value}', { value: asText(found).slice(0, LONGEST) || t('empty') })}
+      </LiveStatus>
+      {data !== undefined && (
+        <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+          <summary className="deck-summary">{t('Choose from the reply')}</summary>
+          {open && (
+            <div className="deck-json-box">
+              <JsonTree
+                value={data}
+                mode={mode}
+                chosen={value}
+                choose={(path) => {
+                  onChange(path)
+                  setOpen(false)
+                }}
+              />
+            </div>
+          )}
+        </details>
       )}
     </div>
   )

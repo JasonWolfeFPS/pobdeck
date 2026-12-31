@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { CommandFailure, runCommand } from '../../app/api.js'
-import { SampleContext, useDeck, type NamedValue } from '../../app/deck.js'
+import { SampleContext, useMarker, type NamedValue } from '../../app/deck.js'
 import { translate } from '../../app/language.js'
 import { pick, type Json } from '../../shared/live.js'
 
@@ -32,6 +32,10 @@ class Reading {
   #timer: ReturnType<typeof setTimeout> | undefined
   #loading = false
   #again = false
+  /** Whether it is set to look again, now or when the page is next seen. */
+  #waiting = false
+  /** The connections as they were when it was last asked for. */
+  #marker: string | undefined
 
   constructor(private readonly id: string) {}
 
@@ -40,16 +44,25 @@ class Reading {
     return () => {
       this.#listeners.delete(listener)
       if (this.#listeners.size === 0) {
+        this.#waiting = false
         clearTimeout(this.#timer)
         document.removeEventListener('visibilitychange', this.#wake)
       }
     }
   }
 
+  /** Looks now, unless another widget has asked already and the connections are as they were. */
+  show = (marker: string) => {
+    const same = marker === this.#marker
+    this.#marker = marker
+    if (!same || !(this.#loading || this.#waiting)) void this.load()
+  }
+
   load = async () => {
     // Asked again meanwhile, so what is on its way may already be out of date.
     if (this.#loading) return void (this.#again = true)
     this.#loading = true
+    this.#waiting = false
     clearTimeout(this.#timer)
     document.removeEventListener('visibilitychange', this.#wake)
     let wait = RETRY_SECONDS
@@ -88,7 +101,9 @@ class Reading {
       this.#again = false
       return void this.load()
     }
-    if (this.#listeners.size > 0) this.#timer = setTimeout(this.#wake, wait * 1000)
+    if (this.#listeners.size === 0) return
+    this.#waiting = true
+    this.#timer = setTimeout(this.#wake, wait * 1000)
   }
 
   /** Nobody is looking at a hidden page, so it waits until somebody is. */
@@ -114,7 +129,7 @@ function findReading(id: string): Reading {
 
 /** What several readings say, kept up to date while the page is open. */
 export function useReplies(ids: string[]): Map<string, Reply> {
-  const { revision } = useDeck()
+  const marker = useMarker('live')
   const sample = useContext(SampleContext)?.live_data
   const key = [...new Set(sample ? [] : ids.filter(Boolean))].sort().join('\n')
   const shown = useMemo(() => (key ? key.split('\n').map(findReading) : []), [key])
@@ -132,8 +147,8 @@ export function useReplies(ids: string[]): Map<string, Reply> {
       next.length === last.current.length && next.every((r, at) => r === last.current[at])
     return same ? last.current : (last.current = next)
   })
-  // The owner may have just changed the connection.
-  useEffect(() => shown.forEach((reading) => void reading.load()), [shown, revision])
+  // The owner may have just changed a connection. Nothing else on the deck changes what they say.
+  useEffect(() => shown.forEach((reading) => reading.show(marker)), [shown, marker])
   return useMemo(
     () =>
       sample

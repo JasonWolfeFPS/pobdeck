@@ -7,9 +7,10 @@ import { useDeck } from '../../app/deck.js'
 import { Menu } from '../../app/menu.js'
 import { addPicture } from '../../app/modules.js'
 import { saveFile } from '../../app/save-file.js'
+import { together } from '../../shared/together.js'
 import { newUnzipBudget, unzip } from '../../shared/unzip.js'
 import { zip, type ZipFile } from '../../shared/zip.js'
-import { addOnce } from './add.js'
+import { addAll } from './add.js'
 import { exportedNotes } from './export.js'
 import { readFile } from './files.js'
 import { MAX_NOTES, MAX_TAGS, MAX_TEXT } from './limits.js'
@@ -177,21 +178,22 @@ async function readSources(all: Source[], fallback: string, say: Say): Promise<W
   const planned = reader.read()
   checkSpace(planned.notes.length, pages.length)
   const added = new Map<string, string>()
-  const failed: string[] = []
   const add = addPicture()
   const used = add ? planned.pictures : []
-  for (const [index, path] of used.entries()) {
+  const tried = await together(used, async (path, index) => {
     say(t('Adding picture {number} of {total}…', { number: index + 1, total: used.length }))
     try {
       const picture = await pictures.get(path)!.read()
       const type = picture.type || TYPES[path.split('.').at(-1)!.toLowerCase()] || ''
       added.set(path, await add!(new File([picture], path.split('/').at(-1)!, { type })))
+      return []
     } catch (error) {
       console.error(`${path} could not be added`, error)
-      failed.push(path)
+      return [path]
     }
-  }
-  const { notes, tooLong } = reader.read((path) => added.get(path))
+  })
+  const failed = tried.flat()
+  const { notes, tooLong } = used.length > 0 ? reader.read((path) => added.get(path)) : planned
   const leftOut = limitTags(
     notes,
     tags.map(({ path }) => path),
@@ -237,7 +239,8 @@ const list = (paths: string[]) =>
 async function collect(say: Say): Promise<ZipFile[]> {
   const read = (type: string) =>
     readExported(type, (count) => say(plural(count, 'Read {count}…', 'Read {count}…')))
-  const notes = exportedNotes({ note: await read('note'), 'note tag': await read('note tag') })
+  const [note, tag] = await Promise.all([read('note'), read('note tag')])
+  const notes = exportedNotes({ note, 'note tag': tag })
   const ids = new Set(
     notes.flatMap(({ text }) =>
       [...text.matchAll(/\/files\/images\/([\w-]+)/g)].map(([, id]) => id!),
@@ -245,16 +248,19 @@ async function collect(say: Say): Promise<ZipFile[]> {
   )
   const files: ZipFile[] = []
   const pictures = new Map<string, string>()
-  for (const [index, id] of [...ids].entries()) {
+  const copies = await together([...ids], async (id, index) => {
     say(t('Copying picture {number} of {total}…', { number: index + 1, total: ids.size }))
     const response = await fetch(`/files/images/${id}`)
     // One that was deleted leaves its link as it is.
-    if (response.status === 404) continue
+    if (response.status === 404) return []
     if (!response.ok)
       throw new Error(t('A picture could not be read, so nothing was saved. Try again.'))
     const name = `pictures/${id}.${response.headers.get('Content-Type')?.split('/')[1] ?? 'bin'}`
+    return [{ id, name, bytes: new Uint8Array(await response.arrayBuffer()) }]
+  })
+  for (const { id, name, bytes } of copies.flat()) {
     pictures.set(id, name)
-    files.push({ name, bytes: new Uint8Array(await response.arrayBuffer()) })
+    files.push({ name, bytes })
   }
   const written = writeVault(notes, pictures)
   return [
@@ -276,16 +282,13 @@ export function Files() {
     let { notes } = all
     report({ adding: true, waiting: null })
     try {
-      while (notes.length > 0) {
-        setSaid(
-          t('Adding note {number} of {total}…', {
-            number: all.total - notes.length + 1,
-            total: all.total,
-          }),
-        )
-        await addOnce({ ...notes[0]! })
-        notes = notes.slice(1)
-      }
+      const say = (number: number) =>
+        setSaid(t('Adding note {number} of {total}…', { number, total: all.total }))
+      say(all.total - notes.length + 1)
+      await addAll(notes, (id) => {
+        notes = notes.filter((note) => note.id !== id)
+        if (notes.length > 0) say(all.total - notes.length + 1)
+      })
     } catch (failure) {
       setSaid(
         t('Added {number} of {total} notes.', {

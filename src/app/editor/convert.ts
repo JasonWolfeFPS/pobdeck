@@ -11,7 +11,7 @@ import { gfmToMarkdown } from 'mdast-util-gfm'
 import { defaultHandlers, toMarkdown, type Handle } from 'mdast-util-to-markdown'
 import { asFold, asKind, readCallout } from '../../shared/callouts.js'
 import { highlightToMarkdown } from '../../shared/highlight.js'
-import { readMarkdown, splitBlocks } from '../../shared/markdown-tree.js'
+import { blockSplitter, readMarkdown } from '../../shared/markdown-tree.js'
 import { pictureId } from '../../shared/pictures.js'
 
 /** A document as the editor holds it: ProseMirror's JSON. */
@@ -184,8 +184,6 @@ const isSame = (one: EditorMark, other: EditorMark) =>
   one.attrs?.href === other.attrs?.href &&
   (one.attrs?.title ?? null) === (other.attrs?.title ?? null)
 
-const isText = (node: PhrasingContent | undefined) => node?.type === 'text'
-
 /** Text with marks on each piece, as marks that hold pieces. */
 function nest(nodes: EditorNode[], newLine: string): PhrasingContent[] {
   const out: PhrasingContent[] = []
@@ -298,13 +296,26 @@ const asWritten = (value: string): Block => ({
  */
 function plainly(children: PhrasingContent[]): Block {
   const [only] = children
-  if (children.length === 1 && only?.type === 'text' && !only.value.includes('[')) {
-    const read = readMarkdown(only.value).children
-    const words = read.length === 1 && read[0]!.type === 'paragraph' ? read[0].children : []
-    if (words.length === 1 && isText(words[0]) && (words[0] as typeof only).value === only.value)
-      return asWritten(only.value)
-  }
-  return { type: 'paragraph', children }
+  return children.length === 1 && only?.type === 'text' && isPlain(only.value)
+    ? asWritten(only.value)
+    : { type: 'paragraph', children }
+}
+
+/** What `isPlain` has found. A note is written again after every pause, and most of it is the same. */
+const plain = new Map<string, boolean>()
+const MAX_PLAIN = 5000
+
+function isPlain(text: string): boolean {
+  if (text.includes('[')) return false
+  const known = plain.get(text)
+  if (known !== undefined) return known
+  const read = readMarkdown(text).children
+  const words = read.length === 1 && read[0]!.type === 'paragraph' ? read[0].children : []
+  const [only] = words
+  const found = words.length === 1 && only?.type === 'text' && only.value === text
+  if (plain.size >= MAX_PLAIN) plain.clear()
+  plain.set(text, found)
+  return found
 }
 
 function paragraphs(content: EditorNode[]): Block[] {
@@ -439,13 +450,23 @@ export function toMarkdownText(document: EditorNode): string {
  * out, which history would show and which could clash with someone else's change.
  */
 export function keepLayout(original: string): (markdown: string) => string {
-  let known: Map<string, string> | undefined
+  /** The blocks it came from, until how the editor would write each is known. */
+  let unread: Set<string> | undefined
+  const splitBlocks = blockSplitter()
+  /** Those blocks, by how the editor writes them. */
+  const known = new Map<string, string>()
   return (markdown) => {
-    known ??= new Map(
-      splitBlocks(original).map((block) => [toMarkdownText(toEditor(block)), block] as const),
-    )
-    return splitBlocks(markdown)
-      .map((block) => known!.get(block) ?? block)
+    unread ??= new Set(splitBlocks(original))
+    const blocks = splitBlocks(markdown)
+    // One that is there as it was needs no more looking into, which is most of them.
+    const kept = new Set(blocks)
+    for (const block of unread) {
+      if (kept.has(block)) continue
+      unread.delete(block)
+      known.set(toMarkdownText(toEditor(block)), block)
+    }
+    return blocks
+      .map((block) => (unread!.has(block) ? block : (known.get(block) ?? block)))
       .join('\n\n')
   }
 }

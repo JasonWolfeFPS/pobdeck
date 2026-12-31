@@ -39,7 +39,8 @@ export const IMAGE: RecordType<ImageData> = {
   title: ({ name }) => name,
   notSearched: ['$.type'],
   hasFile: true,
-  checkRestore: (db, back) => checkRoom(db, IMAGE, { ...ROOM, adding: back.length }),
+  checkRestore: (db, back, draft) =>
+    checkRoom(db, IMAGE, { ...ROOM, adding: draft.adding(IMAGE, back) }),
 }
 
 const imageSchema = imageData.extend({

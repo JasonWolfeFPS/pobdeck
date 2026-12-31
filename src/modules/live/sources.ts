@@ -42,7 +42,8 @@ export const SOURCE: RecordType<SourceData> = {
   title: ({ name }) => name,
   companions: ['live_secrets', 'live_replies', 'live_samples'],
   ownerOnly: true,
-  checkRestore: (db, back) => checkRoom(db, SOURCE, { ...ROOM, adding: back.length }),
+  checkRestore: (db, back, draft) =>
+    checkRoom(db, SOURCE, { ...ROOM, adding: draft.adding(SOURCE, back) }),
   // The address and paths have no history, so agents may only read what they are now if told so now.
   undone: (now, before) => ({ ...before, shared: before.shared && now.shared }),
 }
@@ -65,6 +66,13 @@ export const toSecrets = (row: Omit<SecretRow, 'record_id'>): Secrets => ({
   signIn: JSON.parse(row.sign_in) as SignIn,
   paths: JSON.parse(row.paths) as Record<string, string>,
 })
+
+/** Changes whenever any connection does, so that the page reads again only then. */
+export const sourceMarker = (db: D1Database) =>
+  db.prepare(
+    `SELECT COALESCE(group_concat(id || '@' || version), '') AS marker
+     FROM (SELECT id, version FROM live_sources WHERE deleted_at IS NULL ORDER BY seq)`,
+  )
 
 async function findSecrets(db: D1Database, id: string): Promise<Secrets> {
   const row = await db

@@ -756,6 +756,7 @@ addresses and keys of your connections for live data.
   'Search, go to a page or add something': 'Buscar, ir a una página o añadir algo',
   'Search, or type something to add': 'Busca, o escribe algo para añadirlo',
   Results: 'Resultados',
+  '{count} found': { one: '{count} encontrada', other: '{count} encontradas' },
   '{count} to choose from': { one: '{count} opción', other: '{count} opciones' },
   Page: 'Página',
   Action: 'Acción',

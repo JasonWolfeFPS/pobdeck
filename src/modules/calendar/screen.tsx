@@ -6,6 +6,7 @@ import { Agenda } from '../../app/agenda.js'
 import { useDeck, type ScreenPlace } from '../../app/deck.js'
 import { useHasPanel } from '../../app/detail-panel.js'
 import { ViewSegments } from '../../app/filter-group.js'
+import { LiveStatus } from '../../app/live-status.js'
 import { PageHeader } from '../../app/page-header.js'
 import { dayPages } from '../../app/modules.js'
 import { datePart } from '../../app/times.js'
@@ -127,14 +128,13 @@ export function CalendarScreen({ path, place }: { path: string; place: ScreenPla
         {nameOf(view, day)}
       </p>
       <ErrorMessage error={error} />
-      {failed.length > 0 && (
-        <p className="pds-alert pds-tone-warning" role="status">
-          {t(
+      <LiveStatus visible={failed.length > 0} className="pds-alert pds-tone-warning">
+        {failed.length > 0 &&
+          t(
             '{names} could not be checked, so what is shown may be out of date. See Other calendars.',
             { names: new Intl.ListFormat(locale()).format(failed.map(({ name }) => name)) },
           )}
-        </p>
-      )}
+      </LiveStatus>
       {data?.more && <p className="pds-hint">{t('There are more events than fit here.')}</p>}
       {view === 'month' && (
         <div className="deck-beside" data-panel={hasSide || undefined}>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { together } from '../shared/together.js'
 import { zip, type ZipFile } from '../shared/zip.js'
 import { ErrorMessage, useAction } from './action.js'
 import type { ExportedRecord } from './deck.js'
@@ -23,24 +24,34 @@ async function collect(onProgress: (text: string) => void): Promise<ZipFile[]> {
   const pictures = new Map<string, string>()
   const missing: string[] = []
   const records: Record<string, ExportedRecord[]> = {}
-  for (const { name, table, hasFile } of await readExportTypes()) {
-    const found = await readExported(name, (count) =>
+  const types = await readExportTypes()
+  const all = await together(types, ({ name }) =>
+    readExported(name, (count) =>
       onProgress(t('Read {count} of {name}…', { count, name: name.replaceAll('_', ' ') })),
-    )
+    ),
+  )
+  for (const [at, { name, table, hasFile }] of types.entries()) {
+    const found = all[at]!
     records[name] = found
     if (!hasFile) continue
-    for (const [index, { id, data }] of found.entries()) {
+    const copies = await together(found, async ({ id, data }, index) => {
       onProgress(t('Copying file {number} of {total}…', { number: index + 1, total: found.length }))
       const response = await fetch(`/files/${table}/${id}`)
       if (response.ok) {
         const kind = String(data.type).split('/')[1] ?? 'bin'
         const bytes = new Uint8Array(await response.arrayBuffer())
-        const name = `files/${table}/${id}.${kind}`
+        return { id, name: `files/${table}/${id}.${kind}`, bytes }
+      }
+      if (response.status === 404) return { id, name: null }
+      // Stop, so that a download that is not complete does not look like a backup.
+      throw new Error(t('A picture could not be read, so nothing was saved. Try again.'))
+    })
+    for (const { id, name, bytes } of copies) {
+      if (name === null) missing.push(`${table}/${id}`)
+      else {
         files.push({ name, bytes })
         pictures.set(id, name)
-      } else if (response.status === 404) missing.push(`${table}/${id}`)
-      // Stop, so that a download that is not complete does not look like a backup.
-      else throw new Error(t('A picture could not be read, so nothing was saved. Try again.'))
+      }
     }
   }
   for (const write of exporters) {

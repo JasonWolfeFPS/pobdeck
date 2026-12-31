@@ -113,6 +113,12 @@ function secretPattern(secret: string): string {
     .join('')
 }
 
+/** The longest run of plain letters and numbers in it. Every one is in `secretPattern` as it is. */
+const longestWord = (secret: string) =>
+  secret
+    .split(/[^a-z0-9]+/i)
+    .reduce((longest, word) => (word.length > longest.length ? word : longest))
+
 /**
  * Takes secrets out of a reply. Some services repeat the request in it, and agents can read replies.
  * It works on what the JSON says, because one secret can be written in it in many ways.
@@ -123,15 +129,21 @@ function withoutSecrets(reply: unknown, secrets: string[]): unknown {
     // The longest first, so that no end of one is left behind.
     .sort((a, b) => b.length - a.length)
   if (known.length === 0) return reply
-  const pattern = new RegExp(known.map(secretPattern).join('|'), 'g')
+  // Letters and numbers are only ever written as they are here, so looking for some of a secret's
+  // own rules out most text, in far less time than looking for every way to write it.
+  const words = new RegExp([...new Set(known.map(longestWord))].join('|'))
+  let pattern: RegExp | undefined
+  const hide = (text: string) => {
+    if (!words.test(text)) return text
+    pattern ??= new RegExp(known.map(secretPattern).join('|'), 'g')
+    return text.replace(pattern, HIDDEN)
+  }
   const clean = (value: unknown): unknown => {
-    if (typeof value === 'string') return value.replace(pattern, HIDDEN)
-    if (typeof value === 'number') return String(value).search(pattern) < 0 ? value : HIDDEN
+    if (typeof value === 'string') return hide(value)
+    if (typeof value === 'number') return hide(String(value)) === String(value) ? value : HIDDEN
     if (Array.isArray(value)) return value.map(clean)
     if (typeof value !== 'object' || value === null) return value
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key.replace(pattern, HIDDEN), clean(item)]),
-    )
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [hide(key), clean(item)]))
   }
   return clean(reply)
 }
