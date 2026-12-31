@@ -20,6 +20,10 @@ An open-source, self-hosted life dashboard. You edit it in the browser, and AI a
     <td width="50%" valign="top"><strong>Tasks, edited beside the list</strong><br><a href="docs/images/tasks.webp"><img src="docs/images/tasks.webp" alt="A list of tasks grouped as Overdue, Today and Coming up. The chosen one is open at the side, with its date, priority, column and category."></a></td>
     <td width="50%" valign="top"><strong>What agents follow for you</strong><br><a href="docs/images/tracker.webp"><img src="docs/images/tracker.webp" alt="Tracked items grouped as Family, Home and Money. One called Boiler service is open at the side, with a request ready to email to an agent."></a></td>
   </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>A house for your agent’s character</strong><br><a href="docs/images/room.webp"><img src="docs/images/room.webp" alt="The Room widget filling a dashboard called House. A house with its front open shows a bathroom, a bedroom and a study upstairs, and a living room, a kitchen and a hall with stairs below. The character is in the kitchen."></a></td>
+    <td width="50%" valign="top"><strong>Places of your own, such as recipes</strong><br><a href="docs/images/recipes.webp"><img src="docs/images/recipes.webp" alt="A page called Recipes in the side bar, with four notes as cards: focaccia, lentil soup, mushroom risotto and Sunday roast timings."></a></td>
+  </tr>
 </table>
 
 On a phone:
@@ -69,7 +73,7 @@ Everything in these pictures is made up.
 - **Live data:** values, lists and charts from other services that have an API, with your choice of what to show and how.
 - **Weather:** now and for the next days, for any town, with nothing to set up.
 - **Habits:** check-ins, streaks and a year of history.
-- **Room:** a small 3D room with a character who works, sleeps and dances. Your agent can make the character look like itself, and make a likeness of your own rooms from photos. The weather outside is yours, and your tasks are on the noticeboard.
+- **Room:** a small 3D room, or a whole house, with a character who works, cooks, potters about and sleeps. Your agent can make the character look like itself, and make a likeness of your own rooms from photos. The weather outside is yours, and your tasks are on the noticeboard.
 - **Tracker:** what agents are following for you, and what needs you. You can email a request to an agent that has its own address.
 - **Search:** finds anything on the deck, offers what you opened last, and adds things, from the keyboard.
 - **Languages:** the page is in English, French, German or Spanish.

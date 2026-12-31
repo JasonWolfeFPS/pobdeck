@@ -26,6 +26,7 @@ Un tableau de bord personnel, libre et auto-hébergé. Vous le modifiez dans le 
   </tr>
   <tr>
     <td width="50%" valign="top"><strong>Une recette en mode affichage</strong><br><a href="docs/images/display.webp"><img src="docs/images/display.webp" alt="Une note seule à l’écran, en grands caractères, avec les ingrédients et la préparation d’une soupe sur deux colonnes."></a></td>
+    <td width="50%" valign="top"><strong>Une maison pour le personnage de votre agent</strong><br><a href="docs/images/room.webp"><img src="docs/images/room.webp" alt="Le widget Pièce sur tout un tableau de bord. Une maison ouverte montre une salle de bains, une chambre et un bureau à l’étage, et un salon, une cuisine et une entrée avec un escalier en bas."></a></td>
   </tr>
 </table>
 
@@ -47,7 +48,7 @@ Ce guide couvre l'essentiel : installer le deck, connecter un agent et le mettre
 - **Météo :** le temps actuel et celui des prochains jours, pour n'importe quelle ville, sans rien configurer. Les données viennent d'[Open-Meteo](https://open-meteo.com/), gratuit pour un usage non commercial.
 - **Données en direct :** des valeurs, des listes et des graphiques tirés d'autres services dotés d'une API, avec le choix de ce qui s'affiche et comment.
 - **Habitudes :** le suivi du jour, les séries et un an d'historique.
-- **Pièce :** une petite pièce en 3D où un personnage travaille, dort et danse. Votre agent peut lui donner son apparence, et reproduire vos propres pièces à partir de photos.
+- **Pièce :** une petite pièce en 3D, ou toute une maison, où un personnage travaille, cuisine, s’occupe et dort. Votre agent peut lui donner son apparence, et reproduire vos propres pièces à partir de photos. Le temps dehors est le vôtre, et vos tâches sont sur le tableau d’affichage.
 - **Suivi :** ce que les agents suivent pour vous et ce qui a besoin de vous.
 - **Recherche :** retrouve tout ce que contient le deck, et permet d'y ajouter des éléments au clavier.
 - **Agents :** chaque modification est notée dans l'historique et peut être annulée.
