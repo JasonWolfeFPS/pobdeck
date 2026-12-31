@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { plural, t } from './language.js'
 
 /**
  * Always stays mounted in the accessibility tree so screen readers notice text changes without
@@ -27,5 +28,15 @@ export function LiveStatus({
     >
       {children}
     </p>
+  )
+}
+
+/** Says how many a search beside it has found, or nothing while there is no search. */
+export function SearchStatus({ found }: { found: number | undefined }) {
+  return (
+    <LiveStatus>
+      {found !== undefined &&
+        (found === 0 ? t('Nothing found.') : plural(found, '{count} found', '{count} found'))}
+    </LiveStatus>
   )
 }

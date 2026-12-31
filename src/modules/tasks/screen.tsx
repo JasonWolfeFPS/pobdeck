@@ -25,15 +25,16 @@ export function TasksScreen({ path, place }: { path: string; place: ScreenPlace 
   const { today } = useDeck()
   const [picked, setPicked] = useState('')
   const [settingUp, setSettingUp] = useState(false)
-  const open = useTasks({ limit: MAX_OPEN })
   /** The category that this place is for, if it is for one. */
   const own: string = place.settings.category ?? ''
+  const open = useTasks({ limit: MAX_OPEN, ...(own && { category: own }) })
   const chosen = own || picked
   const category = open.data?.categories.some(({ id }) => id === chosen) ? chosen : null
   const done = useTasks({
     status: 'done',
     limit: DONE_SHOWN,
-    ...(category !== null && { category }),
+    // One that the place is for is known at once, so both can be asked for together.
+    ...((own || category) && { category: own || category }),
   })
   const { edit, dialog, panel, current } = useTaskEditor(open.data, [
     ...(open.data?.tasks ?? []),

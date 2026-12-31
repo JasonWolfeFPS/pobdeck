@@ -62,9 +62,9 @@ export const taskType: RecordType<TaskData> = {
   title: ({ title }) => title,
   notSearched: ['$.column', '$.category', '$.priority', '$.completed', '$.repeat'],
   needsRoom: (now, before) => now.column === DONE && before.column !== DONE,
-  checkRestore: (db, back) =>
+  checkRestore: (db, back, draft) =>
     checkRoom(db, taskType, {
-      adding: back.filter(({ data }) => data.column !== DONE).length,
+      adding: draft.adding(taskType, back, ({ column }) => column !== DONE),
       max: MAX_OPEN,
       message: `A deck holds up to ${MAX_OPEN} open tasks.`,
       where: `data ->> 'column' <> '${DONE}'`,
@@ -80,7 +80,8 @@ export const columnType: RecordType<ColumnData> = {
   title: ({ name }) => name,
   // Search is for tasks. Without this, looking for “one” finds the Done column.
   notSearched: ['$'],
-  checkRestore: (db, back) => checkRoom(db, columnType, { ...COLUMN_ROOM, adding: back.length }),
+  checkRestore: (db, back, draft) =>
+    checkRoom(db, columnType, { ...COLUMN_ROOM, adding: draft.adding(columnType, back) }),
   checkTrash: (db, ids) =>
     checkOthers(db, columnType, ids, {
       where: `id <> '${DONE}'`,
@@ -96,8 +97,8 @@ export const categoryType: RecordType<CategoryData> = {
   schema: categoryData,
   title: ({ name }) => name,
   notSearched: ['$'],
-  checkRestore: (db, back) =>
-    checkRoom(db, categoryType, { ...CATEGORY_ROOM, adding: back.length }),
+  checkRestore: (db, back, draft) =>
+    checkRoom(db, categoryType, { ...CATEGORY_ROOM, adding: draft.adding(categoryType, back) }),
 }
 
 export const prepareColumns = (db: D1Database) =>
@@ -150,11 +151,11 @@ export const prepareCountDue = (db: D1Database, today: string, category: string 
   db
     .prepare(
       `SELECT COUNT(*) AS total FROM tasks
-       WHERE deleted_at IS NULL AND data ->> 'column' <> ?1 AND data ->> 'due' <= ?2
-         AND (?3 IS NULL OR (data ->> 'category' = ?3
-           AND EXISTS (SELECT 1 FROM task_categories WHERE id = ?3 AND deleted_at IS NULL)))`,
+       WHERE deleted_at IS NULL AND data ->> 'column' <> '${DONE}' AND data ->> 'due' <= ?1
+         AND (?2 IS NULL OR (data ->> 'category' = ?2
+           AND EXISTS (SELECT 1 FROM task_categories WHERE id = ?2 AND deleted_at IS NULL)))`,
     )
-    .bind(DONE, today, category)
+    .bind(today, category)
 
 export interface Board {
   columns: StoredRecord<ColumnData>[]

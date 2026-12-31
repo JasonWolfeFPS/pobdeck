@@ -55,7 +55,8 @@ export const habitType: RecordType<HabitData> = {
   schema: habitData,
   title: ({ name }) => name,
   notSearched: ['$.colour', '$.every', '$.weekdays', '$.established', '$.followedFrom'],
-  checkRestore: (db, back) => checkRoom(db, habitType, { ...HABIT_ROOM, adding: back.length }),
+  checkRestore: (db, back, draft) =>
+    checkRoom(db, habitType, { ...HABIT_ROOM, adding: draft.adding(habitType, back) }),
 }
 
 const checkInData = z.object({
@@ -74,7 +75,7 @@ export const checkInType: RecordType<CheckInData> = {
   schema: checkInData,
   title: ({ name, date, count }) => `${name}, ${date}: ${count}`,
   notSearched: ['$'],
-  belongsTo: { types: ['habit'], id: () => `data ->> 'habit'`, of: ({ habit }) => habit },
+  belongsTo: { types: ['habit'], id: `data ->> 'habit'`, of: ({ habit }) => habit },
   async checkRestore(db, back, draft) {
     const ids = [...new Set(back.map(({ data }) => data.habit))]
     const habits = draft.after(habitType, await findRecords(db, habitType, ids))

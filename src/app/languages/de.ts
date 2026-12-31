@@ -771,6 +771,7 @@ addresses and keys of your connections for live data.
   'Search, go to a page or add something': 'Suchen, eine Seite öffnen oder etwas hinzufügen',
   'Search, or type something to add': 'Suche, oder tippe etwas zum Hinzufügen ein',
   Results: 'Ergebnisse',
+  '{count} found': { one: '{count} gefunden', other: '{count} gefunden' },
   '{count} to choose from': { one: '{count} zur Auswahl', other: '{count} zur Auswahl' },
   Page: 'Seite',
   Action: 'Aktion',

@@ -43,8 +43,8 @@ import {
   Icon as LucideDrawing,
   Users,
   Utensils,
-  type IconNode,
   type LucideIcon,
+  type LucideIconNode,
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import drawings from 'virtual:icon-drawings'
@@ -106,7 +106,7 @@ const ownDrawings = new Set(
 export const isCommonDrawing = (lucideName: string) =>
   ownDrawings.has(lucideName.replaceAll('-', ''))
 
-const loaded = new Map<string, IconNode>()
+const loaded = new Map<string, LucideIconNode[]>()
 async function loadPart(part: number) {
   const { default: found } = await drawings[part]!()
   for (const [name, shapes] of Object.entries(found)) {

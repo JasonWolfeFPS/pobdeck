@@ -776,6 +776,7 @@ les clés de vos connexions n’y sont pas.
   'Search, go to a page or add something': 'Rechercher, ouvrir une page ou ajouter quelque chose',
   'Search, or type something to add': 'Recherchez, ou écrivez quelque chose à ajouter',
   Results: 'Résultats',
+  '{count} found': { one: '{count} trouvé', other: '{count} trouvés' },
   '{count} to choose from': { one: '{count} choix', other: '{count} choix' },
   Page: 'Page',
   Action: 'Action',

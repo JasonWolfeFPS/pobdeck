@@ -7,6 +7,7 @@ import { useContext, useEffect, useImperativeHandle, useRef, useState, type RefO
 import { createPortal } from 'react-dom'
 import { ErrorMessage } from '../action.js'
 import { LinkContext } from '../link-context.js'
+import { LiveStatus } from '../live-status.js'
 import { isTooHard } from '../../shared/markdown-tree.js'
 import { merge } from '../../shared/merge.js'
 import { addPicture, linkTargets, makeTask } from '../modules.js'
@@ -392,9 +393,9 @@ export default function RichText({
       {menu && menu.items.length > 0 && (
         <TypingMenu menu={menu} listener={listener.current} editor={editor} />
       )}
-      <p className="pds-hint" role="status" hidden={adding === 0}>
+      <LiveStatus visible={adding > 0}>
         {adding > 0 && plural(adding, 'Adding a picture…', 'Adding {count} pictures…')}
-      </p>
+      </LiveStatus>
       <ErrorMessage error={problem} />
       {length > maxLength && (
         <p className="pds-alert pds-tone-destructive" role="alert">

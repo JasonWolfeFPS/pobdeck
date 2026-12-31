@@ -25,13 +25,14 @@ export const TAG: RecordType<TagData> = {
   name: 'note tag',
   table: 'note_tags',
   schema: tagData,
-  nested: true,
+  nested: { levels: MAX_TAG_LEVELS, message: `Tags can be up to ${MAX_TAG_LEVELS} deep.` },
   title: ({ name }) => name,
   notSearched: ['$'],
   needsRoom: (now, before) => !sameName(now.name, before.name) || now.parent !== before.parent,
-  async checkRestore(db, back) {
-    const returning = new Set(back.map(({ id }) => id))
-    const others = (await readTags(db)).all.filter(({ id }) => !returning.has(id))
+  async checkRestore(db, back, draft) {
+    // Those that the same change deletes are out of the way.
+    const gone = new Set([...back.map(({ id }) => id), ...draft.trashed(TAG)])
+    const others = (await readTags(db)).all.filter(({ id }) => !gone.has(id))
     const tags = new Tags([...others, ...back])
     if (tags.all.length > MAX_TAGS) throw full()
     for (const { id, data } of back) {

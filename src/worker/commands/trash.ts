@@ -92,7 +92,7 @@ export const trashRestore = defineWrite({
     }
     const after = draft.set(type, before, { data: before.data, deletedAt: null })
     await type.checkRestore?.(db, [after], draft)
-    if (type.nested) await checkNesting(db, type, [after])
+    if (type.nested) await checkNesting(db, type, [after], draft)
     return { summary: `Restored a ${name}`, result: { type: name, id, version: after.version } }
   },
 })

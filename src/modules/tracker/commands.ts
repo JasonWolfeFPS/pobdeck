@@ -42,9 +42,9 @@ export const itemType: RecordType<ItemData> = {
   title: ({ title }) => title,
   notSearched: ['$.status', '$.doneAt', '$.url'],
   needsRoom: (now, before) => now.status === 'done' && before.status !== 'done',
-  checkRestore: (db, back) =>
+  checkRestore: (db, back, draft) =>
     checkRoom(db, itemType, {
-      adding: back.filter(({ data }) => data.status !== 'done').length,
+      adding: draft.adding(itemType, back, ({ status }) => status !== 'done'),
       max: MAX_OPEN,
       message: FULL,
       where: `data ->> 'status' <> 'done'`,

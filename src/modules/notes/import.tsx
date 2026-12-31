@@ -191,7 +191,7 @@ async function readSources(all: Source[], fallback: string, say: Say): Promise<W
       failed.push(path)
     }
   }
-  const { notes, tooLong } = reader.read((path) => added.get(path))
+  const { notes, tooLong } = used.length > 0 ? reader.read((path) => added.get(path)) : planned
   const leftOut = limitTags(
     notes,
     tags.map(({ path }) => path),

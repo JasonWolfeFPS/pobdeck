@@ -182,19 +182,21 @@ export class VaultReader {
       ['', { id: this.#root.id, depth: 1 }],
     ])
     const paths = new Map(this.#files.map(({ path }) => [keyOf(path), path]))
+    /** The first note of each name in each folder. */
+    const named = new Map<string, string>()
+    for (const { path } of this.#files) {
+      const key = `${folderOf(path)}/${cleanName(path)}`
+      if (!named.has(key)) named.set(key, path)
+    }
     const ids = new Map(this.#files.map(({ path }) => [path, crypto.randomUUID() as string]))
     /** The note that a folder is, beside it as in Notion, or in it with its name. */
     const noteOf = (folder: string) => {
       const name = folder.split('/').at(-1)!
-      const named = this.#files.find(
-        ({ path }) =>
-          folderOf(path) === folderOf(folder) && cleanName(path) === cleanName(`${folder}.x`),
-      )?.path
       // One file can suit two folders, as in a/a.md beside a/a/, but it is the note for only one.
       return [
         paths.get(keyOf(`${folder}.md`)),
         paths.get(keyOf(`${folder}/${name}.md`)),
-        named,
+        named.get(`${folderOf(folder)}/${cleanName(`${folder}.x`)}`),
       ].find((path) => path !== undefined && !this.#notes.has(path))
     }
     const around = (folder: string): { id: string; depth: number } => {

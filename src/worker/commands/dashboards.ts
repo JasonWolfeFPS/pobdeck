@@ -33,8 +33,8 @@ export const dashboardType: RecordType<DashboardData> = {
   schema: dashboardData,
   title: ({ name }) => name,
   notSearched: ['$.width'],
-  checkRestore: (db, back) =>
-    checkRoom(db, dashboardType, { ...DASHBOARD_ROOM, adding: back.length }),
+  checkRestore: (db, back, draft) =>
+    checkRoom(db, dashboardType, { ...DASHBOARD_ROOM, adding: draft.adding(dashboardType, back) }),
   checkTrash: (db, ids) =>
     checkOthers(db, dashboardType, ids, { message: 'A deck needs at least one dashboard.' }),
 }

@@ -83,6 +83,19 @@ describe('paths', () => {
     ],
   }
 
+  it('tells the page when a connection changes, and not when anything else does', async () => {
+    const marker = async () =>
+      (await ok<{ markers: { live: string } }>('page_overview', {})).markers.live
+    expect(await marker()).toBe('')
+    const { id, version } = await connect()
+    const first = await marker()
+    expect(first).toBe(`${id}@1`)
+    await ok('tasks_add', { tasks: [{ title: 'Something else' }] })
+    expect(await marker()).toBe(first)
+    await ok('live_source_delete', { id, version })
+    expect(await marker()).toBe('')
+  })
+
   it('lead to any part of a reply', () => {
     for (const [path, value] of [
       ['main.temp', 21.5],

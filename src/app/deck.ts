@@ -16,6 +16,8 @@ import {
 interface DeckState {
   /** Changes whenever anything in the deck does. */
   revision: number
+  /** What each module that has a `pageMarker` last said, by its name. */
+  markers: Record<string, string>
   /** The owner's date, which depends on their time zone and when their day starts. */
   today: string
   /** Loads the latest deck. Call it after a command that writes. */
@@ -31,6 +33,7 @@ interface DeckState {
 
 export const DeckContext = createContext<DeckState>({
   revision: 0,
+  markers: {},
   today: '',
   refresh: async () => {},
   settings: null,
@@ -39,6 +42,8 @@ export const DeckContext = createContext<DeckState>({
   search: () => {},
 })
 export const useDeck = () => useContext(DeckContext)
+/** The `pageMarker` of a module, which changes only when what it watches does. */
+export const useMarker = (module: string) => useDeck().markers[module] ?? ''
 
 const RETRY_MS = 10_000
 const shared = new SharedRequests()

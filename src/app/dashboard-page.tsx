@@ -98,13 +98,24 @@ export function DashboardPage({
     else displayButton.current?.focus({ preventScroll: true })
   }, [display])
 
+  const editButton = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(editing)
+  useEffect(() => {
+    if (wasEditing.current === editing) return
+    wasEditing.current = editing
+    // Not if it is somewhere, such as in a dialog, because only what was pressed here is gone.
+    if (display || (document.activeElement ?? document.body) !== document.body) return
+    const next = editing ? editBar.current?.querySelector('h1') : editButton.current
+    next?.focus({ preventScroll: true })
+  }, [editing, display])
+
   return (
     <>
       {display ? (
         <h1 className="sr-only">{dashboard.name}</h1>
       ) : editing ? (
         <header ref={editBar} className="deck-edit-bar">
-          <h1>{t('Editing {name}', { name: dashboard.name })}</h1>
+          <h1 tabIndex={-1}>{t('Editing {name}', { name: dashboard.name })}</h1>
           <div className="pds-toolbar">
             <button type="button" className="pds-button pds-button-primary" onClick={onAdd}>
               <Plus aria-hidden="true" />
@@ -184,6 +195,7 @@ export function DashboardPage({
             </button>
           )}
           <button
+            ref={editButton}
             type="button"
             className="pds-button pds-button-outline"
             title={t('Edit dashboard')}

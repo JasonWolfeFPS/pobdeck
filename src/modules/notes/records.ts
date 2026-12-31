@@ -45,11 +45,12 @@ export const NOTE: RecordType<NoteData> = {
   commentable: true,
   table: 'notes',
   schema: noteData,
-  nested: true,
+  nested: { levels: MAX_DEPTH, message: `Pages can be up to ${MAX_DEPTH} deep.` },
   // Only the start is needed, and taking the marks off a long note is slow.
   title: ({ title, text }) => title || withoutMarks(text.slice(0, 300)),
   notSearched: ['$.parent', '$.cover', '$.icon', '$.tags', '$.template'],
-  checkRestore: (db, back) => checkRoom(db, NOTE, { ...NOTE_ROOM, adding: back.length }),
+  checkRestore: (db, back, draft) =>
+    checkRoom(db, NOTE, { ...NOTE_ROOM, adding: draft.adding(NOTE, back) }),
 }
 
 /** The order that notes were put in by hand, for those inside one note, by its id, or at the top. */

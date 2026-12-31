@@ -180,6 +180,7 @@ function Collection({
               value: query,
               onChange: setQuery,
             }}
+            found={data?.found}
             sort={{ value: sort, onChange: setSort }}
             mode={mode}
             onMode={setMode}

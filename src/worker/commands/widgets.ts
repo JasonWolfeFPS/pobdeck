@@ -131,7 +131,7 @@ export const widgetType: RecordType<WidgetData> = {
     '$.colour',
   ],
   visible: `${DASHBOARD_ID} IN (SELECT id FROM dashboards WHERE deleted_at IS NULL)`,
-  belongsTo: { types: ['dashboard'], id: () => DASHBOARD_ID, of: ({ dashboard }) => dashboard },
+  belongsTo: { types: ['dashboard'], id: DASHBOARD_ID, of: ({ dashboard }) => dashboard },
   needsRoom: (now, before) => sizeOf(before.settings) > sizeOf(now.settings),
   async checkRestore(db, back, draft) {
     const groups = Map.groupBy(back, ({ data }) => data.dashboard)
@@ -140,7 +140,10 @@ export const widgetType: RecordType<WidgetData> = {
       loadWidgets(db),
     ])
     const mine = new Map(widgets.map((widget) => [widget.id, widget]))
-    const others = widgets.filter(({ id }) => !back.some((widget) => widget.id === id))
+    const trashed = new Set(draft.trashed(widgetType))
+    const others = widgets.filter(
+      ({ id }) => !trashed.has(id) && !back.some((widget) => widget.id === id),
+    )
     for (const { id, deletedAt } of draft.after(dashboardType, dashboards)) {
       if (deletedAt !== null) {
         throw new CommandError('conflict', 'Its dashboard is in the trash. Restore that first.')
@@ -154,9 +157,10 @@ export const widgetType: RecordType<WidgetData> = {
       const live = mine.get(id)
       return sizeOf(data.settings) - (live ? sizeOf(live.data.settings) : 0)
     })
+    const freed = [...trashed].map((id) => sizeOf(mine.get(id)?.data.settings ?? {}))
     await checkSize(
       db,
-      adding.reduce((sum, size) => sum + size, 0),
+      [...adding, ...freed.map((size) => -size)].reduce((sum, size) => sum + size, 0),
     )
   },
 }

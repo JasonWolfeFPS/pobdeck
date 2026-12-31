@@ -105,7 +105,7 @@ With our conversion, the differences were in form only and no words were lost. `
 - Deleting a column or category leaves its tasks as they are, so restoring it puts them back. Until then they show in the first column, or with no category.
 - Completing a repeating task creates the next one in the same change, so one undo reverses both.
 - Adding, changing and deleting tasks all take several at once.
-- Every task command reads all open tasks, up to 1,000. This keeps ordering simple.
+- Listing, adding and changing tasks reads all open ones, up to 1,000. This keeps ordering simple. Counting what is due, deleting tasks and changing the board do not.
 
 ## Habits
 
