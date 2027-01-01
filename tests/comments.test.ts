@@ -46,6 +46,25 @@ it('is off until the owner turns it on, and keeps what is there when it is off',
 describe('while it is on', () => {
   beforeEach(() => turn(true))
 
+  it('does not bring back more comments than an item can hold', async () => {
+    const id = await track()
+    const { comments } = await comment('tracked item', id, 'First')
+    const first = comments[0]!.id
+    const { activityId } = await ok<Saved>('comment_edit', { action: 'delete', comments: [first] })
+    await testEnv.DB.prepare(
+      `WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+       INSERT INTO comments (id, data, version, created_at, created_by, updated_at, updated_by)
+       SELECT 'full-' || i, data, 1, created_at, created_by, updated_at, updated_by
+       FROM comments, n WHERE id = ?1`,
+    )
+      .bind(first)
+      .run()
+    await refused('undo', { activityId }, 409, /up to 200 comments/)
+    await refused('trash_restore', { type: 'comment', id: first }, 409, /up to 200 comments/)
+    await ok('comment_edit', { action: 'delete', comments: ['full-1'] })
+    await ok('undo', { activityId })
+  })
+
   it('takes a request from the owner to an agent and its answer back', async () => {
     const id = await track()
     const { comments, activityId } = await comment('tracked item', id, ' Book it for\n5 January ')

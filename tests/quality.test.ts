@@ -296,6 +296,22 @@ describe('undo and restore', () => {
     await refused('trash_restore', { type: 'note', id: gone }, 409, /up to 10 deep/)
   })
 
+  it('do not put a daily note that is used again inside itself, or too deep', async () => {
+    type Added = { note: { id: string } }
+    const note = async (input: object) => (await ok<Added>('notes_add', input)).note.id
+    const daily = await note({ daily: '2026-07-04' })
+    const inside = await note({ title: 'Inside', parent: daily })
+    await ok('notes_organise', { action: 'delete', notes: [`${daily}@1`] })
+    // What was inside it can come back without it.
+    await ok('trash_restore', { type: 'note', id: inside })
+    await refused('notes_add', { daily: '2026-07-04', parent: inside }, 409, /inside itself/)
+
+    let deep: string | null = null
+    for (let at = 0; at < 9; at++) deep = await note({ title: 'x', parent: deep })
+    await refused('notes_add', { daily: '2026-07-04', parent: deep }, 409, /up to 10 deep/)
+    expect(await note({ daily: '2026-07-04' })).toBe(daily)
+  })
+
   it('can swap one open task for another on a deck that is full of them', async () => {
     const repeating = { title: 'Daily', due: '2026-07-01', repeat: { unit: 'day' } }
     const { tasks } = await ok<{ tasks: { id: string }[] }>('tasks_add', { tasks: [repeating] })

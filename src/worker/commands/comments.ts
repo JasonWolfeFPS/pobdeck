@@ -26,6 +26,8 @@ const MAX_WAITING = 100
 const BATCH = 50
 const MAX_START = 300
 
+const full = () => new CommandError('conflict', `An item holds up to ${MAX_ON_ITEM} comments.`)
+
 /** The kinds of item that can have comments. */
 const about = modules
   .flatMap((module) => module.recordTypes ?? [])
@@ -77,6 +79,24 @@ export const commentType: RecordType<CommentData> = {
             'conflict',
             'What it is about is in the trash. Restore that first.',
           )
+        }
+        const coming = Map.groupBy(group, ({ data }) => data.item)
+        const { results } = await db
+          .prepare(
+            `SELECT data ->> 'item' AS item, COUNT(*) AS total FROM comments
+             WHERE deleted_at IS NULL AND data ->> 'type' = ?1
+               AND data ->> 'item' IN (SELECT value FROM json_each(?2))
+               AND id NOT IN (SELECT value FROM json_each(?3))
+             GROUP BY 1`,
+          )
+          .bind(
+            name,
+            JSON.stringify(ids),
+            JSON.stringify([...back.map(({ id }) => id), ...draft.trashed(commentType)]),
+          )
+          .all<{ item: string; total: number }>()
+        if (results.some(({ item, total }) => total + coming.get(item)!.length > MAX_ON_ITEM)) {
+          throw full()
         }
       }),
     )
@@ -265,7 +285,7 @@ export const commentEdit = defineWrite({
         })
       }
       if (there.length >= MAX_ON_ITEM) {
-        throw new CommandError('conflict', `An item holds up to ${MAX_ON_ITEM} comments.`)
+        throw full()
       }
       if (answered.some(({ data }) => data.type !== type || data.item !== id)) {
         throw new CommandError('invalid_input', 'Answers must be comments on the same item.')

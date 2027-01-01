@@ -359,7 +359,7 @@ It is optional, and the deploy button includes everything the deck needs. To tur
 
 Sending to an address you have verified is free. Otherwise the paid plan [includes 3,000 emails a month](https://developers.cloudflare.com/email-service/platform/pricing/).
 
-Only you can send these, from the page. Your agent takes an email from your address as coming from you, so other agents have no tool for sending one or changing the addresses. The request on an item may have been written by an agent, so read it before you send it. History shows that an email was sent and what it was about, but not its words.
+Only you can send these, from the page. Your agent takes an email from your address as coming from you, so other agents have no tool for sending one or changing the addresses. The request on an item may have been written by an agent, so read it before you send it. History shows that an email was sent and to which agent, but not its words or what it was about.
 
 ## Hooks: hearing about your changes
 

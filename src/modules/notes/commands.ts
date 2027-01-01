@@ -6,6 +6,7 @@ import { defineRead, defineWrite } from '../../worker/commands/define.js'
 import { CommandError } from '../../worker/commands/errors.js'
 import { orNull } from '../../worker/commands/nullable.js'
 import {
+  checkNesting,
   checkRoom,
   countRecords,
   findExisting,
@@ -367,6 +368,8 @@ const notesAdd = defineWrite({
     const note = existing
       ? draft.set(NOTE, existing, { data, deletedAt: null })
       : draft.create(NOTE, data, id)
+    // Unlike a new one, it may still have notes inside it.
+    if (existing) await checkNesting(db, NOTE, [note], draft)
     return {
       summary: daily === undefined ? 'Added a note' : 'Added a daily note',
       sitting: autosave,
