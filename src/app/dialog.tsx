@@ -1,5 +1,6 @@
 import { ArrowLeft, X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { keepPlace } from './keep-place.js'
 import { t } from './language.js'
 
 const SIZES = {
@@ -36,6 +37,7 @@ export function Dialog({
 
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal()
+    return keepPlace(dialog.current!, () => heading.current)
   }, [])
 
   // Going a step on or back takes away the button that did it, which would lose the keyboard's place.

@@ -89,6 +89,7 @@ The component gets the `place` it is shown in, and whatever follows that in the 
 - `useBadge` counts what needs the owner, for the side bar. It is given the place. Return `null` when there is nothing.
 - Set `fills` for a screen made of panes that each scroll, such as Notes. It can be a function of the place and the path.
 - To show one thing from a list, use `BesidePanel` and `DetailPanel` from `src/app/detail-panel.tsx`. When `useHasPanel()` is false there is no room at the side, so open a dialog instead.
+- `Dialog` keeps the keyboard's place when a button in it is taken away, or is switched off while it saves. Save with `useAction`, which tells it when that is done.
 - When something is opened, call `addRecent` from `src/app/recent.ts`, so that search offers it.
 
 To let the owner add the screen more than once, each showing a part, give `module.ts` a `place` with a description for agents and a Zod schema of settings. The same rules apply as for a widget's settings, and give every field a default. The core then does the rest: `widget_types` lists it, `settings_update` checks it, and the page makes its form. In the component:
