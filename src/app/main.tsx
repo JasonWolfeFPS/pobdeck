@@ -26,6 +26,7 @@ import { DisplayControls } from './dashboard-display.js'
 import { DashboardPage } from './dashboard-page.js'
 import { DeckLoader } from './deck-loader.js'
 import { DeckContext } from './deck.js'
+import { FIRST, nextRevisions } from './revisions.js'
 import { openDisplay } from './display.js'
 import { Empty } from './empty.js'
 import { fillNewDeck } from './examples.js'
@@ -71,6 +72,7 @@ interface Overview {
   settings: Settings
   theme: Theme
   activityIds: string[]
+  touched: Record<string, string[]>
   markers: Record<string, string>
 }
 
@@ -91,7 +93,7 @@ function TurnedOff({ name }: { name: string }) {
 
 function App() {
   const [deck, setDeck] = useState<Overview | null>(null)
-  const [revision, setRevision] = useState(0)
+  const [revisions, setRevisions] = useState(FIRST)
   const [today, setToday] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [signedOut, setSignedOut] = useState(false)
@@ -111,7 +113,7 @@ function App() {
         setModulesOff(overview.settings.modulesOff)
         setDeck(overview)
       },
-      bumpRevision: () => setRevision((value) => value + 1),
+      bumpRevision: (touched) => setRevisions((before) => nextRevisions(before, touched)),
       onToday: setToday,
       onSuccess: () => {
         setLoadError(null)
@@ -158,7 +160,7 @@ function App() {
   const markers = deck?.markers ?? NO_MARKERS
   const context = useMemo(
     () => ({
-      revision,
+      revisions,
       markers,
       today,
       refresh,
@@ -167,7 +169,7 @@ function App() {
       waitingComments,
       search: () => setOpen('palette'),
     }),
-    [revision, markers, today, refresh, saved, dashboards, waitingComments],
+    [revisions, markers, today, refresh, saved, dashboards, waitingComments],
   )
   const close = () => setOpen(null)
   const targetShown = useCallback(() => setTarget(null), [])

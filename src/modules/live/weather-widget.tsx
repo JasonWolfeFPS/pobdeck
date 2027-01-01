@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { Widget } from '../../app/api.js'
+import { numberFormat } from '../../app/formatters.js'
 import { locale, t } from '../../app/language.js'
 import { datePart } from '../../app/times.js'
 import type { LabelColour } from '../../shared/colours.js'
@@ -77,10 +78,10 @@ function degrees(celsius: number | null, unit: Unit): string {
   if (celsius === null) return '–'
   // Without the zero, just below freezing would be -0.
   const whole = Math.round(unit === 'celsius' ? celsius : (celsius * 9) / 5 + 32) || 0
-  return `${whole.toLocaleString(locale())}°`
+  return `${numberFormat(locale()).format(whole)}°`
 }
 const percent = (chance: number) =>
-  (chance / 100).toLocaleString(locale(), { style: 'percent', maximumFractionDigits: 0 })
+  numberFormat(locale(), { style: 'percent', maximumFractionDigits: 0 }).format(chance / 100)
 
 export function Weather({
   widget,

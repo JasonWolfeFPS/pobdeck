@@ -8,6 +8,7 @@ import {
   type MessageValues,
   type PluralForms,
 } from '../shared/language.js'
+import { numberFormat } from './formatters.js'
 import type french from './languages/fr.js'
 
 type French = typeof french
@@ -37,19 +38,6 @@ export function setWords(next: Language, nextLocale: string, words = messages) {
   language = next
   dateLocale = nextLocale
   messages = words
-}
-
-const MAX_NUMBER_FORMATS = 64
-const numberFormats = new Map<string, Intl.NumberFormat>()
-
-function numberFormat(tag: string): Intl.NumberFormat {
-  let found = numberFormats.get(tag)
-  if (!found) {
-    if (numberFormats.size >= MAX_NUMBER_FORMATS) numberFormats.clear()
-    found = new Intl.NumberFormat(tag)
-    numberFormats.set(tag, found)
-  }
-  return found
 }
 
 const lookUp = (text: string) => {

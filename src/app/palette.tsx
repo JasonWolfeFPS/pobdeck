@@ -89,7 +89,7 @@ export function Palette({
 
 /** Searches shortly after typing stops. `ready` is false while the answer is for older text. */
 function useSearch(text: string) {
-  const { revision } = useDeck()
+  const { any: revision } = useDeck().revisions
   const query = wordsIn(text).slice(0, MAX_WORDS).join(' ').slice(0, MAX_QUERY).trim()
   const [found, setFound] = useState<{ query: string; results: Result[]; error: string | null }>({
     query: '',

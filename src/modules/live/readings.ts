@@ -124,6 +124,21 @@ async function findReading(db: D1Database, id: string): Promise<Reading> {
   }
 }
 
+/** That there is such a thing to read, and who may read it, without its reply. */
+async function checkReading(db: D1Database, id: string): Promise<{ id: string; shared: boolean }> {
+  if (placeOfReading(id)) return { id: weatherReading(id.slice(WEATHER.length)), shared: true }
+  const found = await db
+    .prepare(
+      `SELECT live_sources.data ->> 'shared' AS shared
+       FROM live_sources, json_each(live_sources.data, '$.readings') AS reading
+       WHERE deleted_at IS NULL AND reading.value ->> 'id' = ?1`,
+    )
+    .bind(id)
+    .first<{ shared: number }>()
+  if (!found) throw gone()
+  return { id, shared: found.shared === 1 }
+}
+
 const dueAt = ({ minutes, reply }: Reading) =>
   reply ? Date.parse(reply.checked_at) + minutes * MINUTE : 0
 
@@ -271,7 +286,7 @@ export const liveRecorded = definePageOnly({
   }),
   output: z.object({ points }),
   async run({ reading, path, days }, { db, now }) {
-    const { id } = await findReading(db, reading)
+    const { id } = await checkReading(db, reading)
     return { points: await readRecorded(db, { id, path, days, now }) }
   },
 })
@@ -381,14 +396,16 @@ export const liveRead = defineRead({
       return readWeather(db, place, now)
     }
     if (id === undefined) return { readings: await listShared(db) }
-    const check = (one: Reading) => {
+    const check = <One extends { shared: boolean }>(one: One) => {
       if (one.shared) return one
       throw new CommandError('conflict', 'The owner has not let agents read this connection.')
     }
-    const known = check(await findReading(db, id))
-    if (days !== undefined) return { recorded: await readRecorded(db, { id, path, days, now }) }
+    if (days !== undefined) {
+      check(await checkReading(db, id))
+      return { recorded: await readRecorded(db, { id, path, days, now }) }
+    }
     // Again after asking, because the owner can change the connection in between.
-    const found = check(await refresh(db, known, now))
+    const found = check(await refresh(db, check(await findReading(db, id)), now))
     const { reply } = found
     const readAt = reply?.read_at ?? null
     const error = reply?.error ?? null

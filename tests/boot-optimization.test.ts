@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DeckLoader, type LoaderOverview, type LoaderSettings } from '../src/app/deck-loader.js'
+import {
+  DeckLoader,
+  touchedSince,
+  type LoaderOverview,
+  type LoaderSettings,
+} from '../src/app/deck-loader.js'
+import { FIRST, nextRevisions, revisionFor } from '../src/app/revisions.js'
 import { SharedRequests } from '../src/app/shared-requests.js'
+import { modules } from '../src/worker/registry.js'
 import { ok } from './helpers.js'
 
 const SETTINGS: LoaderSettings = {
@@ -14,6 +21,7 @@ function makeOverview(overrides: Partial<LoaderOverview> = {}): LoaderOverview {
     examples: 'none',
     settings: SETTINGS,
     activityIds: ['act-1'],
+    touched: {},
     ...overrides,
   }
 }
@@ -26,6 +34,95 @@ describe('page_overview', () => {
     const page = await ok<{ activityIds: string[] }>('page_overview', {})
     expect(page.activityIds).toEqual(newest.ids)
     expect(await ok('deck_overview', {})).not.toHaveProperty('activityIds')
+  })
+})
+
+describe('what a change makes the page ask for again', () => {
+  interface Newest {
+    activityIds: string[]
+    touched: Record<string, string[]>
+  }
+  const newest = () => ok<Newest>('page_overview', {})
+
+  /** The modules that a change touched, or null for everything. */
+  async function touchedBy(change: () => Promise<unknown>) {
+    const seen = new Set((await newest()).activityIds)
+    await change()
+    const touched = touchedSince(seen, await newest())
+    return touched && [...touched].sort()
+  }
+
+  it('is only what the change was to', async () => {
+    const { note } = await ok<{ note: { id: string; version: number } }>('notes_add', { text: 'a' })
+    let task = { id: '', version: 0 }
+    expect(
+      await touchedBy(async () => {
+        task = (await ok<{ tasks: (typeof task)[] }>('tasks_add', { tasks: [{ title: 'b' }] }))
+          .tasks[0]!
+      }),
+    ).toEqual(['tasks'])
+    expect(
+      await touchedBy(() =>
+        ok('widgets_add', { widgets: [{ type: 'text', settings: { text: 'Hello' } }] }),
+      ),
+    ).toEqual([])
+    expect(
+      await touchedBy(async () => {
+        await ok('notes_update', { ...note, text: 'c' })
+        await ok('tasks_delete', { tasks: [task] })
+      }),
+    ).toEqual(['notes', 'tasks'])
+    const { activityIds } = await newest()
+    expect(await touchedBy(() => ok('undo', { activityId: activityIds[0] }))).toEqual(['tasks'])
+  })
+
+  it('is everything when it could be anything', async () => {
+    await ok('notes_add', { text: 'a' })
+    const { settings } = await ok<{ settings: { version: number } }>('deck_overview', {})
+    expect(
+      await touchedBy(() =>
+        ok('settings_update', { version: settings.version, timeZone: 'Asia/Tokyo' }),
+      ),
+    ).toBeNull()
+    const { tasks } = await ok<{ tasks: { id: string; version: number }[] }>('tasks_add', {
+      tasks: [{ title: 'b' }],
+    })
+    await ok('tasks_delete', { tasks: [{ id: tasks[0]!.id, version: tasks[0]!.version }] })
+    expect(
+      await touchedBy(() => ok('trash_erase', { items: [{ type: 'task', id: tasks[0]!.id }] })),
+    ).toBeNull()
+    // Nothing is logged, but something asked.
+    expect(await touchedBy(async () => {})).toBeNull()
+    // More than are listed.
+    expect(
+      await touchedBy(async () => {
+        for (let i = 0; i < 11; i++) await ok('notes_add', { text: `${i}` })
+      }),
+    ).toBeNull()
+  })
+
+  it('is everything the first time, and if only a module’s marker is left from before', () => {
+    const now = { activityIds: ['b', 'calendar: 1'], touched: { b: ['notes'], 'calendar: 1': [] } }
+    expect(touchedSince(null, now)).toBeNull()
+    expect(touchedSince(new Set(['a', 'calendar: 1']), now)).toBeNull()
+    expect(touchedSince(new Set(['b', 'calendar: 0']), now)).toEqual(new Set())
+  })
+
+  it('asks again for the commands of those modules, and for those that read everything', () => {
+    const before = nextRevisions(FIRST, null)
+    const after = nextRevisions(before, new Set(['tasks']))
+    const asksAgain = (name: string) => revisionFor(name, before) !== revisionFor(name, after)
+    expect(['tasks_list', 'tasks_due_count', 'search', 'activity_list'].every(asksAgain)).toBe(true)
+    expect(['notes_list', 'habits_list', 'widget_types'].some(asksAgain)).toBe(false)
+    const later = nextRevisions(after, null)
+    expect(revisionFor('notes_list', later)).not.toBe(revisionFor('notes_list', after))
+    expect(revisionFor('tasks_list', later)).not.toBe(revisionFor('tasks_list', after))
+  })
+
+  it('knows every module that has something to list', () => {
+    const after = nextRevisions(FIRST, new Set(['x']))
+    const own = modules.filter(({ recordTypes }) => recordTypes?.length).map(({ name }) => name)
+    expect(own.filter((name) => revisionFor(`${name}_list`, after) !== 0)).toEqual([])
   })
 })
 
@@ -283,6 +380,20 @@ describe('SharedRequests', () => {
     expect(await requests.get('notes', load)).toBe(4)
     requests.ahead('tasks', () => Promise.reject(new Error('Offline')))
     await expect(requests.get('tasks', load)).rejects.toThrow('Offline')
+  })
+
+  it('keeps the last answer of a command that says to, but not a failure', async () => {
+    const requests = new SharedRequests()
+    let calls = 0
+    const load = async () => ++calls
+    await expect(
+      requests.get('a', () => Promise.reject(new Error('Offline')), true),
+    ).rejects.toThrow()
+    expect([await requests.get('a', load, true), await requests.get('a', load, true)]).toEqual([
+      1, 1,
+    ])
+    expect(await requests.get('b', load, true)).toBe(2)
+    expect(await requests.get('a', load, true)).toBe(3)
   })
 
   it('asks again after a failure', async () => {

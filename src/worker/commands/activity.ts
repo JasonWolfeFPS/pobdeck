@@ -217,7 +217,6 @@ export const activityList = defineRead({
   },
 })
 
-/** The newest activity entry ids and each module's change marker. */
 async function isRare(db: D1Database, type: string): Promise<boolean> {
   const some = await db
     .prepare(
@@ -228,15 +227,58 @@ async function isRare(db: D1Database, type: string): Promise<boolean> {
   return (some ?? 0) < 500
 }
 
-export async function readActivityIds(db: D1Database): Promise<string[]> {
-  const [{ results }, ...markers] = await Promise.all([
-    db.prepare('SELECT id FROM activity ORDER BY seq DESC LIMIT 10').all<{ id: string }>(),
-    ...modules.map(async ({ name, changeMarker }) => {
-      const marker = await changeMarker?.(db)
-      return marker ? [`${name}: ${marker}`] : []
-    }),
+const NEWEST = 'ORDER BY seq DESC LIMIT 10'
+
+/** What each module says has changed without an entry in the log. */
+const readMarkers = async (db: D1Database) =>
+  (
+    await Promise.all(
+      modules.map(async ({ name, changeMarker }) => {
+        const marker = await changeMarker?.(db)
+        return marker ? [{ id: `${name}: ${marker}`, name }] : []
+      }),
+    )
+  ).flat()
+
+/** The newest activity entry ids and each module's change marker. */
+async function readActivityIds(db: D1Database): Promise<string[]> {
+  const [{ results }, markers] = await Promise.all([
+    db.prepare(`SELECT id FROM activity ${NEWEST}`).all<{ id: string }>(),
+    readMarkers(db),
   ])
-  return [...results.map(({ id }) => id), ...markers.flat()]
+  return [...results, ...markers].map(({ id }) => id)
+}
+
+/** Changes to these show in the deck itself, and nothing that a module lists depends on them. */
+const OF_THE_DECK = new Set(['dashboard', 'widget', 'theme', 'comment'])
+const moduleOfType = new Map(
+  modules.flatMap(({ name, recordTypes = [] }) => recordTypes.map((type) => [type.name, name])),
+)
+
+/**
+ * The same ids, and for each the modules whose records it changed. An entry is left out if it could
+ * have changed anything, such as the settings or something deleted for good.
+ */
+export async function readNewestChanges(db: D1Database) {
+  const [{ results }, markers] = await Promise.all([
+    db
+      .prepare(
+        `SELECT id, (SELECT json_group_array(DISTINCT record_type) FROM changes
+           WHERE activity_id = activity.id) AS types
+         FROM activity ${NEWEST}`,
+      )
+      .all<{ id: string; types: string }>(),
+    readMarkers(db),
+  ])
+  const touched: Record<string, string[]> = {}
+  for (const { id, name } of markers) touched[id] = [name]
+  for (const { id, types } of results) {
+    const names = JSON.parse(types) as string[]
+    if (names.length === 0) continue
+    if (!names.every((name) => OF_THE_DECK.has(name) || moduleOfType.has(name))) continue
+    touched[id] = [...new Set(names.flatMap((name) => moduleOfType.get(name) ?? []))]
+  }
+  return { activityIds: [...results, ...markers].map(({ id }) => id), touched }
 }
 
 /** Asked every few seconds by an open page, so it reads as little as it can. */

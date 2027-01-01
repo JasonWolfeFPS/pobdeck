@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react'
 import { ErrorMessage } from '../../app/action.js'
 import { formatTime } from '../../app/format.js'
+import { numberFormat, relativeFormat } from '../../app/formatters.js'
 import { Pill } from '../../app/icons.js'
 import { locale, t } from '../../app/language.js'
+import { useMinute } from '../../app/minute.js'
+import { dateTimeFormat } from '../../app/times.js'
 import type { LabelColour } from '../../shared/colours.js'
 import {
   asText,
@@ -13,7 +16,7 @@ import {
   type Json,
   type Rule,
 } from '../../shared/live.js'
-import { useMinute, type Reply } from './data.js'
+import type { Reply } from './data.js'
 
 export interface Format {
   as:
@@ -49,7 +52,7 @@ const AGO = [
 
 function describeAgo(time: number, now: number): string {
   const seconds = (time - now) / 1000
-  const words = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' })
+  const words = relativeFormat(locale(), { numeric: 'auto' })
   for (const [unit, size] of AGO) {
     if (Math.abs(seconds) >= size) return words.format(Math.round(seconds / size), unit)
   }
@@ -66,14 +69,14 @@ export function describeValue(value: Json | undefined, format: Format, now: numb
   const number = toNumber(value)
   const places = format.decimals === 'auto' ? undefined : Number(format.decimals)
   const figure = (amount: number, options: Intl.NumberFormatOptions = {}) =>
-    amount.toLocaleString(locale(), {
+    numberFormat(locale(), {
       ...options,
       ...(places === undefined
         ? options.style === 'currency'
           ? {}
           : { maximumFractionDigits: 6 }
         : { minimumFractionDigits: places, maximumFractionDigits: places }),
-    })
+    }).format(amount)
   if (number !== null) {
     if (as === 'number' || (as === 'auto' && (typeof value === 'number' || places !== undefined))) {
       return withUnit(figure(number), unit)
@@ -88,11 +91,11 @@ export function describeValue(value: Json | undefined, format: Format, now: numb
       // A date with no time is the same day everywhere.
       const zone = isPlainDate(value) ? { timeZone: 'UTC' } : {}
       if (as === 'ago') return describeAgo(time, now)
-      return new Date(time).toLocaleString(locale(), {
+      return dateTimeFormat(locale(), {
         dateStyle: 'medium',
         ...(as === 'time' && !isPlainDate(value) && { timeStyle: 'short' }),
         ...zone,
-      })
+      }).format(time)
     }
   }
   const text = asText(value).slice(0, LONGEST)

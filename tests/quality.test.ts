@@ -142,7 +142,7 @@ describe('the number of queries', () => {
     const deck = await counted('deck_overview', {})
     expect(page.queries).toBeLessThanOrEqual(5)
     expect(deck.queries).toBeLessThanOrEqual(15)
-    const { activityIds: _ids, markers: _markers, ...shown } = page.result
+    const { activityIds: _ids, touched: _touched, markers: _markers, ...shown } = page.result
     expect(shown).toEqual({
       dashboards: deck.result.dashboards,
       waitingComments: deck.result.waitingComments,

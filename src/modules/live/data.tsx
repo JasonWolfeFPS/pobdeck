@@ -1,12 +1,4 @@
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { CommandFailure, runCommand } from '../../app/api.js'
 import { SampleContext, useMarker, type NamedValue } from '../../app/deck.js'
 import { translate } from '../../app/language.js'
@@ -169,16 +161,4 @@ export function useNamedValues(wanted: NamedValue[]): Record<string, unknown> {
     pick(replies.get(FOR_HTML + reading)?.data, value) ?? null,
   ])
   return Object.fromEntries(values) as Record<string, unknown>
-}
-
-/** Now, to the minute, for saying how long ago something was. */
-export function useMinute(active: boolean): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!active) return
-    setNow(Date.now())
-    const timer = setInterval(() => setNow(Date.now()), 60_000)
-    return () => clearInterval(timer)
-  }, [active])
-  return now
 }

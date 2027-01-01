@@ -26,7 +26,7 @@ import {
 import { FILL_BOX, leastLevel } from '../shared/look.js'
 import { ErrorMessage, useAction } from './action.js'
 import { runCommand, type DashboardInfo, type Widget, type WidgetType } from './api.js'
-import { useDeck } from './deck.js'
+import { useCommand, useDeck } from './deck.js'
 import { LazyDialog, lazyView } from './lazy.js'
 import { useFoot, useNaturalHeights } from './measure.js'
 import { placeBeside } from './menu.js'
@@ -82,23 +82,12 @@ const samePlace = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.w === b.w 
 
 /** What to call each widget, for the buttons that arrange it. Many have no title of their own. */
 function useNames(editing: boolean) {
-  const [types, setTypes] = useState<WidgetType[]>([])
-  useEffect(() => {
-    if (!editing) return
-    let current = true
-    runCommand<{ types: WidgetType[] }>('widget_types').then(
-      ({ types }) => current && setTypes(types),
-      // The words below do until the next time.
-      () => {},
-    )
-    return () => {
-      current = false
-    }
-  }, [editing])
+  // The page for adding one needs the same, so it is there by then. The words below do until it is.
+  const { data } = useCommand<{ types: WidgetType[] }>(editing ? 'widget_types' : null)
   return ({ title, type }: Widget) => {
     if (title) return title
     const words = type.charAt(0).toUpperCase() + type.slice(1).replaceAll('_', ' ')
-    return translateSetting(types.find((known) => known.type === type)?.title ?? words)
+    return translateSetting(data?.types.find((known) => known.type === type)?.title ?? words)
   }
 }
 

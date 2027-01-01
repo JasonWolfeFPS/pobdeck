@@ -319,9 +319,11 @@ const notesAdd = defineWrite({
     // left alone, or a heading would move while it is being typed.
     const isWhole = !rest.title && rest.text && !autosave && daily === undefined && !from
     const input = isWhole ? { ...rest, ...readFile('', rest.text!) } : rest
-    const known = await readTags(db)
     const id = daily === undefined ? given : dailyId(daily)
-    const existing = id === undefined ? undefined : (await findExisting(db, NOTE, [id])).get(id)
+    const [known, existing] = await Promise.all([
+      readTags(db),
+      id === undefined ? undefined : findExisting(db, NOTE, [id]).then((found) => found.get(id)),
+    ])
     // The one for this date may be in the trash. There is only one, so it is used again.
     if (existing && (daily === undefined || existing.deletedAt === null)) {
       throw new CommandError(
@@ -331,9 +333,15 @@ const notesAdd = defineWrite({
           : `There is already a note for this date. Its id is ${id}.`,
       )
     }
-    await checkRoom(db, NOTE, NOTE_ROOM)
-    const template = await findTemplate(db, from, daily !== undefined)
-    const date = longDate(daily ?? (await readToday(db, now)))
+    const parent = input.parent ?? null
+    const [template, today] = await Promise.all([
+      findTemplate(db, from, daily !== undefined),
+      // Only a template has the date in it.
+      daily ?? (from ? readToday(db, now) : ''),
+      checkRoom(db, NOTE, NOTE_ROOM),
+      parent === null ? null : checkParent(db, parent),
+    ])
+    const date = template ? longDate(today) : ''
     const title =
       input.title ??
       (daily === undefined
@@ -345,8 +353,6 @@ const notesAdd = defineWrite({
     if (text.length > MAX_TEXT || title.length > MAX_TITLE) {
       throw new CommandError('invalid_input', 'With the template, this is too long for a note.')
     }
-    const parent = input.parent ?? null
-    if (parent !== null) await checkParent(db, parent)
     const tags = new Set([
       ...(template?.tags.filter(known.live) ?? []),
       ...known.idsFor(draft, input.tags ?? []),

@@ -6,7 +6,7 @@ import { TONES } from '../../app/icons.js'
 import { locale, t } from '../../app/language.js'
 import { PageIcon } from '../../app/page-icon.js'
 import { Stat } from '../../app/stat.js'
-import { datePart } from '../../app/times.js'
+import { datePart, dateTimeFormat } from '../../app/times.js'
 import type { LabelColour } from '../../shared/colours.js'
 import {
   asText,
@@ -273,11 +273,11 @@ function labelTimes(points: { value: number; at: number; plain: boolean }[]): Po
     at,
     label: plain
       ? datePart(new Date(at).toISOString().slice(0, 10), { day: 'numeric', month: 'short' })
-      : new Date(at).toLocaleString(locale(), {
+      : dateTimeFormat(locale(), {
           ...(!short && { day: 'numeric', month: 'short' }),
           hour: '2-digit',
           minute: '2-digit',
-        }),
+        }).format(at),
   }))
 }
 

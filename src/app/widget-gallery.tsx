@@ -154,11 +154,29 @@ function OnceSeen({ children }: { children: ReactNode }) {
 function GalleryPicture({ type }: { type: WidgetType }) {
   const entry = gallery[type.type]
   if (!entry) return <NoPicture />
+  if (entry.made) return <MadePicture type={type} entry={entry} made={entry.made} />
   if (entry.own) return <OwnPicture type={type} entry={entry} own={entry.own} />
   return entry.settings || type.type === 'note_capture' ? (
     <Picture type={type} entry={entry} settings={entry.settings?.(null) ?? {}} />
   ) : (
     <NoPicture entry={entry} />
+  )
+}
+
+function MadePicture({
+  type,
+  entry,
+  made,
+}: {
+  type: WidgetType
+  entry: GalleryEntry
+  made: NonNullable<GalleryEntry['made']>
+}) {
+  const { today } = useDeck()
+  return (
+    <SampleContext value={made(today)}>
+      <Picture type={type} entry={entry} settings={entry.settings?.(null) ?? {}} />
+    </SampleContext>
   )
 }
 

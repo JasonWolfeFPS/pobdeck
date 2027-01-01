@@ -11,6 +11,8 @@ export interface LoaderOverview {
   examples: 'waiting' | 'here' | 'none'
   settings: LoaderSettings
   activityIds: string[]
+  /** By id, the modules it changed. One that is not here could have changed anything. */
+  touched: Record<string, string[]>
 }
 
 export interface DeckLoaderDeps<TOverview extends LoaderOverview> {
@@ -18,13 +20,33 @@ export interface DeckLoaderDeps<TOverview extends LoaderOverview> {
   applyLanguage: (language: LanguageSetting) => Promise<void>
   fillNewDeck: () => Promise<boolean>
   applyOverview: (overview: TOverview) => Promise<void>
-  bumpRevision: () => void
+  /** Given the modules that have changed, or null if anything could have. */
+  bumpRevision: (touched: Set<string> | null) => void
   onToday: (today: string) => void
   onSuccess: () => void
   onError: (error: unknown) => void
   isOwn: (activityId: string) => boolean
   isQuiet: () => boolean
   now?: () => number
+}
+
+/** The modules changed since these entries were the newest, or null if anything could have been. */
+export function touchedSince(
+  seen: ReadonlySet<string> | null,
+  { activityIds, touched }: Pick<LoaderOverview, 'activityIds' | 'touched'>,
+): Set<string> | null {
+  const fresh = activityIds.filter((id) => !seen?.has(id))
+  // Only the newest are listed. Without one from before, there can be others between them. A
+  // module's own marker is always listed, so that says nothing.
+  const reachesBack = activityIds.some((id) => seen?.has(id) && !id.includes(': '))
+  // With nothing new, something asked for everything again, perhaps for what is not logged.
+  if (!reachesBack || fresh.length === 0) return null
+  const all = new Set<string>()
+  for (const id of fresh) {
+    if (!touched[id]) return null
+    for (const name of touched[id]) all.add(name)
+  }
+  return all
 }
 
 /**
@@ -73,14 +95,16 @@ export class DeckLoader<TOverview extends LoaderOverview> {
         }
         // More often follows, such as while an agent builds a dashboard.
         this.busyAt = this.now()
+        // What was asked for while it failed may have failed too.
+        const touched = this.failed ? null : touchedSince(this.seen, overview)
         this.seen = new Set(overview.activityIds)
         this.behind = false
         this.settings = overview.settings
         await this.deps.applyOverview(overview)
-        this.deps.bumpRevision()
+        this.deps.bumpRevision(touched)
       } else if (this.failed) {
         // What each part of the page asked for meanwhile failed too.
-        this.deps.bumpRevision()
+        this.deps.bumpRevision(null)
       }
       this.failed = false
       // A new day changes what is due, though nobody has changed anything.

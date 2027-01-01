@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { PageName } from '../shared/pages.js'
 import type { IconName } from '../shared/icons.js'
 import type { Message } from './language.js'
+import { FIRST, revisionFor, WIDGET_TYPES, type Revisions } from './revisions.js'
 import { SharedRequests } from './shared-requests.js'
 import {
   CommandFailure,
@@ -14,8 +15,8 @@ import {
 } from './api.js'
 
 interface DeckState {
-  /** Changes whenever anything in the deck does. */
-  revision: number
+  /** Change as the deck does. See `revisionFor`. */
+  revisions: Revisions
   /** What each module that has a `pageMarker` last said, by its name. */
   markers: Record<string, string>
   /** The owner's date, which depends on their time zone and when their day starts. */
@@ -32,7 +33,7 @@ interface DeckState {
 }
 
 export const DeckContext = createContext<DeckState>({
-  revision: 0,
+  revisions: FIRST,
   markers: {},
   today: '',
   refresh: async () => {},
@@ -56,32 +57,43 @@ export const SampleContext = createContext<Record<string, (input: any) => unknow
  * do not wait for it. That part then uses `useCommand` with the same input.
  */
 export function useAhead(wanted: [name: string, input: object][]) {
-  const { revision, today } = useDeck()
-  const list = JSON.stringify(wanted)
+  const { revisions, today } = useDeck()
+  // With the revision of each, so that a change to something else asks for none of them again.
+  const list = JSON.stringify(
+    wanted.map(([name, input]) => [name, input, revisionFor(name, revisions)]),
+  )
   useEffect(() => {
-    for (const [name, input] of JSON.parse(list) as typeof wanted) {
+    for (const [name, input, revision] of JSON.parse(list) as [string, object, number][]) {
       shared.ahead(`${revision} ${today} ${name} ${JSON.stringify(input)}`, () =>
         runCommand(name, input),
       )
     }
-  }, [list, revision, today])
+  }, [list, today])
 }
 
-/** Runs a read command, and again whenever the deck changes or a new day starts. */
-export function useCommand<Result>(name: string, input: object = {}) {
-  const { revision, today } = useDeck()
+/**
+ * Runs a read command, and again whenever what it reads changes or a new day starts. With null, it
+ * waits for a name.
+ */
+export function useCommand<Result>(name: string | null, input: object = {}) {
+  const { revisions, today } = useDeck()
+  const revision = name === null ? 0 : revisionFor(name, revisions)
   const [data, setData] = useState<Result | null>(null)
   const [error, setError] = useState<Error | null>(null)
   const [tries, setTries] = useState(0)
   const body = JSON.stringify(input)
-  const sample = useContext(SampleContext)?.[name]
+  const sample = useContext(SampleContext)?.[name ?? '']
 
   useEffect(() => {
-    if (sample) return
+    if (sample || name === null) return
     let current = true
     let timer: ReturnType<typeof setTimeout> | undefined
     shared
-      .get(`${revision} ${today} ${name} ${body}`, () => runCommand<Result>(name, JSON.parse(body)))
+      .get(
+        `${revision} ${today} ${name} ${body}`,
+        () => runCommand<Result>(name, JSON.parse(body)),
+        name === WIDGET_TYPES,
+      )
       .then(
         (result) => {
           if (!current) return
@@ -182,6 +194,8 @@ export interface GalleryEntry {
     /** By the name of each command that the widget runs. */
     sample?: (today: string) => Record<string, (input: any) => unknown>
   }
+  /** In place of `own`, for a picture that only ever shows made-up things. As `sample` there. */
+  made?: (today: string) => Record<string, (input: any) => unknown>
   /** In place of a picture of what is being set up, for a type that cannot show one. */
   noPreview?: Message
 }

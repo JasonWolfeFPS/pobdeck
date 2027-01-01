@@ -19,24 +19,19 @@ const forecast = (today: string): Forecast => ({
   units: { temperature: '°C', windSpeed: 'km/h' },
 })
 
-const own: GalleryEntry['own'] = {
-  command: 'live_sources',
-  input: () => ({}),
-  // What a service says is rarely the right shape for a picture, so these are always made up.
-  isEmpty: () => true,
-  sample: () => ({
-    live_data: () => ({
-      temperature: 21.4,
-      humidity: 48,
-      rooms: [
-        { name: t('Kitchen'), temperature: 21.4 },
-        { name: t('Bedroom'), temperature: 18.2 },
-        { name: t('Study'), temperature: 19.6 },
-      ],
-      outside: OUTSIDE.map((degrees, index) => ({ at: `${index + 8}:00`, degrees })),
-    }),
+/** What a service says is rarely the right shape for a picture, so these are always made up. */
+const made: GalleryEntry['made'] = () => ({
+  live_data: () => ({
+    temperature: 21.4,
+    humidity: 48,
+    rooms: [
+      { name: t('Kitchen'), temperature: 21.4 },
+      { name: t('Bedroom'), temperature: 18.2 },
+      { name: t('Study'), temperature: 19.6 },
+    ],
+    outside: OUTSIDE.map((degrees, index) => ({ at: `${index + 8}:00`, degrees })),
   }),
-}
+})
 const format = { as: 'auto', currency: 'GBP', decimals: 'auto', unit: '', rules: [] }
 
 export const gallery: Record<string, GalleryEntry> = {
@@ -46,12 +41,7 @@ export const gallery: Record<string, GalleryEntry> = {
     icon: 'weather',
     suggested: 10,
     settings: () => ({ place: 'York (53.96, -1.08)', unit: 'celsius', days: 4 }),
-    own: {
-      command: 'live_sources',
-      input: () => ({}),
-      isEmpty: () => true,
-      sample: (today) => ({ live_data: () => forecast(today) }),
-    },
+    made: (today) => ({ live_data: () => forecast(today) }),
   },
   live_value: {
     group: 'Live data',
@@ -64,7 +54,7 @@ export const gallery: Record<string, GalleryEntry> = {
       caption: t('Kitchen'),
       unit: '°C',
     }),
-    own,
+    made,
   },
   live_values: {
     group: 'Live data',
@@ -92,7 +82,7 @@ export const gallery: Record<string, GalleryEntry> = {
         },
       ],
     }),
-    own,
+    made,
   },
   live_list: {
     group: 'Live data',
@@ -107,7 +97,7 @@ export const gallery: Record<string, GalleryEntry> = {
         { ...format, label: t('Now'), value: 'temperature', unit: '°C' },
       ],
     }),
-    own,
+    made,
   },
   live_chart: {
     group: 'Live data',
@@ -122,6 +112,6 @@ export const gallery: Record<string, GalleryEntry> = {
       kind: 'line',
       unit: '°C',
     }),
-    own,
+    made,
   },
 }
