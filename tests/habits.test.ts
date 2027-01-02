@@ -113,6 +113,17 @@ describe('habits', () => {
     expect(await only()).toMatchObject({ streak: 1 })
   })
 
+  it('have to be restored before their check-ins can be put back', async () => {
+    const { id } = await add('Read')
+    const { activityId: added } = await checkIn({ habit: id })
+    const { activityId } = await ok<{ activityId: string }>('undo', { activityId: added })
+    await ok('habits_delete', { id, version: 1 })
+    await refused('undo', { activityId }, 409, /Its habit is in the trash/)
+    await ok('trash_restore', { type: 'habit', id })
+    await ok('undo', { activityId })
+    expect((await only()).checkIns).toHaveLength(1)
+  })
+
   it('take their check-ins with them when deleted for good', async () => {
     const { id } = await add('Read')
     await checkIn({ habit: id })

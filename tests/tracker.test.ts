@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { ok, refused } from './helpers.js'
+import { ok, refused, testEnv } from './helpers.js'
 
 interface Item {
   id: string
@@ -114,4 +114,26 @@ it('counts what needs the owner for the side bar', async () => {
   expect(await ok('tracker_count', {})).toEqual({ needsYou: 0 })
   await save(...examples)
   expect(await ok('tracker_count', {})).toEqual({ needsYou: 2 })
+})
+
+it('keeps to its limit when a done item is opened again, or one comes back from the trash', async () => {
+  const { items } = await save({ title: 'Done' }, { title: 'Deleted' })
+  const [done, deleted] = items
+  const { activityId } = await save({ id: done!.id, version: 1, status: 'done' })
+  await ok('tracker_delete', { id: deleted!.id, version: 1 })
+  const fill = (from: number, to: number) =>
+    testEnv.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT ?2 UNION ALL SELECT i + 1 FROM n WHERE i < ?3)
+       INSERT INTO tracked_items (id, data, version, created_at, created_by, updated_at, updated_by)
+       SELECT 'full-' || i, json_set(data, '$.status', 'watching'), 1,
+         created_at, created_by, updated_at, updated_by FROM tracked_items, n WHERE id = ?1`,
+    )
+      .bind(done!.id, from, to)
+      .run()
+  await fill(1, 199)
+  await ok('trash_restore', { type: 'tracked item', id: deleted!.id })
+  await refused('undo', { activityId }, 409, /up to 200 open items/)
+  await ok('tracker_delete', { id: deleted!.id, version: 3 })
+  await fill(200, 200)
+  await refused('trash_restore', { type: 'tracked item', id: deleted!.id }, 409, /up to 200 open/)
 })

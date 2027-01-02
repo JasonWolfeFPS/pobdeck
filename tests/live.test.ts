@@ -508,6 +508,18 @@ describe('recorded values', () => {
     expect(count).toBe(3)
   })
 
+  it('are refused once the connection is gone, and for one that never was', async () => {
+    site(() => ({ temp: 20 }))
+    const { id, version, reading } = await connect()
+    const wanted = { reading, path: 'temp', days: 1 }
+    await ok('live_recorded', wanted)
+    await ok('live_source_delete', { id, version })
+    for (const input of [wanted, { ...wanted, reading: 'nope' }]) {
+      await refused('live_recorded', input, 404, /./)
+      await expect(asAgent('live_read', input)).rejects.toMatchObject({ code: 'not_found' })
+    }
+  })
+
   it('all get a turn when the first replies are as much as one run may read', async () => {
     const filler = 'x'.repeat(220_000)
     site(() => ({ v: 1, filler }))

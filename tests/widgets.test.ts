@@ -344,3 +344,26 @@ it('refuses a long icon name without looking for similar ones', async () => {
   await refused('dashboard_edit', { action: 'add', name: 'x', icon }, 400, /40/)
   expect(Date.now() - start).toBeLessThan(500)
 })
+
+it('brings a widget back only while its dashboard has room', async () => {
+  const { widgets } = await add(text('Kept'), text('Deleted'))
+  const [kept, deleted] = widgets
+  const target = { type: 'widget', id: deleted!.id }
+  const gone = await ok<Added>('widget_delete', { id: deleted!.id, version: 1 })
+  const fill = (from: number, to: number) =>
+    testEnv.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT ?2 UNION ALL SELECT i + 1 FROM n WHERE i < ?3)
+       INSERT INTO widgets (id, data, version, created_at, created_by, updated_at, updated_by)
+       SELECT 'full-' || i, data, 1, created_at, created_by, updated_at, updated_by
+       FROM widgets, n WHERE id = ?1`,
+    )
+      .bind(kept!.id, from, to)
+      .run()
+  const there = (await read()).length
+  await fill(there + 1, 100)
+  await refused('trash_restore', target, 409, /holds up to 100 widgets/)
+  await refused('undo', { activityId: gone.activityId }, 409, /holds up to 100 widgets/)
+  await testEnv.DB.prepare("DELETE FROM widgets WHERE id LIKE 'full-100%'").run()
+  await ok('trash_restore', target)
+  expect(await read()).toHaveLength(100)
+})

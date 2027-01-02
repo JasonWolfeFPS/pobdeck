@@ -45,7 +45,7 @@ Last updated 30 December 2026. The build plans and trial reports that this repla
 - The gallery draws real widgets from the owner's things, so what is chosen looks like what is added. A new deck gets made-up examples.
 - The order of the dashboards and the modules that are off are in the settings, so each change is one entry in History. A dashboard keeps its place while it is in the trash.
 - The page loads with `page_overview`, which has only what it draws and the newest activity ids. `deck_overview` is for agents, and adds a summary of each module.
-- Parts of the page that ask for the same thing at once share the request. The answer is not kept, because a note saved while typing does not make the page load again, and a kept answer would show its older words.
+- Parts of the page that ask for the same thing at once share the request. The answer is not usually kept, because a note saved while typing does not make the page load again, and a kept answer would show its older words. There are two exceptions: what is asked for before it is drawn waits up to 5 seconds for the first that wants it, and the last answer of `widget_types` stays, because it depends only on which modules are on.
 - History, Settings, search, the modules' own pages, the dialogs, the setting editors and the widget gallery are not in the first download. A widget's own code is, and so is the note editor's saving, so that words left unsaved are found again at the start. They are fetched as soon as the page is idle, not when first opened, so that they still open without a connection and nothing typed into search is lost.
 - Agents are not offered the tools of a module that is off. The page can still run its commands, because hiding them there is tidiness and not security.
 

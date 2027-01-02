@@ -220,6 +220,18 @@ describe('the number of queries', () => {
       expect(detail, `${table} trash count`).toContain(`USING COVERING INDEX ${table}_trash`)
     }
 
+    for (const [table, key, to] of [
+      ['tasks', 'column', 'completedAt'],
+      ['tracked_items', 'status', 'doneAt'],
+    ]) {
+      const detail = await plan(
+        `SELECT * FROM ${table} WHERE deleted_at IS NULL AND data ->> '${key}' = 'done'
+         ORDER BY data ->> '${to}' DESC LIMIT 50`,
+      )
+      expect(detail).toContain(`USING INDEX ${table}_done`)
+      expect(detail).not.toContain('TEMP B-TREE')
+    }
+
     const waiting = await plan(
       `SELECT * FROM comments
        WHERE deleted_at IS NULL AND data ->> 'waiting'

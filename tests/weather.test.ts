@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { conditionsOfDay } from '../src/modules/live/conditions.js'
 import { readPlace, weatherReading, writePlace } from '../src/modules/live/places.js'
 import { commands, executeCommand } from '../src/worker/commands/index.js'
-import { ok, refused, testEnv } from './helpers.js'
+import { runScheduled } from '../src/worker/scheduled.js'
+import { configuredEnv, ok, refused, testEnv } from './helpers.js'
 
 const YORK = 'York, England, United Kingdom (53.96, -1.08)'
 const reply = {
@@ -153,4 +154,21 @@ it('needs a position in a widget, and offers places in the language of the page'
   const found = await ok<{ places: string[] }>('weather_places', { name: 'York', language: 'de' })
   expect(found.places[0]).toBe(YORK)
   expect(asked[0]!.searchParams.get('language')).toBe('de')
+})
+
+it('has recorded values of its own, kept together for everywhere that is close by', async () => {
+  const path = 'now.temperature'
+  await ok('widgets_add', {
+    widgets: [
+      {
+        type: 'live_chart',
+        settings: { reading: weatherReading(YORK), from: 'recorded', value: path },
+      },
+    ],
+  })
+  await runScheduled(configuredEnv)
+  const input = { reading: weatherReading('Home (53.9601, -1.0799)'), path, days: 1 }
+  const { points } = await ok<{ points: { value: number }[] }>('live_recorded', input)
+  expect(points.map(({ value }) => value)).toEqual([7.7])
+  expect((await read(input)).recorded).toHaveLength(1)
 })

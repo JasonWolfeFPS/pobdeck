@@ -49,7 +49,7 @@ If making a widget's settings takes long directions, put them in `guide`. Agents
 
 Classes that start with `pds-` have the same names and values as in the design system, and live in `src/styles/components.css`. Anything else starts with `deck-`.
 
-A widget component reads its module's data with `useCommand`, which runs again whenever the deck changes.
+A widget component reads its module's data with `useCommand`, which runs again when what it reads could have changed. For a command of a module in `MODULES` in `src/app/revisions.ts`, that is a change to the module's own records, or to something that every module depends on, such as the settings. Any other command runs again whenever anything in the deck changes. Add a module there only if its commands read nothing else.
 
 ## Shared form parts
 
